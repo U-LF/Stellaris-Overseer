@@ -1,0 +1,131 @@
+//! Phase 0 checks against the real fixture saves in tests/fixtures.
+
+use std::path::PathBuf;
+
+use stellaris_core::ids::{ColonyId, CountryId, SpeciesRef};
+use stellaris_save::extract::{country_block, detect_player, empire_header};
+use stellaris_save::{find_saves, load_save};
+
+fn fixture(name: &str) -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/fixtures")
+        .join(name)
+}
+
+#[test]
+fn mid_fixture_header() {
+    let p = fixture("mid_2264_06_07.sav");
+    let before = std::fs::read(&p).unwrap();
+    let s = load_save(&p).unwrap();
+    assert_eq!(
+        std::fs::read(&p).unwrap(),
+        before,
+        "original save must be untouched"
+    );
+
+    assert_eq!(s.meta.version, "Corona Borealis v4.6.1");
+    assert_eq!(s.meta.date, "2264.06.07");
+    assert_eq!(s.meta.name, "Commonwealth of Man 35");
+    assert_eq!(s.gamestate.top_scalar("date"), Some("2264.06.07"));
+
+    let player = detect_player(&s.gamestate, None).unwrap();
+    assert_eq!(player.country, CountryId(0));
+    assert!(!player.overridden);
+
+    let c = country_block(&s.gamestate, player.country).unwrap();
+    let h = empire_header(player.country, &c);
+    assert_eq!(h.name.unwrap().key, "EMPIRE_DESIGN_humans2");
+    assert_eq!(
+        h.ethics,
+        vec!["ethic_xenophobe", "ethic_fanatic_militarist"]
+    );
+    assert_eq!(
+        h.civics,
+        vec!["civic_nationalistic_zeal", "civic_distinguished_admiralty"]
+    );
+    assert_eq!(h.origin.as_deref(), Some("origin_lost_colony"));
+    assert_eq!(h.government.as_deref(), Some("gov_military_dictatorship"));
+    assert_eq!(h.capital, Some(ColonyId(1526726656)));
+    assert_eq!(h.founder_species, Some(SpeciesRef(2483027970)));
+}
+
+#[test]
+fn early_fixture_header() {
+    let s = load_save(&fixture("early_2200_new_start.sav")).unwrap();
+    assert_eq!(s.meta.date, "2200.01.01");
+    let player = detect_player(&s.gamestate, None).unwrap();
+    assert_eq!(player.country, CountryId(0));
+    let c = country_block(&s.gamestate, player.country).unwrap();
+    let h = empire_header(player.country, &c);
+    assert_eq!(h.name.unwrap().key, "EMPIRE_DESIGN_humans2");
+    assert_eq!(h.capital, Some(ColonyId(1526726656)));
+}
+
+#[test]
+fn player_override() {
+    let s = load_save(&fixture("early_2200_new_start.sav")).unwrap();
+    let p = detect_player(&s.gamestate, Some(5)).unwrap();
+    assert_eq!(p.country, CountryId(5));
+    assert!(p.overridden);
+    assert!(country_block(&s.gamestate, CountryId(999_999)).is_err());
+}
+
+#[test]
+fn finds_fixtures_newest_first() {
+    let saves = find_saves(&[fixture("")]);
+    assert!(saves.len() >= 2);
+    assert!(saves.windows(2).all(|w| w[0].modified >= w[1].modified));
+}
+
+#[test]
+fn colony_and_planet_ids_are_distinct_namespaces() {
+    // Documented in docs/save-format.md: 1526726656 is a star in planets.planet
+    // but the capital colony in `colony`.
+    let s = load_save(&fixture("mid_2264_06_07.sav")).unwrap();
+    let planets = s.gamestate.database(&["planets", "planet"]).unwrap();
+    let star = planets.get(1526726656u64).unwrap().unwrap();
+    assert_eq!(
+        star.as_block().unwrap().str("planet_class"),
+        Some("pc_a_star")
+    );
+    let colonies = s.gamestate.database(&["colony"]).unwrap();
+    let cap = colonies.get(1526726656u64).unwrap().unwrap();
+    assert_eq!(
+        cap.as_block().unwrap().str("final_designation"),
+        Some("col_capital")
+    );
+    assert_eq!(
+        cap.as_block()
+            .unwrap()
+            .path(&["carrier", "reference"])
+            .unwrap()
+            .as_u64(),
+        Some(7)
+    );
+}
+
+#[test]
+fn save_still_being_written_is_retried() {
+    use std::io::Write;
+    use std::time::Duration;
+    let full = std::fs::read(fixture("early_2200_new_start.sav")).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let target = dir.path().join("writing.sav");
+    let half = full.len() / 2;
+    std::fs::write(&target, &full[..half]).unwrap();
+    let t2 = target.clone();
+    let rest = full[half..].to_vec();
+    let writer = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(900));
+        let mut f = std::fs::OpenOptions::new().append(true).open(&t2).unwrap();
+        f.write_all(&rest).unwrap();
+    });
+    let s = load_save(&target).expect("loader should wait for the write to finish");
+    writer.join().unwrap();
+    assert_eq!(s.meta.date, "2200.01.01");
+    assert!(
+        s.timings.attempts >= 2,
+        "expected at least one retry, got {}",
+        s.timings.attempts
+    );
+}

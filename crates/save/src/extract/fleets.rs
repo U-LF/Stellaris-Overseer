@@ -1,0 +1,262 @@
+//! Fleets, stations and starbases.
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+
+use stellaris_core::clausewitz::{Block, Node};
+use stellaris_core::ids::*;
+use stellaris_core::name::NameTemplate;
+use stellaris_core::Result;
+
+use super::planets::{block_of, construction_queue, system_ref};
+use super::Ctx;
+use crate::model::*;
+
+pub struct FleetsResult {
+    pub fleets: Vec<Fleet>,
+    pub stations: BTreeMap<String, usize>,
+    pub starbases: Vec<Starbase>,
+}
+
+struct StationFleet {
+    ship_class: String,
+    ships: Vec<u64>,
+    system: Option<u64>,
+    military_power: f64,
+}
+
+pub fn owned_fleet_ids(country: &Block) -> Vec<FleetId> {
+    country
+        .path_block(&["fleets_manager", "owned_fleets"])
+        .map(|b| {
+            b.item_blocks()
+                .filter_map(|x| x.u64("fleet"))
+                .map(FleetId)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn order_of(f: &Block) -> Option<FleetOrder> {
+    let co = f.block("current_order")?;
+    let first = co.fields.first()?;
+    let mut details = Vec::new();
+    let mut sub_order = None;
+    if let Some(b) = first.value.as_block() {
+        for field in &b.fields {
+            match (&field.value, field.key.as_str()) {
+                (Node::Block(sb), "sub_order") => {
+                    if let Some(s) = sb.fields.first() {
+                        sub_order = Some(s.key.clone());
+                    }
+                }
+                (Node::Scalar(s), k)
+                    if matches!(
+                        k,
+                        "type"
+                            | "target"
+                            | "megastructure"
+                            | "planet"
+                            | "archaeological_site"
+                            | "progress"
+                            | "in_progress"
+                    ) =>
+                {
+                    details.push((k.to_string(), s.text.clone()));
+                }
+                _ => {}
+            }
+        }
+    }
+    Some(FleetOrder {
+        order: first.key.clone(),
+        sub_order,
+        details,
+    })
+}
+
+pub fn fleets_and_starbases(ctx: &Ctx, country: &Block) -> Result<FleetsResult> {
+    let mut fleets = Vec::new();
+    let mut stations: BTreeMap<String, usize> = BTreeMap::new();
+    let mut station_fleets: Vec<StationFleet> = Vec::new();
+    let mut design_size: HashMap<u64, Option<String>> = HashMap::new();
+
+    for fid in owned_fleet_ids(country) {
+        let Some(f) = block_of(ctx.fleets.get(fid)?) else {
+            ctx.note(format!(
+                "fleet {fid} listed in owned_fleets but not found in `fleet`"
+            ));
+            continue;
+        };
+        let ship_class = f.string("ship_class");
+        let props = f.block("properties");
+        let is_station = props.and_then(|p| p.bool("station")).unwrap_or(false);
+        let is_civilian = props.and_then(|p| p.bool("civilian")).unwrap_or(false);
+        let ship_ids = f.block("ships").map(|b| b.items_u64()).unwrap_or_default();
+        let system = f
+            .path(&["movement_manager", "coordinate", "origin"])
+            .and_then(Node::as_u64);
+
+        if is_station {
+            let cls = ship_class.clone().unwrap_or_else(|| "unknown".into());
+            *stations.entry(cls.clone()).or_insert(0) += 1;
+            station_fleets.push(StationFleet {
+                ship_class: cls,
+                ships: ship_ids,
+                system,
+                military_power: f.f64("military_power").unwrap_or(0.0),
+            });
+            continue;
+        }
+
+        let mut ship_counts: BTreeMap<String, usize> = BTreeMap::new();
+        let mut admiral = None;
+        for sid in &ship_ids {
+            let Some(s) = block_of(ctx.ships.get(ShipId(*sid))?) else {
+                continue;
+            };
+            if admiral.is_none() {
+                admiral = s.u64("leader").map(LeaderId).and_then(LeaderId::some);
+            }
+            let size = match s
+                .path(&["ship_design_implementation", "design"])
+                .and_then(Node::as_u64)
+            {
+                Some(d) => match design_size.get(&d) {
+                    Some(v) => v.clone(),
+                    None => {
+                        let v = block_of(ctx.designs.get(ShipDesignId(d))?).and_then(|b| {
+                            b.block("growth_stages").and_then(|g| {
+                                g.item_blocks().next().and_then(|st| st.string("ship_size"))
+                            })
+                        });
+                        design_size.insert(d, v.clone());
+                        v
+                    }
+                },
+                None => None,
+            };
+            *ship_counts
+                .entry(size.unwrap_or_else(|| "unknown".into()))
+                .or_insert(0) += 1;
+        }
+
+        fleets.push(Fleet {
+            id: fid,
+            name: f.get("name").and_then(NameTemplate::from_node),
+            kind: if is_civilian {
+                FleetKind::Civilian
+            } else {
+                FleetKind::Military
+            },
+            ship_class,
+            location: system_ref(ctx, system)?,
+            ship_count: ship_ids.len(),
+            ship_counts,
+            military_power: f.f64("military_power"),
+            hit_points: f.f64("hit_points"),
+            admiral,
+            order: order_of(&f),
+            stance: f.string("fleet_stance"),
+        });
+    }
+
+    let starbases = starbases(ctx, &station_fleets)?;
+    Ok(FleetsResult {
+        fleets,
+        stations,
+        starbases,
+    })
+}
+
+fn starbases(ctx: &Ctx, station_fleets: &[StationFleet]) -> Result<Vec<Starbase>> {
+    let owned_station_ships: HashSet<u64> = station_fleets
+        .iter()
+        .filter(|s| s.ship_class == "shipclass_starbase")
+        .flat_map(|s| s.ships.iter().copied())
+        .collect();
+    if owned_station_ships.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    // Platforms per system.
+    let mut platforms: HashMap<u64, (usize, f64)> = HashMap::new();
+    for s in station_fleets
+        .iter()
+        .filter(|s| s.ship_class == "shipclass_military_station")
+    {
+        if let Some(sys) = s.system {
+            let e = platforms.entry(sys).or_insert((0, 0.0));
+            e.0 += s.ships.len();
+            e.1 += s.military_power;
+        }
+    }
+
+    // starbase id -> system id, from galactic_object.<id>.starbases.
+    let mut starbase_system: HashMap<u64, u64> = HashMap::new();
+    for key in ctx.systems.keys() {
+        let Some(raw) = ctx.systems.raw(key) else {
+            continue;
+        };
+        if !contains(raw, b"starbases") {
+            continue;
+        }
+        if let (Ok(sys), Some(b)) = (key.parse::<u64>(), block_of(ctx.systems.get(key)?)) {
+            for sb in b
+                .block("starbases")
+                .map(|x| x.items_u64())
+                .unwrap_or_default()
+            {
+                starbase_system.insert(sb, sys);
+            }
+        }
+    }
+
+    let mut out = Vec::new();
+    for key in ctx.starbases.keys() {
+        let Some(b) = block_of(ctx.starbases.get(key)?) else {
+            continue;
+        };
+        let Some(station) = b.u64("station") else {
+            continue;
+        };
+        if !owned_station_ships.contains(&station) {
+            continue;
+        }
+        let id: u64 = key.parse().unwrap_or(0);
+        let system_id = starbase_system.get(&id).copied();
+        let slot_values = |k: &str| -> Vec<String> {
+            b.block(k)
+                .map(|m| {
+                    m.fields
+                        .iter()
+                        .filter_map(|f| f.value.as_str().map(String::from))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        let (plat_count, plat_power) = system_id
+            .and_then(|s| platforms.get(&s).copied())
+            .unwrap_or((0, 0.0));
+        let (construction, _) = match b.u64("build_queue") {
+            Some(q) => construction_queue(ctx, ConstructionQueueId(q))?,
+            None => (Vec::new(), None),
+        };
+        out.push(Starbase {
+            id: StarbaseId(id),
+            system: system_ref(ctx, system_id)?,
+            level: b.string("level"),
+            starbase_type: b.string("type"),
+            modules: slot_values("modules"),
+            buildings: slot_values("buildings"),
+            station_ship: Some(ShipId(station)),
+            defense_platforms: plat_count,
+            defense_platform_power: plat_power,
+            construction,
+        });
+    }
+    Ok(out)
+}
+
+fn contains(hay: &[u8], needle: &[u8]) -> bool {
+    hay.windows(needle.len()).any(|w| w == needle)
+}

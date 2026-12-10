@@ -1,0 +1,32 @@
+---
+source: crates/techtree/tests/phase3.rs
+expression: next
+---
+Tech tree: Commonwealth of Man (2264.06.07)
+Tech data from installed game v4.6.2
+Note: Save was written by Corona Borealis v4.6.1 but the installed game is v4.6.2; tech data comes from the installed game.
+researched 83 | researching 3 | option 17 | available 122 | locked 312 | may not be available 146
+
+Legend: [x] researched  [>] researching  [O] current option  [+] available  [ ] locked  [?] may not be available
+
+=== What's next ===
+Physics:
+  Researching: Cold Fusion Power (1650.8 points so far)
+  Options now: Auxiliary Fire-control (T1, w90), Unified Field Theory (T2, w70), Gravity Snares (T2, w85), Plasma Throwers (T2, w75)
+  Opens up next: Micro Singularity Enhancements (after Gravity Snares), Antimatter Power (after Cold Fusion Power), Curator Containment Protocols (after Gravity Snares), Plasma Accelerators (after Plasma Throwers), Quantum Gravitational Waves (after Unified Field Theory)
+  Could be offered (prerequisites met, base weight in brackets): Zero-G Laboratories (T1, w100), Automated Colony Ships (T1, w90), Improved Reactor Boosters (T1, w90), Astral Harvesting (T2, w85), Curator Exploration Lab (T2, w85, rare), Gravitic Sensors (T2, w85), Mote Stabilization (T2, w85), Quantum Energy States (T2, w85), UV Lasers (T2, w85), Basic Cloaking Fields (T2, w70, rare) and 10 more
+  Tier 4 unlocks after 6 tier-3 physics techs (1 researched)
+Society:
+  Researching: Universal Macrophage (no progress recorded, 1569.6 stored points for this tech)
+  Options now: Xenology (T1, w95), Global Defense Grid (T2, w85), Neural Weaving (T2, w70), Planetary Resurfacing (T2, w75), Artificial Moral Codes (T2, w75), Gene Tailoring (T3, w65), Adaptive Bureaucracy (T1, w95)
+  Opens up next: Colonial Bureaucracy (after Adaptive Bureaucracy), Effective Bureaucracy (after Adaptive Bureaucracy), Penal Colonies (after Artificial Moral Codes), Resort Worlds (after Artificial Moral Codes), Biostructural Synthesis (after Neural Weaving), Glandular Acclimation (after Gene Tailoring), Synthetic Thought Patterns (after Artificial Moral Codes), Targeted Gene Expressions (after Gene Tailoring), Gene Seed Purification (after Gene Tailoring)
+  Could be offered (prerequisites met, base weight in brackets): Bio-Reactor (T1, w100, rare), Climate Control Network (T1, w95), Ocean Ecology Management (T1, w95), Selective Defoliants (T1, w95), Sociocultural History (T1, w95), Soil Remediation (T1, w95), Subterranean Colonization (T1, w95), Xeno-Hydraulic Mastery (T1, w95), Hyper-Entertainment Forum (T1, w90), Neural Implants (T1, w90) and 28 more
+  Tier 4 unlocks after 6 tier-3 society techs (2 researched)
+Engineering:
+  Researching: Star Fortress (3073.9 points so far)
+  Options now: Space Torpedoes (T1, w95), Rare Crystal Mining (T2, w85), Railguns (T2, w85), Standardized Corvette Patterns (T1, w95), Ion Thrusters (T2, w85), Improved Corvette Hulls (T1, w90)
+  Opens up next: Advanced Corvette Hulls (after Improved Corvette Hulls), Advanced Railguns (after Railguns), Armored Torpedoes (after Space Torpedoes), Plasma Thrusters (after Ion Thrusters), Citadel (after Star Fortress), High-Density Munitions (after Railguns), Loader Efficiency (after Railguns)
+  Could be offered (prerequisites met, base weight in brackets): Planetary Storm Negation (T1, w100), Zero-G Refineries (T1, w100), Fusion Missiles (T1, w95), Holographic Casts (T1, w90), Machine Template System (T1, w85), Betharian Refining (T2, w95), Deep Core Mining (T2, w85), Exotic Gas Extraction (T2, w85), Rare Crystal Manufacturing (T2, w85), Autocannons (T2, w75) and 17 more
+  Tier 4 unlocks after 6 tier-3 engineering techs (1 researched)
+
+(Base weights are base weight from game files, actual draw chance depends on modifiers.)

@@ -1,0 +1,214 @@
+---
+source: crates/export/tests/export_snapshots.rs
+expression: md
+---
+# Stellaris empire status: Commonwealth of Man (2200.01.01)
+
+- Game version: Corona Borealis v4.6.1 (installed: v4.6.2)
+- In-game date: 2200.01.01
+- Empire: Commonwealth of Man (founder species: Human)
+- Government: Military Dictatorship (Dictatorial)
+- Ethics: Xenophobe, Fanatic Militarist
+- Civics: Nationalistic Zeal, Distinguished Admiralty
+- Origin: Lost Colony
+- Save: fixtures/early_2200_new_start.sav
+
+_Values are as recorded in the save, rounded to 1 decimal(s). "not found in save" means the save does not contain that value._
+
+## Economy
+
+### Resources
+
+| Resource | Stockpile | Income/month | Expense/month | Net/month |
+|---|---:|---:|---:|---:|
+| Energy Credits | 200 | 90.5 | 36.6 | +53.9 |
+| Minerals | 200 | 53.3 | 33 | +20.3 |
+| Food | 200 | 72.4 | 48 | +24.4 |
+| Consumer Goods | 100 | 45.6 | 32.8 | +12.7 |
+| Alloys | 200 | 11.6 | 3.5 | +8.1 |
+| Influence | 100 | 3.2 | 0 | +3.2 |
+| Unity | 50 | 29.5 | 13 | +16.5 |
+| Trade | 200 | 58.7 | 39.1 | +19.6 |
+| Physics Research | not found in save | 15.6 | 0 | +15.6 |
+| Society Research | not found in save | 12.6 | 0 | +12.6 |
+| Engineering Research | not found in save | 12.6 | 0 | +12.6 |
+
+- Empire size: 50 | Colonies: 1 | Pops: not found in save (sum over colonies: 4800)
+- Naval capacity used/max: 15 / not found in save
+- Starbase capacity used/max: 1 / 3
+- Orbital stations: Mining Station x4, Research Station x1
+
+### Income by source (per month)
+
+| Source | Energy Credits | Minerals | Food | Consumer Goods | Alloys | Influence | Unity | Trade | Physics Research | Society Research | Engineering Research |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Base | 20 | 20 | 20 | 15 | 5 | 3 | 10 |  | 10 | 10 | 10 |
+| Station Modules | 6 |  |  |  |  |  |  |  |  |  |  |
+| Mining Deposits | 10 | 10 |  |  |  |  |  |  |  |  |  |
+| Research Deposits |  |  |  |  |  |  |  |  | 3 |  |  |
+| Power Projection |  |  |  |  |  | 0.2 |  |  |  |  |  |
+| Trade Policy | 19.6 |  |  |  |  |  |  | 19.6 |  |  |  |
+| Farming Jobs |  |  | 52.4 |  |  |  |  |  |  |  |  |
+| Mining Jobs |  | 23.3 |  |  |  |  |  |  |  |  |  |
+| Technician Jobs | 34.9 |  |  |  |  |  |  |  |  |  |  |
+| Politician Jobs |  |  |  |  |  |  | 14.3 |  |  |  |  |
+| Bureaucrat Jobs |  |  |  |  |  |  | 5.2 |  |  |  |  |
+| Metallurgist Jobs |  |  |  |  | 6.6 |  |  |  |  |  |  |
+| Artisan Jobs |  |  |  | 30.6 |  |  |  |  |  |  |  |
+| Civilian Jobs |  |  |  |  |  |  |  | 27.2 |  |  |  |
+| Physicist Jobs |  |  |  |  |  |  |  |  | 2.6 |  |  |
+| Biologist Jobs |  |  |  |  |  |  |  |  |  | 2.6 |  |
+| Engineer Jobs |  |  |  |  |  |  |  |  |  |  | 2.6 |
+| Worker Living Standards |  |  |  |  |  |  |  | 2.8 |  |  |  |
+| Specialist Living Standards |  |  |  |  |  |  |  | 4.3 |  |  |  |
+| Elite Living Standards |  |  |  |  |  |  |  | 1 |  |  |  |
+| Civilian Living Standards |  |  |  |  |  |  |  | 3.8 |  |  |  |
+| **Total** | 90.5 | 53.3 | 72.4 | 45.6 | 11.6 | 3.2 | 29.5 | 58.7 | 15.6 | 12.6 | 12.6 |
+
+### Expenses by source (per month)
+
+| Source | Energy Credits | Minerals | Food | Consumer Goods | Alloys | Unity | Trade |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Ships | 3.5 |  |  |  | 1.1 |  |  |
+| Components | 1.2 |  |  |  | 0.2 |  |  |
+| Mining Stations | 4 |  |  |  |  |  |  |
+| Research Stations | 1 |  |  |  |  |  |  |
+| Starbases | 2 |  |  |  |  |  |  |
+| Station Buildings | 0.9 |  |  |  |  |  |  |
+| Station Modules | 0.9 |  |  |  |  |  |  |
+| Buildings | 9 |  |  |  |  |  |  |
+| Fortresses | 1 |  |  |  |  |  |  |
+| Agriculture District | 3 |  |  |  |  |  |  |
+| Mining District | 2 |  |  |  |  |  |  |
+| Generator District | 2 |  |  |  |  |  |  |
+| City Districts | 6 |  |  |  |  |  |  |
+| Commanders |  |  |  |  |  | 9 |  |
+| Scientists |  |  |  |  |  | 2 |  |
+| Officials |  |  |  |  |  | 2 |  |
+| Trade Policy |  |  |  |  |  |  | 39.1 |
+| Politician Jobs |  |  |  | 6.6 |  |  |  |
+| Bureaucrat Jobs |  |  |  | 2.6 |  |  |  |
+| Metallurgist Jobs |  | 9.9 |  |  |  |  |  |
+| Soldier Jobs |  |  |  |  | 2.2 |  |  |
+| Healthcare Jobs |  |  |  | 2.2 |  |  |  |
+| Artisan Jobs |  | 23.1 |  |  |  |  |  |
+| Physicist Jobs |  |  |  | 1 |  |  |  |
+| Biologist Jobs |  |  |  | 1 |  |  |  |
+| Engineer Jobs |  |  |  | 1 |  |  |  |
+| Pops |  |  | 48 |  |  |  |  |
+| Worker Living Standards |  |  |  | 3.9 |  |  |  |
+| Specialist Living Standards |  |  |  | 7.2 |  |  |  |
+| Elite Living Standards |  |  |  | 2.2 |  |  |  |
+| Civilian Living Standards |  |  |  | 5.2 |  |  |  |
+| **Total** | 36.6 | 33 | 48 | 32.8 | 3.5 | 13 | 39.1 |
+
+### Megastructures (0 owned, 0 being built)
+
+No megastructures owned.
+
+- Megastructure upkeep recorded this month: none
+
+### Colony production (net per month, as recorded)
+
+| Colony | Designation | Pops |  |
+|---|---|---:|
+| Unity | Empire Capital | 4800 |  |
+
+### Policies & edicts
+
+- Policies: Diplomatic Stance: Expansionist; War Philosophy: Unrestricted Wars; Subjugation War Terms: Oppressive Vassalage; Orbital Bombardment: Indiscriminate; Orbital Surrender Acceptance: Allowed; Resettlement: Allowed; First Contact Protocol: Aggressive; Initial Border Status: Closed; Research Restrictions: No Restrictions; Economic Policy: Mixed Economy; Trade Policy: Wealth Creation; Robotic Workers: Allowed; Population Controls: Allowed; Slavery: Allowed; Purge: Allowed; Fleet Doctrine: Ambush Doctrine; Defense Platform Protocols: Standard Doctrine; Weapon Preferences (Fleets): Energy Weapons; Defense Preferences (Fleets): Armor Priority; Weapon Preferences (Starbases): Energy Weapons; Defense Preferences (Starbases): Armor Priority; Weapon Preferences (Defense Platforms): Energy Weapons; Defense Preferences (Defense Platforms): Armor Priority
+- Edicts: none active
+
+## Research & traditions
+
+| Area | Researching | Progress (points) | Base cost (game files) |
+|---|---|---:|---:|
+| Physics | nothing being researched (no queue in save) | - | - |
+| Society | nothing being researched (no queue in save) | - | - |
+| Engineering | nothing being researched (no queue in save) | - | - |
+
+_Base cost is the game-file value before modifiers; the actual cost in your game is not stored in the save._
+
+Current research options:
+
+- Physics: Blue Lasers (T1), Quantum Computing (T1), Field Modulation (T1)
+- Society: Doctrine: Fleet Support (T1), Doctrine: Space Combat (T1), Genome Mapping (T1)
+- Engineering: Ceramo-Metal Materials (T1), Nanomechanics (T1), Afterburners (T1)
+
+- Researched techs: 31
+
+### Traditions
+
+- No tradition trees adopted.
+- Ascension perks: none
+
+## Planets (1)
+
+### Unity (Continental World, size 20): Empire Capital
+
+- System: Deneb | Pops: 4800 | Stability: 75.5 | Crime: 0
+- Amenities: 6388.2 produced, 500 used, 5888.2 free
+- Housing: 0 used of 5200 (5200 free)
+- Governor: Enrico De Rosa (lvl 1)
+- Habitability: Human 100% (4800 pops)
+- Civilians: 1900 | Unemployed: 0
+- Districts (max per type: not found in save):
+  - City District level 3: zones 3/3 slots; Government Zone [Planetary Administration, Stronghold, Medical Center]; Archives; Mixed Industry [Civilian Industries]
+  - Generator District level 2: zones 0/1 slots; no zones
+  - Mining District level 2: zones 0/1 slots; no zones
+  - Agriculture District level 3: zones 0/1 slots; no zones
+- Buildings (4): Planetary Administration, Stronghold, Medical Center, Civilian Industries
+- Construction queue: empty
+
+| Species | Stratum | Pops | Happiness |
+|---|---|---:|---:|
+| Human | Worker | 1400 | not found in save |
+| Human | Civilian | 1900 | not found in save |
+| Human | Elite | 200 | not found in save |
+| Human | Specialist | 1300 | not found in save |
+
+| Job | Filled | Available |
+|---|---:|---:|
+| Civilian | 1900 | unlimited |
+| Farmer | 600 | 600 |
+| Technician | 400 | 400 |
+| Miner | 400 | 400 |
+| Artisan | 350 | 350 |
+| Politician | 200 | 200 |
+| Medical Worker | 200 | 200 |
+| Soldier | 200 | 200 |
+| Metallurgist | 150 | 150 |
+| Bureaucrat | 120 | 120 |
+| Enforcer | 100 | 100 |
+| Physicist | 60 | 60 |
+| Biologist | 60 | 60 |
+| Engineer | 60 | 60 |
+
+- Planet production/upkeep: not found in save
+
+## Fleets
+
+### Military fleets (1, total fleet power 209)
+
+| Fleet | Location | Ships | Fleet power | Admiral | Current order |
+|---|---|---|---:|---|---|
+| Strike Force Wyvern | Deneb | 3 Corvette | 209 | Khathem al-Dimashqi (lvl 3) | none |
+
+### Civilian fleets (2)
+
+| Fleet | Type | Location | Ships | Leader | Current order |
+|---|---|---|---|---|---|
+| CNS Nomad | Science Ship | Deneb | 1 Science Ship | Aaron Patterson (lvl 1) | none |
+| CNS Accommodator | Construction Ship | Deneb | 1 Construction Ship | none | none |
+
+Stations (not fleets): Mining Station x4, Research Station x1, Starbase x1
+
+## Starbases (1 upgraded, 0 outposts)
+
+| System | Level | Modules | Buildings | Defense platforms |
+|---|---|---|---|---:|
+| Deneb | Starport | Shipyard, Solar Panel Network | Crew Quarters | 0 |
+
+## Notes
+
+- Save was written by Corona Borealis v4.6.1 but the installed game is v4.6.2; tech data comes from the installed game.

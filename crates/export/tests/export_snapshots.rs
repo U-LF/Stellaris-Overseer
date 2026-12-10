@@ -1,0 +1,282 @@
+//! Snapshot tests of the full export (Markdown + JSON) for both fixture saves.
+//!
+//! These use the *installed* game files for names and tech costs, so they are
+//! skipped when no Stellaris install can be found. Point `STELLARIS_GAME_PATH`
+//! at an install to force one. A game update can change names/costs, in which
+//! case the snapshots need to be reviewed and re-accepted
+//! (`INSTA_UPDATE=always cargo test -p stellaris-export`).
+
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+use stellaris_export::{ExportConfig, Format};
+use stellaris_gamedata::GameData;
+use stellaris_save::{load_save, snapshot, Snapshot};
+
+fn root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+fn game_path() -> Option<PathBuf> {
+    if let Ok(p) = std::env::var("STELLARIS_GAME_PATH") {
+        return Some(PathBuf::from(p));
+    }
+    let cfg = root().join("stellaris-advisor.toml");
+    if cfg.exists() {
+        if let Ok(r) = stellaris_core::Config::resolve(Some(&cfg)) {
+            if let Some(p) = r.game_path {
+                return Some(p);
+            }
+        }
+    }
+    stellaris_core::paths::detect_game_path()
+}
+
+fn game() -> Option<&'static GameData> {
+    static GAME: OnceLock<Option<GameData>> = OnceLock::new();
+    GAME.get_or_init(|| {
+        let p = game_path()?;
+        if !p.join("common/technology").is_dir() {
+            return None;
+        }
+        Some(GameData::load(&p).expect("game data loads"))
+    })
+    .as_ref()
+}
+
+fn snap(name: &str) -> Snapshot {
+    let save = load_save(&root().join("tests/fixtures").join(name)).expect("fixture loads");
+    snapshot(&save, None).expect("snapshot builds")
+}
+
+fn render(name: &str, cfg: &ExportConfig, format: Format) -> Option<String> {
+    let Some(g) = game() else {
+        eprintln!("skipping: no Stellaris install found (set STELLARIS_GAME_PATH)");
+        return None;
+    };
+    Some(stellaris_export::render(&snap(name), g, cfg, format))
+}
+
+const MID: &str = "mid_2264_06_07.sav";
+const EARLY: &str = "early_2200_new_start.sav";
+
+#[test]
+fn mid_markdown() {
+    let Some(md) = render(MID, &ExportConfig::default(), Format::Markdown) else {
+        return;
+    };
+    insta::assert_snapshot!("mid_markdown", md);
+}
+
+#[test]
+fn early_markdown() {
+    let Some(md) = render(EARLY, &ExportConfig::default(), Format::Markdown) else {
+        return;
+    };
+    insta::assert_snapshot!("early_markdown", md);
+}
+
+#[test]
+fn mid_json() {
+    let Some(js) = render(MID, &ExportConfig::default(), Format::Json) else {
+        return;
+    };
+    // Must be valid JSON with internal keys next to display names.
+    let v: serde_json::Value = serde_json::from_str(&js).expect("valid json");
+    assert_eq!(v["header"]["origin"]["key"], "origin_lost_colony");
+    assert_eq!(v["header"]["origin"]["name"], "Lost Colony");
+    insta::assert_snapshot!("mid_json", js);
+}
+
+#[test]
+fn early_json() {
+    let Some(js) = render(EARLY, &ExportConfig::default(), Format::Json) else {
+        return;
+    };
+    let v: serde_json::Value = serde_json::from_str(&js).expect("valid json");
+    assert_eq!(v["header"]["date"], "2200.01.01");
+    insta::assert_snapshot!("early_json", js);
+}
+
+#[test]
+fn section_filter_keeps_header_and_only_that_section() {
+    let cfg = ExportConfig::default().only("fleets").unwrap();
+    let Some(md) = render(MID, &cfg, Format::Markdown) else {
+        return;
+    };
+    assert!(md.starts_with("# Stellaris empire status: Commonwealth of Man (2264.06.07)"));
+    assert!(md.contains("## Fleets"));
+    for absent in ["## Economy", "## Research", "## Planets", "## Starbases"] {
+        assert!(!md.contains(absent), "{absent} should be filtered out");
+    }
+    // research also brings traditions
+    let cfg = ExportConfig::default().only("research").unwrap();
+    let md = render(MID, &cfg, Format::Markdown).unwrap();
+    assert!(md.contains("## Research & traditions") && md.contains("### Traditions"));
+    assert!(ExportConfig::default().only("nonsense").is_err());
+}
+
+#[test]
+fn toggles_from_export_toml_are_respected() {
+    let mut cfg = ExportConfig::default();
+    cfg.planets.show_jobs = false;
+    cfg.planets.show_pop_groups = false;
+    cfg.fleets.show_civilian = false;
+    cfg.starbases.include_outposts = true;
+    cfg.format.decimals = 0;
+    let Some(md) = render(MID, &cfg, Format::Markdown) else {
+        return;
+    };
+    assert!(!md.contains("| Job | Filled | Available |"));
+    assert!(!md.contains("| Species | Stratum | Pops | Happiness |"));
+    assert!(!md.contains("### Civilian fleets"));
+    assert!(
+        md.contains("| Strike Force Minotaur | Kiram | 7 Cruiser | 4151 |"),
+        "decimals=0 rounds"
+    );
+    // with outposts included they get their own rows
+    assert!(md.contains("| Hoeddim | Outpost |"));
+}
+
+#[test]
+fn values_match_the_save() {
+    let Some(g) = game() else { return };
+    let r = stellaris_export::build(&snap(MID), g, &ExportConfig::default());
+    let eco = r.economy.as_ref().unwrap();
+    let energy = eco.resources.iter().find(|x| x.key == "energy").unwrap();
+    assert_eq!(
+        energy.stockpile.map(|v| (v * 10.0).round() / 10.0),
+        Some(19202.9)
+    );
+    assert_eq!(eco.colonies, 6);
+
+    let rs = r.research.as_ref().unwrap();
+    let society = rs.areas.iter().find(|a| a.area.key == "society").unwrap();
+    let cur = society.current.as_ref().unwrap();
+    assert_eq!(cur.tech.key, "tech_universal_marcophage");
+    assert_eq!(
+        cur.progress, None,
+        "no progress recorded in the queue entry"
+    );
+    assert_eq!(cur.stored_points, Some(1569.6));
+    assert_eq!(rs.researched_count, 83);
+
+    // Early save: civilians are counted from unlimited jobs (max_workforce=-1).
+    let r = stellaris_export::build(&snap(EARLY), g, &ExportConfig::default());
+    let cap = &r.planets.as_ref().unwrap()[0];
+    assert_eq!(cap.civilians, 1900.0);
+    assert_eq!(cap.unemployed, 0.0);
+}
+
+#[test]
+fn budget_lines_add_up_to_the_totals() {
+    let Some(g) = game() else { return };
+    for fx in [MID, EARLY] {
+        let r = stellaris_export::build(&snap(fx), g, &ExportConfig::default());
+        let eco = r.economy.as_ref().unwrap();
+        let inc = eco.income_sources.as_ref().unwrap();
+        let exp = eco.expense_sources.as_ref().unwrap();
+        for row in &eco.resources {
+            let si: f64 = inc.iter().filter_map(|l| l.amounts.get(&row.key)).sum();
+            let se: f64 = exp.iter().filter_map(|l| l.amounts.get(&row.key)).sum();
+            assert!(
+                (si - row.income.unwrap()).abs() < 1e-6,
+                "{fx} {} income {si} vs {:?}",
+                row.key,
+                row.income
+            );
+            assert!(
+                (se - row.expense.unwrap()).abs() < 1e-6,
+                "{fx} {} expense {se} vs {:?}",
+                row.key,
+                row.expense
+            );
+        }
+        assert!(
+            inc.iter().all(|l| !l.name.contains('_')),
+            "{fx}: unlocalised budget line names"
+        );
+    }
+}
+
+#[test]
+fn megastructures_policies_and_edicts_in_economy() {
+    let Some(g) = game() else { return };
+    let r = stellaris_export::build(&snap(MID), g, &ExportConfig::default());
+    let eco = r.economy.as_ref().unwrap();
+    let m = eco.megastructures.as_ref().unwrap();
+    let kinds: Vec<&str> = m.owned.iter().map(|x| x.kind.key.as_str()).collect();
+    assert_eq!(
+        kinds,
+        vec!["gateway_ruined", "gateway_ruined", "orbital_arc_furnace_1"]
+    );
+    let furnace = m
+        .owned
+        .iter()
+        .find(|x| x.kind.key == "orbital_arc_furnace_1")
+        .unwrap();
+    assert_eq!(furnace.system.as_deref(), Some("Meredith"));
+    assert_eq!(furnace.base_upkeep.get("energy"), Some(&20.0));
+    assert_eq!(
+        m.recorded_upkeep.as_ref().unwrap().get("energy"),
+        Some(&20.0)
+    );
+    assert_eq!(m.building.len(), 1);
+    let b = &m.building[0];
+    assert_eq!(b.kind.key, "dyson_swarm_1");
+    assert_eq!(b.system.as_deref(), Some("Angetenar"));
+    assert_eq!(b.fleet.as_deref(), Some("CNS Accommodator"));
+    assert_eq!(b.progress, Some(566.0));
+    assert!(b.started);
+    assert_eq!(b.base_build_time, Some(1080.0));
+
+    let pol = eco.policies.as_ref().unwrap();
+    assert!(pol
+        .iter()
+        .any(|p| p.policy.name == "Economic Policy" && p.selected.name == "Militarized Economy"));
+    let ed = eco.edicts.as_ref().unwrap();
+    assert!(ed
+        .iter()
+        .any(|e| e.edict.name == "Research Subsidies" && e.perpetual));
+    assert_eq!(eco.colony_production.as_ref().unwrap().len(), 6);
+
+    // `export economy` carries all of it.
+    let cfg = ExportConfig::default().only("economy").unwrap();
+    let md = stellaris_export::render(&snap(MID), g, &cfg, Format::Markdown);
+    for h in [
+        "### Income by source",
+        "### Expenses by source",
+        "### Megastructures",
+        "### Colony production",
+        "### Policies & edicts",
+    ] {
+        assert!(md.contains(h), "economy export misses {h}");
+    }
+    assert!(md.contains(
+        "- Being built: Dyson Swarm: Array at Angetenar by CNS Accommodator: 566 / 1080 days"
+    ));
+}
+
+#[test]
+fn no_internal_keys_leak_into_markdown() {
+    let Some(md) = render(MID, &ExportConfig::default(), Format::Markdown) else {
+        return;
+    };
+    for bad in [
+        "tech_",
+        "ethic_",
+        "civic_",
+        "origin_",
+        "building_",
+        "district_",
+        "job_",
+        "shipclass_",
+        "$",
+    ] {
+        assert!(
+            !md.contains(bad),
+            "markdown contains internal key fragment {bad:?}"
+        );
+    }
+    let _ = Path::new("");
+}

@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root{
+  --bg:#0a0f1c;--surface:#111a2e;--surface2:#16213a;--line:#1e2a44;--line2:#2a3958;
+  --text:#e6ecf7;--muted:#95a3bd;--faint:#64728c;
+  --physics:#338ced;--society:#00a888;--engineering:#e76624;
+  --done:#53c556;--doing:#6aabf1;--offer:#fbb315;--ready:#c3cee2;--locked:#7d8aa3;--unav:#f18a59;
+  --edge:#2d3d60;--edge-done:rgba(83,197,86,.5);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+svg.i{width:16px;height:16px;flex:none;display:block}
+.app{display:flex;flex-direction:column;height:100vh}
+/* header */
+.hd{display:flex;align-items:baseline;gap:12px;padding:16px 24px 4px}
+.hd h1{margin:0;font-size:18px;font-weight:600}
+.hd .sub{color:var(--faint);font-size:12.5px}
+body.embed .hd{display:none}
+/* toolbar */
+.bar{display:flex;align-items:center;gap:12px;padding:12px 24px;flex-wrap:wrap}
+.tabs{display:flex;gap:4px;background:var(--surface);padding:4px;border-radius:12px}
+.tab{display:flex;align-items:center;gap:9px;border:0;background:transparent;padding:8px 14px;border-radius:9px;cursor:pointer;color:var(--muted)}
+.tab:hover{color:var(--text)}
+.tab.on{background:var(--surface2);color:var(--text);box-shadow:inset 0 -2px 0 var(--ac)}
+.tab .dot{width:9px;height:9px;border-radius:50%;background:var(--ac)}
+.tab small{color:var(--faint);font-size:12px}
+.chipbtn{display:flex;align-items:center;gap:7px;border:1px solid var(--line2);background:transparent;border-radius:999px;padding:6px 12px;cursor:pointer;color:var(--muted);font-size:13px}
+.chipbtn:hover{color:var(--text)}
+.chipbtn.on{background:var(--surface2);color:var(--text);border-color:#3a5584}
+.right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.zoom{display:flex;align-items:center;background:var(--surface);border-radius:10px;padding:3px}
+.zoom button{border:0;background:transparent;width:30px;height:28px;border-radius:7px;cursor:pointer;color:var(--muted);font-size:16px;line-height:1}
+.zoom button:hover{background:var(--surface2);color:var(--text)}
+.zoom span{min-width:46px;text-align:center;font-size:12.5px;color:var(--muted);cursor:pointer}
+.search{position:relative}
+.search input{width:240px;padding:8px 12px 8px 34px;border-radius:10px;border:1px solid var(--line2);background:var(--surface);outline:none}
+.search input:focus{border-color:#3d6fb3}
+.search>svg{position:absolute;left:11px;top:10px;color:var(--faint)}
+.results{position:absolute;right:0;top:42px;width:360px;background:var(--surface2);border:1px solid var(--line2);border-radius:12px;padding:6px;display:none;z-index:30;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.results.show{display:block}
+.res{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;cursor:pointer}
+.res.on,.res:hover{background:#1d2a47}
+.res .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res small{color:var(--faint)}
+.legend{display:flex;gap:16px;color:var(--muted);font-size:12.5px;padding:0 24px 10px;flex-wrap:wrap;align-items:center}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend .lb{position:static;width:16px;height:16px}
+/* what's next strip */
+.now{display:grid;grid-template-columns:minmax(260px,1.1fr) 2fr minmax(200px,.8fr);gap:12px;padding:0 24px 12px}
+.card{background:var(--surface);border-radius:14px;padding:12px 16px;min-width:0}
+.cap{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--faint);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.big{font-size:15px;font-weight:600;cursor:pointer}
+.big:hover{text-decoration:underline}
+.meter{height:6px;background:#1c2742;border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.meter>i{display:block;height:100%;border-radius:99px;background:var(--muted)}
+.small{color:var(--muted);font-size:12.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line2);background:var(--surface2);border-radius:9px;padding:3px 10px 3px 3px;cursor:pointer;font-size:13px;max-width:100%}
+.chip:hover{border-color:#3a5584}
+.chip .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* canvas */
+.wrap{flex:1;overflow:auto;min-height:0;position:relative;cursor:grab;border-top:1px solid var(--line)}
+.wrap.panning{cursor:grabbing;user-select:none}
+.wrap::-webkit-scrollbar{width:11px;height:11px}.wrap::-webkit-scrollbar-thumb{background:#22304d;border-radius:8px}.wrap::-webkit-scrollbar-corner{background:transparent}
+.canvas{padding:22px 24px 40px;width:max-content;min-width:100%}
+body.dopen .canvas{padding-right:430px}
+.board{position:relative}
+#links{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+#links path{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+#base path{stroke:var(--edge)}
+#base path.done{stroke:var(--edge-done)}
+#hl path{stroke-width:2.5}
+#hl path.up{stroke:var(--offer)}
+#hl path.down{stroke:var(--doing)}
+#hl path.soft{opacity:.6}
+.canvas.focus #base{opacity:.3}
+.sh{font-size:11.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--faint);font-weight:600;margin:34px 0 4px;display:flex;align-items:center;gap:8px}
+.sh small{text-transform:none;letter-spacing:0;font-weight:400}
+.loose{display:grid;grid-template-columns:repeat(auto-fill,214px);gap:8px 12px;margin-top:10px;max-width:1400px}
+.empty{color:var(--faint);font-size:13px;padding:20px 0}
+/* tech card */
+.tn{position:absolute;width:214px;height:50px;display:flex;align-items:center;gap:9px;padding:0 8px 0 6px;border-radius:11px;border:1px solid #22304f;background:var(--surface);cursor:pointer;transition:opacity .12s,border-color .12s,background .12s;user-select:none}
+.loose .tn{position:relative}
+.tn:hover{border-color:#4a6797}
+.ico{width:38px;height:38px;border-radius:8px;flex:none;position:relative;background-color:#16213a;background-repeat:no-repeat;box-shadow:0 0 0 1.5px #2c3c5e}
+.ico.none{display:grid;place-items:center;color:var(--faint)}
+.ico.none::after{content:"";width:14px;height:14px;border-radius:50%;background:var(--ac,#445)}
+.tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.tx .nm{font-size:12.8px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tx .mt{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--faint)}
+.tx .mt svg{width:12px;height:12px}
+.lb{position:absolute;right:-5px;bottom:-5px;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--bg)}
+.lb svg{width:10px;height:10px}
+.also{display:inline-flex;align-items:center;gap:2px;color:var(--offer)}
+.s-researched{background:#0f1829;border-color:#1c2a45}
+.s-researched .nm{color:var(--muted)}
+.s-researched .ico{box-shadow:0 0 0 1.5px rgba(83,197,86,.7)}
+.s-researched .lb{background:var(--done);color:#0a1a0c}
+.s-researching{background:#15223d;border-color:rgba(106,171,241,.7)}
+.s-researching .nm{font-weight:600}
+.s-researching .ico{box-shadow:0 0 0 2px var(--doing)}
+.s-researching .lb{background:var(--doing);color:#06162b}
+.s-option{background:#1d1d1f;background:linear-gradient(90deg,rgba(251,179,21,.1),rgba(251,179,21,.03)),var(--surface);border-color:rgba(251,179,21,.55)}
+.s-option .ico{box-shadow:0 0 0 2px var(--offer)}
+.s-option .lb{background:var(--offer);color:#2a1d00}
+.s-available .ico{box-shadow:0 0 0 1.5px #6d7d9c}
+.s-locked{background:#0d1424;border-color:var(--line)}
+.s-locked .nm{color:var(--muted)}
+.s-locked .ico{filter:grayscale(.85) brightness(.62)}
+.s-locked .lb{background:#3b475e;color:#cfd7e6}
+.s-maybe_unavailable{background:transparent;border-style:dashed;border-color:#2a3550}
+.s-maybe_unavailable .nm{color:var(--faint)}
+.s-maybe_unavailable .ico{filter:grayscale(1) brightness(.5)}
+.s-maybe_unavailable .lb{background:#6d3d2a;color:#ffd9c7}
+.tn.sel{border-color:#fff!important;box-shadow:0 0 0 1px #fff,0 8px 24px rgba(0,0,0,.45);z-index:3}
+.tn.pre{border-color:var(--offer)!important;border-style:dashed}
+.canvas.focus .tn:not(.rel):not(.sel):not(.pre){opacity:.32}
+.fold{position:absolute;right:-10px;top:50%;margin-top:-10px;width:20px;height:20px;border-radius:10px;background:var(--surface2);border:1.5px solid var(--edge);display:grid;place-items:center;color:var(--muted);font-size:11px;line-height:1;z-index:2;padding:0 0;min-width:20px}
+.fold:hover{border-color:#6d84b3;color:var(--text)}
+.fold.closed{width:auto;padding:0 6px;right:-14px;margin-top:-10px;color:var(--text);border-color:#4a6797}
+.fold svg{width:10px;height:10px}
+.ic-done{color:var(--done)}.ic-doing{color:var(--doing)}.ic-offer{color:var(--offer)}.ic-ready{color:var(--ready)}.ic-locked{color:var(--locked)}.ic-unav{color:var(--unav)}
+.rare{color:#e7b45a}.dng{color:#ff7b6b}
+/* mini icon for chips, rows, results */
+.mi{width:26px;height:26px;border-radius:6px;flex:none;background-color:#16213a;background-repeat:no-repeat}
+.mi.s-locked,.mi.s-maybe_unavailable{filter:grayscale(.85) brightness(.65)}
+/* drawer */
+.drawer{position:fixed;top:0;right:0;bottom:0;width:390px;max-width:92vw;background:#0f1729;border-left:1px solid var(--line2);box-shadow:-20px 0 50px rgba(0,0,0,.4);transform:translateX(105%);transition:transform .18s ease;z-index:40;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.dw{overflow:auto;padding:18px 20px 30px}
+.dw-top{display:flex;align-items:center;gap:8px;color:var(--faint);font-size:12px;text-transform:uppercase;letter-spacing:.8px}
+.dw-top .x{margin-left:auto;border:0;background:var(--surface2);width:30px;height:30px;border-radius:8px;cursor:pointer;color:var(--muted);font-size:18px;line-height:1}
+.dwh{display:flex;gap:14px;align-items:center;margin:12px 0 12px}
+.dwh .ico{width:64px;height:64px;border-radius:12px}
+.dwh h2{font-size:20px;line-height:1.25;margin:0}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:4px 12px 4px 9px;font-size:13px;font-weight:600;background:var(--surface2)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 6px}
+.kpi{background:var(--surface);border-radius:10px;padding:9px 11px}
+.kpi b{display:block;font-size:17px;font-weight:600}
+.kpi span{color:var(--faint);font-size:12px}
+.note{color:var(--faint);font-size:12px}
+.sec{margin-top:18px}
+.sec h4{margin:0 0 8px;font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--faint);font-weight:600}
+.row{display:flex;align-items:center;gap:10px;padding:5px 8px;border-radius:8px;cursor:pointer}
+.row:hover{background:var(--surface)}
+.row .nm{flex:1;min-width:0}
+.row small{color:var(--faint)}
+.box{border-radius:12px;padding:11px 13px;margin-top:14px;background:rgba(241,138,89,.08);border:1px solid rgba(241,138,89,.35)}
+.box.lock{background:var(--surface);border-color:var(--line2)}
+.box b{display:flex;align-items:center;gap:7px;margin-bottom:4px}
+.box ul{margin:4px 0 0;padding-left:18px;color:var(--muted);font-size:13px}
+.ul{list-style:none;margin:0;padding:0}
+.ul li{display:flex;gap:8px;padding:4px 2px;font-size:13.5px}
+.ul li small{color:var(--faint);min-width:84px}
+.desc{color:var(--muted);font-size:13px;line-height:1.55;margin-top:18px}
+details.more{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+details.more summary{cursor:pointer;color:var(--muted);font-size:13px}
+details.more .k{font:12px ui-monospace,Consolas,monospace;color:var(--faint);word-break:break-word;margin-top:8px}
+.hint{margin-top:10px;background:var(--surface);border-radius:10px;padding:9px 12px;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:10px}
+.hint button{margin-left:auto}
+.btn{border:1px solid var(--line2);background:var(--surface2);border-radius:8px;padding:5px 11px;cursor:pointer}
+@media (max-width:1100px){.now{grid-template-columns:1fr 1fr}.now .card:last-child{display:none}}
+</style>
+<style>.ico,.mi{background-image:__ICONS__}</style>
+</head>
+<body>
+<div class="app">
+  <div class="hd"><h1 id="title">Tech tree</h1><span class="sub" id="sub"></span></div>
+  <div class="bar">
+    <div class="tabs" id="tabs"></div>
+    <button class="chipbtn" id="tRes"></button>
+    <button class="chipbtn" id="tUnav"></button>
+    <div class="right">
+      <div class="zoom" title="Zoom (Ctrl + mouse wheel)"><button id="zOut" aria-label="Zoom out">−</button><span id="zLbl" title="Back to 100%">100%</span><button id="zIn" aria-label="Zoom in">+</button></div>
+      <div class="search">
+        <svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" placeholder="Find a tech  ( / )" autocomplete="off" spellcheck="false" aria-label="Find a tech">
+        <div class="results" id="results"></div>
+      </div>
+    </div>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div class="now" id="now" aria-label="What's next"></div>
+  <div class="wrap" id="wrap"><div class="canvas" id="canvas"></div></div>
+</div>
+<aside class="drawer" id="drawer" aria-label="Tech details"><div class="dw" id="dw"></div></aside>
+<script id="tree-data" type="application/json">__DATA__</script>
+<script>
+(function(){
+"use strict";
+const D = JSON.parse(document.getElementById('tree-data').textContent);
+const T = D.techs, byKey = new Map(T.map(t => [t.key, t]));
+const AREAS = ['physics','society','engineering'].filter(a => T.some(t => t.area === a));
+const AREA_NAME = {physics:'Physics', society:'Society', engineering:'Engineering'};
+const WEIGHT_NOTE = 'base weight from game files, actual draw chance depends on modifiers';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = v => v == null ? '–' : Math.round(v).toLocaleString('en-US');
+const EMBED = /[?&]embed\b/.test(location.search);
+if (EMBED) document.body.classList.add('embed');
+
+// ---------- layout constants ----------
+const NW = 214, NH = 50, GX = 64, VG = 8, FAM = 26, ICON = 38;
+const COL = NW + GX;
+
+// ---------- icons & states ----------
+const svg = (body, cls) => `<svg class="i ${cls || ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const G = {
+  check: '<path d="M5 12.5l4.2 4.2L19 7"/>',
+  star: '<path fill="currentColor" stroke="none" d="M12 3.2l2.6 5.5 6 .8-4.4 4.1 1.1 5.9L12 16.6l-5.3 2.9 1.1-5.9-4.4-4.1 6-.8z"/>',
+  ring: '<circle cx="12" cy="12" r="6.5"/>',
+  lock: '<rect x="5.5" y="10.5" width="13" height="9" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
+  ban: '<circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/>',
+  half: '<circle cx="12" cy="12" r="7.5"/><path d="M12 4.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  plus: '<path d="M12 6v12M6 12h12"/>', minus: '<path d="M6 12h12"/>',
+  diamond: '<path fill="currentColor" stroke="none" d="M12 3l6 9-6 9-6-9z"/>',
+  warn: '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>'
+};
+const ICON_OF = {researched:['check','ic-done'], researching:['half','ic-doing'], option:['star','ic-offer'], available:['ring','ic-ready'], locked:['lock','ic-locked'], maybe_unavailable:['ban','ic-unav']};
+const STATES = {
+  researching:{label:'Researching'},
+  option:{label:'Offered now', help:'One of the options you can pick right now'},
+  available:{label:'Ready', help:'Requirements met: can show up as an option'},
+  locked:{label:'Locked', help:'Needs other techs first'},
+  maybe_unavailable:{label:'May not be available', help:'Your empire may not meet its conditions'},
+  researched:{label:'Researched'}
+};
+const RANK = {researching:0, option:1, available:2, locked:3, researched:4, maybe_unavailable:5};
+const stateIcon = t => svg(G[ICON_OF[t.state][0]], ICON_OF[t.state][1]);
+const rare = () => `<span class="rare" title="Rare tech">${svg(G.diamond)}</span>`;
+const dng = () => `<span class="dng" title="Dangerous tech">${svg(G.warn)}</span>`;
+// The save has the points put in, but not the real cost after modifiers: no percentages.
+function progressText(t) { return (t.progress != null ? `<b style="color:var(--text)">${fmt(t.progress)}</b> points in` : 'No points in yet') + ` · base cost ${fmt(t.cost)}`; }
+
+// Icon from the sheet: background offset/size for a box of `px` pixels.
+const SH = D.icon_sheet;
+function iconStyle(t, px) {
+  if (!SH || t.icon == null) return null;
+  const k = px / SH.size, col = t.icon % SH.cols, row = Math.floor(t.icon / SH.cols);
+  return `background-size:${(SH.cols * SH.stride * k).toFixed(2)}px ${(SH.rows * SH.stride * k).toFixed(2)}px;background-position:${(-(col * SH.stride + SH.pad) * k).toFixed(2)}px ${(-(row * SH.stride + SH.pad) * k).toFixed(2)}px`;
+}
+function icoHtml(t, px, cls, inner) {
+  const st = iconStyle(t, px);
+  return st ? `<span class="${cls}" style="${st};--ac:var(--${t.area})">${inner || ''}</span>` : `<span class="${cls} none" style="--ac:var(--${t.area})">${inner || ''}</span>`;
+}
+const mini = t => icoHtml(t, 26, 'mi s-' + t.state);
+const badge = t => t.state === 'available' ? '' : `<span class="lb">${svg(G[ICON_OF[t.state][0]])}</span>`;
+
+// ---------- state (kept across reloads, e.g. when the save updates) ----------
+const saved = (() => { try { return JSON.parse(sessionStorage.getItem('tt-state') || '{}'); } catch (e) { return {}; } })();
+const S = {
+  area: AREAS.includes(saved.area) ? saved.area : (D.areas && D.areas[0] ? D.areas[0].area : AREAS[0]),
+  hideRes: !!saved.hideRes, showUnav: !!saved.showUnav,
+  folded: new Set(saved.folded || []), zoom: saved.zoom || 1,
+  sel: byKey.has(saved.sel) ? saved.sel : null, hover: null
+};
+const persist = () => { try { sessionStorage.setItem('tt-state', JSON.stringify({area:S.area, hideRes:S.hideRes, showUnav:S.showUnav, folded:[...S.folded], zoom:S.zoom, sel:S.sel})); } catch (e) {} };
+
+// ---------- header & legend ----------
+$('#title').textContent = D.empire ? D.empire + ' · Tech tree' : 'Stellaris tech tree';
+$('#sub').textContent = [D.date, D.installed_version ? 'game files ' + D.installed_version : null].filter(Boolean).join(' · ');
+const legendStates = D.has_save ? ['researched','researching','option','available','locked'] : [];
+$('#legend').innerHTML = legendStates.map(s => `<span title="${esc(STATES[s].help || '')}">${stateIcon({state:s})}${STATES[s].label}</span>`).join('')
+  + `<span>${rare()}Rare</span><span>${dng()}Dangerous</span><span class="also">${svg(G.link)}<span style="color:var(--muted)">Also needs other techs</span></span>`
+  + `<span style="color:var(--faint);margin-left:auto">Lines lead from a tech to what it unlocks · drag to move around</span>`;
+
+// ---------- toolbar ----------
+function renderTabs() {
+  $('#tabs').innerHTML = AREAS.map(a => {
+    const all = T.filter(t => t.area === a && t.state !== 'maybe_unavailable' && !t.is_repeatable);
+    const done = all.filter(t => t.state === 'researched').length;
+    return `<button class="tab ${a === S.area ? 'on' : ''}" data-a="${a}" style="--ac:var(--${a})"><span class="dot"></span>${AREA_NAME[a]}${D.has_save ? ` <small>${done}/${all.length}</small>` : ''}</button>`;
+  }).join('');
+  const nRes = T.filter(t => t.area === S.area && t.state === 'researched').length;
+  const nUnav = T.filter(t => t.area === S.area && t.state === 'maybe_unavailable').length;
+  $('#tRes').innerHTML = `${stateIcon({state:'researched'})}Hide researched`;
+  $('#tRes').classList.toggle('on', S.hideRes);
+  $('#tRes').style.display = D.has_save && nRes ? '' : 'none';
+  $('#tUnav').innerHTML = `${stateIcon({state:'maybe_unavailable'})}Show unavailable (${nUnav})`;
+  $('#tUnav').classList.toggle('on', S.showUnav);
+  $('#tUnav').style.display = nUnav ? '' : 'none';
+  $('#zLbl').textContent = Math.round(S.zoom * 100) + '%';
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; S.area = b.dataset.a; S.sel = null; closeDrawer(); renderAll(); $('#wrap').scrollTo(0, 0); });
+$('#tRes').addEventListener('click', () => { S.hideRes = !S.hideRes; renderAll(); });
+$('#tUnav').addEventListener('click', () => { S.showUnav = !S.showUnav; renderAll(); });
+
+// ---------- zoom & pan ----------
+function setZoom(z, cx, cy) {
+  const w = $('#wrap'), old = S.zoom;
+  z = Math.max(0.4, Math.min(1.6, Math.round(z * 20) / 20));
+  if (z === old) return;
+  // keep the point under the cursor (or the middle) in place
+  const px = cx == null ? w.clientWidth / 2 : cx, py = cy == null ? w.clientHeight / 2 : cy;
+  const x = (w.scrollLeft + px) / old, y = (w.scrollTop + py) / old;
+  S.zoom = z; $('#canvas').style.zoom = z; $('#zLbl').textContent = Math.round(z * 100) + '%';
+  w.scrollLeft = x * z - px; w.scrollTop = y * z - py;
+  persist();
+}
+$('#zIn').addEventListener('click', () => setZoom(S.zoom + 0.1));
+$('#zOut').addEventListener('click', () => setZoom(S.zoom - 0.1));
+$('#zLbl').addEventListener('click', () => setZoom(1));
+$('#wrap').addEventListener('wheel', e => {
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  const r = $('#wrap').getBoundingClientRect();
+  setZoom(S.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), e.clientX - r.left, e.clientY - r.top);
+}, {passive:false});
+let pan = null;
+$('#wrap').addEventListener('mousedown', e => {
+  if (e.button !== 0 || e.target.closest('.tn,.fold,button,input,a')) return;
+  const w = $('#wrap');
+  pan = {x: e.clientX, y: e.clientY, l: w.scrollLeft, t: w.scrollTop, moved: false};
+});
+window.addEventListener('mousemove', e => {
+  if (!pan) return;
+  const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+  if (!pan.moved && Math.abs(dx) + Math.abs(dy) > 4) { pan.moved = true; $('#wrap').classList.add('panning'); }
+  if (pan.moved) { $('#wrap').scrollLeft = pan.l - dx; $('#wrap').scrollTop = pan.t - dy; }
+});
+window.addEventListener('mouseup', () => {
+  if (pan && !pan.moved) { S.sel = null; closeDrawer(); markSelection(); persist(); }
+  pan = null; $('#wrap').classList.remove('panning');
+});
+
+// ---------- what's next ----------
+function renderNow() {
+  const N = $('#now');
+  const a = (D.areas || []).find(x => x.area === S.area);
+  if (!D.has_save || !a) { N.style.display = 'none'; return; }
+  N.style.display = '';
+  const cur = a.researching && byKey.get(a.researching);
+  let h = `<div class="card"><div class="cap">Researching</div>`;
+  if (cur) h += `<div class="big" data-go="${esc(cur.key)}" style="display:flex;align-items:center;gap:10px">${mini(cur)}${esc(cur.name)}</div><div class="small" style="margin-top:6px">${progressText(cur)}</div>`;
+  else h += `<div class="small">Nothing. Pick one of the offered techs in the game.</div>`;
+  h += `</div>`;
+  const opts = a.options.filter(k => k !== a.researching).map(k => byKey.get(k)).filter(Boolean);
+  h += `<div class="card"><div class="cap">${stateIcon({state:'option'})}Offered now${a.auto_research ? ' · auto-research on' : ''}</div><div class="chips">${opts.length ? opts.map(chip).join('') : '<span class="small">None recorded</span>'}</div></div>`;
+  const nt = nextTier(a);
+  h += `<div class="card"><div class="cap">${stateIcon({state:'locked'})}Next tier</div>${nt ? `<div class="big" style="cursor:default">Tier ${nt.tier}</div><div class="meter"><i style="width:${nt.have / nt.need * 100}%"></i></div><div class="small">${nt.have} of ${nt.need} Tier ${nt.tier - 1} techs researched</div>` : '<div class="small">All tiers open</div>'}</div>`;
+  N.innerHTML = h;
+}
+function nextTier(a) {
+  for (const [t, need] of Object.entries(D.tiers).map(([t, n]) => [+t, n]).sort((x, y) => x[0] - y[0])) {
+    if (need <= 0) continue;
+    const have = a.researched_by_tier[t - 1] || 0;
+    if (have < need) return {tier: t, need, have};
+  }
+  return null;
+}
+function chip(t) { return `<span class="chip" data-go="${esc(t.key)}" title="${esc(STATES[t.state].label)}">${mini(t)}<span class="nm">${esc(t.name)}</span>${t.is_rare ? rare() : ''}${t.is_dangerous ? dng() : ''}</span>`; }
+
+// ---------- tree layout ----------
+// Each tech hangs off one prerequisite (its highest-tier one in this area), so
+// every area becomes a set of trees. Children sit in the next column, the first
+// one level with its parent, packed as close as they can without overlapping
+// anything in the same column. Connectors run only in the gaps between
+// columns: they never cross a card.
+function visible(t) {
+  if (t.area !== S.area) return false;
+  if (S.hideRes && t.state === 'researched') return false;
+  if (!S.showUnav && t.state === 'maybe_unavailable') return false;
+  return true;
+}
+const order = (a, b) => a.tier - b.tier || RANK[a.state] - RANK[b.state] || a.name.localeCompare(b.name);
+let L = null;
+function buildLayout() {
+  const vis = T.filter(visible), set = new Set(vis.map(t => t.key));
+  const parent = new Map(), kids = new Map();
+  for (const t of vis) {
+    const c = t.prerequisites.filter(k => set.has(k)).map(k => byKey.get(k));
+    if (!c.length) continue;
+    c.sort((a, b) => b.tier - a.tier || order(a, b));
+    parent.set(t.key, c[0].key);
+    if (!kids.has(c[0].key)) kids.set(c[0].key, []);
+    kids.get(c[0].key).push(t.key);
+  }
+  for (const list of kids.values()) list.sort((a, b) => order(byKey.get(a), byKey.get(b)));
+  const desc = k => (kids.get(k) || []).reduce((n, c) => n + 1 + desc(c), 0);
+  const rel = new Map();
+  // returns per-column top/bottom contours relative to the node's centre
+  function lay(k) {
+    const ch = S.folded.has(k) ? [] : (kids.get(k) || []);
+    if (!ch.length) return {top: [-NH / 2], bot: [NH / 2]};
+    let top = null, bot = null; const offs = [];
+    for (const c of ch) {
+      const r = lay(c);
+      let off = 0;
+      if (top) {
+        off = -Infinity;
+        for (let d = 0; d < Math.min(bot.length, r.top.length); d++) off = Math.max(off, bot[d] + VG - r.top[d]);
+        merge(top, bot, r, off);
+      } else { top = r.top.slice(); bot = r.bot.slice(); }
+      offs.push(off);
+    }
+    // the parent sits on its first child's row: chains read as straight lines
+    ch.forEach((c, i) => rel.set(c, offs[i]));
+    return {top: [-NH / 2, ...top], bot: [NH / 2, ...bot]};
+  }
+  function merge(top, bot, r, off) {
+    for (let d = 0; d < r.top.length; d++) {
+      if (d < top.length) { top[d] = Math.min(top[d], r.top[d] + off); bot[d] = Math.max(bot[d], r.bot[d] + off); }
+      else { top.push(r.top[d] + off); bot.push(r.bot[d] + off); }
+    }
+  }
+  const roots = vis.filter(t => !parent.has(t.key));
+  const loose = roots.filter(t => !kids.has(t.key)).sort(order);
+  const trees = roots.filter(t => kids.has(t.key)).sort(order);
+  let top = null, bot = null; const rootY = new Map();
+  for (const r of trees) {
+    const c = lay(r.key);
+    let off;
+    if (top) {
+      off = -Infinity;
+      for (let d = 0; d < Math.min(bot.length, c.top.length); d++) off = Math.max(off, bot[d] + FAM - c.top[d]);
+      merge(top, bot, c, off);
+    } else { off = -c.top[0]; top = c.top.map(v => v + off); bot = c.bot.map(v => v + off); }
+    rootY.set(r.key, off);
+  }
+  const pos = new Map();
+  const place = (k, d, y) => {
+    pos.set(k, {x: d * COL, y, d});
+    if (!S.folded.has(k)) for (const c of kids.get(k) || []) place(c, d + 1, y + rel.get(c));
+  };
+  for (const r of trees) place(r.key, 0, rootY.get(r.key));
+  const minY = top ? Math.min(...top) : 0;
+  for (const p of pos.values()) p.y -= minY;
+  const depth = top ? top.length : 0;
+  L = {parent, kids, pos, loose, desc, width: Math.max(0, depth * COL - GX), height: top ? Math.max(...bot) - minY : 0};
+}
+
+// ---------- board ----------
+function node(t, p) {
+  const ch = L.kids.get(t.key) || [];
+  const folded = S.folded.has(t.key);
+  const extra = t.prerequisites.filter(k => k !== L.parent.get(t.key) && !(D.has_save && byKey.get(k) && byKey.get(k).state === 'researched'));
+  const meta = [t.is_repeatable ? (t.level ? 'Level ' + t.level : 'Repeatable') : 'Tier ' + t.tier];
+  const extraTitle = extra.map(k => byKey.get(k) ? byKey.get(k).name + (byKey.get(k).area !== t.area ? ' (' + AREA_NAME[byKey.get(k).area] + ')' : '') : k).join(', ');
+  const fold = ch.length && p ? `<span class="fold ${folded ? 'closed' : ''}" data-fold="${esc(t.key)}" title="${folded ? 'Show' : 'Hide'} ${L.desc(t.key) === 1 ? 'the tech' : 'the ' + L.desc(t.key) + ' techs'} after this">${folded ? '+' + L.desc(t.key) : svg(G.minus)}</span>` : '';
+  return `<div class="tn s-${t.state}" data-k="${esc(t.key)}" role="button" tabindex="0" title="${esc(t.name)} · ${esc(STATES[t.state].label)}"${p ? ` style="left:${p.x}px;top:${p.y - NH / 2}px"` : ''}>${icoHtml(t, ICON, 'ico', badge(t))}<span class="tx"><span class="nm">${esc(t.name)}</span><span class="mt">${meta}${t.is_rare ? rare() : ''}${t.is_dangerous ? dng() : ''}${extra.length ? `<span class="also" title="Also needs: ${esc(extraTitle)}">${svg(G.link)}${extra.length}</span>` : ''}</span></span>${fold}</div>`;
+}
+function elbow(a, b) {
+  const x0 = a.x + NW, y0 = a.y, x1 = b.x, y1 = b.y, xm = x0 + GX / 2;
+  const dy = y1 - y0;
+  if (Math.abs(dy) < 0.5) return `M${x0},${y0}H${x1}`;
+  const r = Math.min(10, Math.abs(dy) / 2), s = Math.sign(dy);
+  return `M${x0},${y0}H${xm - r}Q${xm},${y0} ${xm},${y0 + s * r}V${y1 - s * r}Q${xm},${y1} ${xm + r},${y1}H${x1}`;
+}
+function renderBoard() {
+  buildLayout();
+  const edges = [];
+  for (const [k, p] of L.pos) {
+    if (S.folded.has(k)) continue;
+    for (const c of L.kids.get(k) || []) {
+      const q = L.pos.get(c); if (!q) continue;
+      edges.push([byKey.get(c).state === 'researched' ? 1 : 0, `<path class="${byKey.get(c).state === 'researched' ? 'done' : ''}" d="${elbow(p, q)}"/>`]);
+    }
+  }
+  edges.sort((a, b) => a[0] - b[0]); // finished paths drawn on top where lines share a trunk
+  const nodes = [...L.pos].map(([k, p]) => node(byKey.get(k), p));
+  let h = '';
+  if (L.pos.size) h += `<div class="board" id="board" style="width:${L.width}px;height:${L.height}px"><svg id="links" width="${L.width}" height="${L.height}"><g id="base">${edges.map(e => e[1]).join('')}</g><g id="hl"></g></svg>${nodes.join('')}</div>`;
+  if (L.loose.length) h += `<div class="sh">Stand-alone techs <small>· no requirements in this area, and nothing here builds on them</small></div><div class="loose">${L.loose.map(t => node(t, null)).join('')}</div>`;
+  if (!h) h = `<div class="empty">No techs to show with these filters.</div>`;
+  $('#canvas').innerHTML = h;
+  $('#canvas').style.zoom = S.zoom;
+  markSelection();
+}
+$('#canvas').addEventListener('click', e => {
+  const f = e.target.closest('[data-fold]');
+  if (f) { const k = f.dataset.fold; S.folded.has(k) ? S.folded.delete(k) : S.folded.add(k); renderBoard(); persist(); return; }
+  const n = e.target.closest('.tn'); if (n) select(n.dataset.k);
+});
+$('#canvas').addEventListener('keydown', e => { const n = e.target.closest('.tn'); if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(n.dataset.k); } });
+$('#canvas').addEventListener('mouseover', e => { const n = e.target.closest('.tn'); const k = n ? n.dataset.k : null; if (k !== S.hover) { S.hover = k; drawHighlight(); } });
+$('#canvas').addEventListener('mouseleave', () => { S.hover = null; drawHighlight(); });
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); select(g.dataset.go, true); } });
+
+const nodeEl = k => document.querySelector(`.tn[data-k="${CSS.escape(k)}"]`);
+// The chosen tech's path back to its root (gold) and its next steps (blue).
+function drawHighlight() {
+  const g = document.getElementById('hl'); if (!g) return;
+  const k = S.sel && L.pos.has(S.sel) ? S.sel : (!S.sel && S.hover && L.pos.has(S.hover) ? S.hover : null);
+  const soft = k && k !== S.sel ? ' soft' : '';
+  const out = [];
+  if (k) {
+    for (let c = k; L.parent.has(c); c = L.parent.get(c)) out.push(`<path class="up${soft}" d="${elbow(L.pos.get(L.parent.get(c)), L.pos.get(c))}"/>`);
+    if (!S.folded.has(k)) for (const c of L.kids.get(k) || []) if (L.pos.has(c)) out.push(`<path class="down${soft}" d="${elbow(L.pos.get(k), L.pos.get(c))}"/>`);
+  }
+  g.innerHTML = out.join('');
+}
+function markSelection() {
+  document.querySelectorAll('.tn.sel,.tn.rel,.tn.pre').forEach(n => n.classList.remove('sel', 'rel', 'pre'));
+  const t = S.sel && byKey.get(S.sel);
+  const on = !!(t && nodeEl(t.key));
+  $('#canvas').classList.toggle('focus', on);
+  if (on) {
+    nodeEl(t.key).classList.add('sel');
+    for (let c = t.key; L.parent.has(c); c = L.parent.get(c)) { const n = nodeEl(L.parent.get(c)); if (n) n.classList.add('rel'); }
+    for (const c of L.kids.get(t.key) || []) { const n = nodeEl(c); if (n) n.classList.add('rel'); }
+    for (const p of t.prerequisites) if (p !== L.parent.get(t.key)) { const n = nodeEl(p); if (n) n.classList.add('pre'); }
+  }
+  drawHighlight();
+}
+
+function select(k, scroll) {
+  const t = byKey.get(k); if (!t) return;
+  let again = false;
+  if (t.area !== S.area) { S.area = t.area; again = true; }
+  if (t.state === 'researched' && S.hideRes) { S.hideRes = false; again = true; }
+  if (t.state === 'maybe_unavailable' && !S.showUnav) { S.showUnav = true; again = true; }
+  S.sel = k;
+  if (again) renderAll();
+  // open any folded branch above it
+  const up = []; for (let c = k; L.parent.has(c); c = L.parent.get(c)) up.push(L.parent.get(c));
+  if (up.some(a => S.folded.has(a))) { up.forEach(a => S.folded.delete(a)); renderBoard(); }
+  persist(); markSelection(); openDrawer(t);
+  reveal(k, scroll);
+}
+// Scroll so the tech (and the start of what follows it) is in view, beside the drawer.
+function reveal(k, center) {
+  const el = nodeEl(k); if (!el) return;
+  const w = $('#wrap'), wr = w.getBoundingClientRect(), r = el.getBoundingClientRect();
+  const free = wr.width - (innerWidth > 900 ? 400 : 0), m = 16;
+  let dx = 0, dy = 0;
+  if (center) {
+    dx = r.left + r.width / 2 - (wr.left + free / 2);
+    dy = r.top + r.height / 2 - (wr.top + wr.height / 2);
+  } else {
+    const more = (L.kids.get(k) || []).length && !S.folded.has(k) ? GX * S.zoom + 60 : 0;
+    if (r.right + more > wr.left + free - m) dx = r.right + more - (wr.left + free - m);
+    if (r.left - dx < wr.left + m) dx = r.left - wr.left - m;
+    if (r.top < wr.top + m) dy = r.top - wr.top - m;
+    else if (r.bottom > wr.bottom - m) dy = r.bottom - wr.bottom + m;
+  }
+  if (dx || dy) w.scrollBy({left: dx, top: dy, behavior: center ? 'auto' : 'smooth'});
+}
+
+// ---------- drawer ----------
+function openDrawer(t) {
+  const st = STATES[t.state];
+  const h = [];
+  h.push(`<div class="dw-top"><span style="width:9px;height:9px;border-radius:50%;background:var(--${t.area})"></span>${esc(AREA_NAME[t.area] || t.area)} · ${t.tier === 0 ? 'Starting tech' : 'Tier ' + t.tier}<button class="x" id="dwx" title="Close (Esc)">×</button></div>`);
+  h.push(`<div class="dwh">${icoHtml(t, 64, 'ico s-' + t.state)}<h2>${esc(t.name)}</h2></div>`);
+  if (D.has_save) h.push(`<span class="pill">${stateIcon(t)}${esc(t.state === 'maybe_unavailable' ? 'May not be available to this empire' : st.label)}</span>`);
+  if (t.is_rare || t.is_dangerous) h.push(` <span class="pill" style="font-weight:400">${t.is_rare ? rare() + 'Rare' : ''}${t.is_rare && t.is_dangerous ? ' · ' : ''}${t.is_dangerous ? dng() + 'Dangerous' : ''}</span>`);
+  if (t.state === 'researching') h.push(`<div class="small" style="margin-top:10px">${progressText(t)}</div>`);
+  if (t.stored_points && t.state !== 'researched') h.push(`<div class="small" style="margin-top:6px">${fmt(t.stored_points)} points already stored for this tech</div>`);
+  // why it can't be researched
+  if (t.state === 'maybe_unavailable') {
+    h.push(`<div class="box"><b>${stateIcon(t)}${t.gate.value === 'no' ? 'Your empire does not meet' : 'Could not check from the save'}</b><ul>${t.gate.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>`);
+  } else if (t.state === 'locked') {
+    const items = t.missing_prereqs.map(k => `<li>Research ${esc(byKey.get(k) ? byKey.get(k).name : k)}</li>`);
+    if (t.tier_locked && t.tier_gate) items.push(`<li>Research ${t.tier_gate.needed - t.tier_gate.have_in_area} more Tier ${t.tier - 1} ${esc(AREA_NAME[t.area])} techs</li>`);
+    h.push(`<div class="box lock"><b>${stateIcon(t)}To unlock</b><ul>${items.join('')}</ul></div>`);
+  }
+  h.push(`<div class="kpis"><div class="kpi"><b>${fmt(t.cost)}</b><span>Cost${t.cost_per_level ? ' (+' + fmt(t.cost_per_level) + '/lv)' : ''}</span></div><div class="kpi"><b>${t.weight == null ? '–' : fmt(t.weight)}</b><span>Weight</span></div><div class="kpi"><b>${t.tier}</b><span>Tier</span></div></div>`);
+  h.push(`<div class="note">Cost and weight are base values; ${WEIGHT_NOTE}.</div>`);
+  if (t.prerequisites.length) h.push(`<div class="sec"><h4>Requires</h4>${t.prerequisites.map(relRow).join('')}</div>`);
+  if (t.leads_to.length) h.push(`<div class="sec"><h4>Leads to</h4>${t.leads_to.map(relRow).join('')}</div>`);
+  const un = t.unlocks.filter(u => u.shown !== 'no');
+  if (un.length || t.unlock_notes.length) {
+    h.push(`<div class="sec"><h4>Unlocks</h4><ul class="ul">${un.map(u => `<li><small>${esc(u.kind)}</small><span>${esc(u.name)}${u.shown === 'unknown' ? ' <span class="note">(may not apply)</span>' : ''}</span></li>`).join('')}${t.unlock_notes.map(n => `<li><small>Effect</small><span>${esc(n)}</span></li>`).join('')}</ul></div>`);
+  }
+  if (t.description) h.push(`<div class="desc">${esc(t.description)}</div>`);
+  const more = [];
+  if (t.gate.conditions) more.push(`<div class="k">Conditions: ${esc(t.gate.conditions)}</div>`);
+  if (t.tier_gate) more.push(`<div class="k">Tier rule: Tier ${t.tier} needs ${t.tier_gate.needed} Tier ${t.tier - 1} ${esc(AREA_NAME[t.area])} techs${D.has_save ? ' (you have ' + t.tier_gate.have_in_area + ')' : ''}</div>`);
+  if (t.swaps.length) more.push(`<div class="k">Alternative versions: ${t.swaps.map(s => esc(s[1] === t.name ? s[1] + ' (' + s[0] + ')' : s[1])).join(', ')}</div>`);
+  if (t.has_weight_modifiers) more.push(`<div class="k">The game changes this weight with modifiers.</div>`);
+  more.push(`<div class="k">${esc(t.key)} · common/technology/${esc(t.source_file)}</div>`);
+  h.push(`<details class="more"><summary>Game file details</summary>${more.join('')}</details>`);
+  $('#dw').innerHTML = h.join('');
+  $('#drawer').classList.add('open');
+  document.body.classList.add('dopen');
+  $('#dw').scrollTop = 0;
+  $('#dwx').onclick = () => { S.sel = null; closeDrawer(); markSelection(); persist(); };
+}
+function relRow(k) {
+  const t = byKey.get(k);
+  if (!t) return `<div class="row"><span class="nm">${esc(k)}</span></div>`;
+  const other = t.area !== S.area ? ` <small>${esc(AREA_NAME[t.area])}</small>` : '';
+  return `<div class="row" data-go="${esc(k)}">${mini(t)}<span class="nm">${esc(t.name)}${other}</span>${stateIcon(t)}<small>${esc(STATES[t.state].label)}</small></div>`;
+}
+function closeDrawer() { $('#drawer').classList.remove('open'); document.body.classList.remove('dopen'); }
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if ($('#results').classList.contains('show')) hideResults(); else { S.sel = null; closeDrawer(); markSelection(); persist(); } }
+  if (e.key === '/' && document.activeElement !== q) { e.preventDefault(); q.focus(); }
+});
+
+// ---------- search ----------
+const q = $('#q');
+let hits = [], hi = 0;
+function hideResults() { $('#results').classList.remove('show'); }
+function search() {
+  const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) { hideResults(); return; }
+  hits = T.filter(t => words.every(w => (t.name + ' ' + t.key).toLowerCase().includes(w)))
+    .sort((a, b) => (a.name.toLowerCase().startsWith(words[0]) ? 0 : 1) - (b.name.toLowerCase().startsWith(words[0]) ? 0 : 1) || RANK[a.state] - RANK[b.state] || a.name.localeCompare(b.name)).slice(0, 8);
+  hi = 0;
+  $('#results').innerHTML = hits.length ? hits.map((t, i) => `<div class="res ${i === hi ? 'on' : ''}" data-i="${i}">${mini(t)}<span class="nm">${esc(t.name)}</span><small>${esc(AREA_NAME[t.area])} · ${esc(D.has_save ? STATES[t.state].label : 'Tier ' + t.tier)}</small></div>`).join('') : `<div class="res"><span class="nm small">No tech matches</span></div>`;
+  $('#results').classList.add('show');
+}
+q.addEventListener('input', search);
+q.addEventListener('focus', search);
+q.addEventListener('keydown', e => {
+  if (!hits.length) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hi = (hi + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length; document.querySelectorAll('.res').forEach((r, i) => r.classList.toggle('on', i === hi)); }
+  if (e.key === 'Enter') pick(hits[hi]);
+});
+$('#results').addEventListener('mousedown', e => { const r = e.target.closest('.res[data-i]'); if (r) { e.preventDefault(); pick(hits[+r.dataset.i]); } });
+q.addEventListener('blur', () => setTimeout(hideResults, 120));
+function pick(t) { hideResults(); q.blur(); select(t.key, true); }
+
+function renderAll() { renderTabs(); renderNow(); renderBoard(); persist(); }
+// Lets the web UI (same origin, page shown in an iframe) open a tech.
+window.selectTech = key => { const t = byKey.get(key); if (t) pick(t); };
+renderAll();
+if (S.sel) { const t = byKey.get(S.sel); if (t && t.area === S.area && nodeEl(t.key)) openDrawer(t); else { S.sel = null; markSelection(); } }
+})();
+</script>
+</body>
+</html>

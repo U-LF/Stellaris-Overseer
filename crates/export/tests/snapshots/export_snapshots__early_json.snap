@@ -1,0 +1,1406 @@
+---
+source: crates/export/tests/export_snapshots.rs
+expression: js
+---
+{
+  "generated_by": "stellaris-advisor 0.1.0",
+  "header": {
+    "save_file": "fixtures/early_2200_new_start.sav",
+    "save_name": "Commonwealth of Man 35",
+    "game_version": "Corona Borealis v4.6.1",
+    "installed_game_version": "v4.6.2",
+    "version_mismatch": true,
+    "date": "2200.01.01",
+    "empire_name": "Commonwealth of Man",
+    "empire_adjective": "Human",
+    "player_country": 0,
+    "ethics": [
+      {
+        "key": "ethic_xenophobe",
+        "name": "Xenophobe"
+      },
+      {
+        "key": "ethic_fanatic_militarist",
+        "name": "Fanatic Militarist"
+      }
+    ],
+    "civics": [
+      {
+        "key": "civic_nationalistic_zeal",
+        "name": "Nationalistic Zeal"
+      },
+      {
+        "key": "civic_distinguished_admiralty",
+        "name": "Distinguished Admiralty"
+      }
+    ],
+    "origin": {
+      "key": "origin_lost_colony",
+      "name": "Lost Colony"
+    },
+    "government": {
+      "key": "gov_military_dictatorship",
+      "name": "Military Dictatorship"
+    },
+    "authority": {
+      "key": "auth_dictatorial",
+      "name": "Dictatorial"
+    },
+    "founder_species": "Human"
+  },
+  "economy": {
+    "resources": [
+      {
+        "key": "energy",
+        "name": "Energy Credits",
+        "stockpile": 200.0,
+        "income": 90.4996,
+        "expense": 36.56825,
+        "net": 53.931349999999995,
+        "net_last_month": 0.0
+      },
+      {
+        "key": "minerals",
+        "name": "Minerals",
+        "stockpile": 200.0,
+        "income": 53.29008,
+        "expense": 33.0,
+        "net": 20.290080000000003,
+        "net_last_month": 0.0
+      },
+      {
+        "key": "food",
+        "name": "Food",
+        "stockpile": 200.0,
+        "income": 72.40268,
+        "expense": 48.0,
+        "net": 24.402680000000004,
+        "net_last_month": 0.0
+      },
+      {
+        "key": "consumer_goods",
+        "name": "Consumer Goods",
+        "stockpile": 100.0,
+        "income": 45.56823,
+        "expense": 32.835,
+        "net": 12.733229999999997,
+        "net_last_month": 0.0
+      },
+      {
+        "key": "alloys",
+        "name": "Alloys",
+        "stockpile": 200.0,
+        "income": 11.550329999999999,
+        "expense": 3.4690000000000003,
+        "net": 8.081330000000001,
+        "net_last_month": 0.0
+      },
+      {
+        "key": "influence",
+        "name": "Influence",
+        "stockpile": 100.0,
+        "income": 3.2,
+        "expense": 0.0,
+        "net": 3.2,
+        "net_last_month": 0.0
+      },
+      {
+        "key": "unity",
+        "name": "Unity",
+        "stockpile": 50.0,
+        "income": 29.49736,
+        "expense": 13.0,
+        "net": 16.49736,
+        "net_last_month": 0.0
+      },
+      {
+        "key": "trade",
+        "name": "Trade",
+        "stockpile": 200.0,
+        "income": 58.69344999999999,
+        "expense": 39.12897,
+        "net": 19.56448,
+        "net_last_month": 0.0
+      },
+      {
+        "key": "physics_research",
+        "name": "Physics Research",
+        "stockpile": null,
+        "income": 15.58053,
+        "expense": 0.0,
+        "net": 15.58053,
+        "net_last_month": 0.0
+      },
+      {
+        "key": "society_research",
+        "name": "Society Research",
+        "stockpile": null,
+        "income": 12.58053,
+        "expense": 0.0,
+        "net": 12.58053,
+        "net_last_month": 0.0
+      },
+      {
+        "key": "engineering_research",
+        "name": "Engineering Research",
+        "stockpile": null,
+        "income": 12.58053,
+        "expense": 0.0,
+        "net": 12.58053,
+        "net_last_month": 0.0
+      }
+    ],
+    "budget_found": true,
+    "empire_size": 50.0,
+    "colonies": 1,
+    "total_pops": null,
+    "pops_sum_of_planets": 4800.0,
+    "naval_capacity_used": 15.0,
+    "naval_capacity_max": null,
+    "starbase_capacity_used": 1.0,
+    "starbase_capacity_max": 3.0,
+    "income_sources": [
+      {
+        "key": "country_base",
+        "name": "Base",
+        "amounts": {
+          "alloys": 5.0,
+          "consumer_goods": 15.0,
+          "energy": 20.0,
+          "engineering_research": 10.0,
+          "food": 20.0,
+          "influence": 3.0,
+          "minerals": 20.0,
+          "physics_research": 10.0,
+          "society_research": 10.0,
+          "unity": 10.0
+        }
+      },
+      {
+        "key": "starbase_modules",
+        "name": "Station Modules",
+        "amounts": {
+          "energy": 6.0
+        }
+      },
+      {
+        "key": "orbital_mining_deposits",
+        "name": "Mining Deposits",
+        "amounts": {
+          "energy": 10.0,
+          "minerals": 10.0
+        }
+      },
+      {
+        "key": "orbital_research_deposits",
+        "name": "Research Deposits",
+        "amounts": {
+          "physics_research": 3.0
+        }
+      },
+      {
+        "key": "country_power_projection",
+        "name": "Power Projection",
+        "amounts": {
+          "influence": 0.2
+        }
+      },
+      {
+        "key": "trade_policy",
+        "name": "Trade Policy",
+        "amounts": {
+          "energy": 19.56448,
+          "trade": 19.56448
+        }
+      },
+      {
+        "key": "planet_farmers",
+        "name": "Farming Jobs",
+        "amounts": {
+          "food": 52.40268
+        }
+      },
+      {
+        "key": "planet_miners",
+        "name": "Mining Jobs",
+        "amounts": {
+          "minerals": 23.29008
+        }
+      },
+      {
+        "key": "planet_technician",
+        "name": "Technician Jobs",
+        "amounts": {
+          "energy": 34.93512
+        }
+      },
+      {
+        "key": "planet_politicians",
+        "name": "Politician Jobs",
+        "amounts": {
+          "unity": 14.3363
+        }
+      },
+      {
+        "key": "planet_bureaucrats",
+        "name": "Bureaucrat Jobs",
+        "amounts": {
+          "unity": 5.16106
+        }
+      },
+      {
+        "key": "planet_metallurgists",
+        "name": "Metallurgist Jobs",
+        "amounts": {
+          "alloys": 6.55033
+        }
+      },
+      {
+        "key": "planet_artisans",
+        "name": "Artisan Jobs",
+        "amounts": {
+          "consumer_goods": 30.56823
+        }
+      },
+      {
+        "key": "planet_civilians",
+        "name": "Civilian Jobs",
+        "amounts": {
+          "trade": 27.23897
+        }
+      },
+      {
+        "key": "planet_physicists",
+        "name": "Physicist Jobs",
+        "amounts": {
+          "physics_research": 2.58053
+        }
+      },
+      {
+        "key": "planet_biologists",
+        "name": "Biologist Jobs",
+        "amounts": {
+          "society_research": 2.58053
+        }
+      },
+      {
+        "key": "planet_engineers",
+        "name": "Engineer Jobs",
+        "amounts": {
+          "engineering_research": 2.58053
+        }
+      },
+      {
+        "key": "pop_category_workers",
+        "name": "Worker Living Standards",
+        "amounts": {
+          "trade": 2.8
+        }
+      },
+      {
+        "key": "pop_category_specialists",
+        "name": "Specialist Living Standards",
+        "amounts": {
+          "trade": 4.29
+        }
+      },
+      {
+        "key": "pop_category_rulers",
+        "name": "Elite Living Standards",
+        "amounts": {
+          "trade": 1.0
+        }
+      },
+      {
+        "key": "pop_category_civilians",
+        "name": "Civilian Living Standards",
+        "amounts": {
+          "trade": 3.8
+        }
+      }
+    ],
+    "expense_sources": [
+      {
+        "key": "ships",
+        "name": "Ships",
+        "amounts": {
+          "alloys": 1.0575,
+          "energy": 3.525
+        }
+      },
+      {
+        "key": "ship_components",
+        "name": "Components",
+        "amounts": {
+          "alloys": 0.2115,
+          "energy": 1.16325
+        }
+      },
+      {
+        "key": "station_gatherers",
+        "name": "Mining Stations",
+        "amounts": {
+          "energy": 4.0
+        }
+      },
+      {
+        "key": "station_researchers",
+        "name": "Research Stations",
+        "amounts": {
+          "energy": 1.0
+        }
+      },
+      {
+        "key": "starbases",
+        "name": "Starbases",
+        "amounts": {
+          "energy": 2.0
+        }
+      },
+      {
+        "key": "starbase_buildings",
+        "name": "Station Buildings",
+        "amounts": {
+          "energy": 0.94
+        }
+      },
+      {
+        "key": "starbase_modules",
+        "name": "Station Modules",
+        "amounts": {
+          "energy": 0.94
+        }
+      },
+      {
+        "key": "planet_buildings",
+        "name": "Buildings",
+        "amounts": {
+          "energy": 9.0
+        }
+      },
+      {
+        "key": "planet_buildings_strongholds",
+        "name": "Fortresses",
+        "amounts": {
+          "energy": 1.0
+        }
+      },
+      {
+        "key": "planet_districts_farming",
+        "name": "Agriculture District",
+        "amounts": {
+          "energy": 3.0
+        }
+      },
+      {
+        "key": "planet_districts_mining",
+        "name": "Mining District",
+        "amounts": {
+          "energy": 2.0
+        }
+      },
+      {
+        "key": "planet_districts_generator",
+        "name": "Generator District",
+        "amounts": {
+          "energy": 2.0
+        }
+      },
+      {
+        "key": "planet_districts_cities",
+        "name": "City Districts",
+        "amounts": {
+          "energy": 6.0
+        }
+      },
+      {
+        "key": "leader_commanders",
+        "name": "Commanders",
+        "amounts": {
+          "unity": 9.0
+        }
+      },
+      {
+        "key": "leader_scientists",
+        "name": "Scientists",
+        "amounts": {
+          "unity": 2.0
+        }
+      },
+      {
+        "key": "leader_officials",
+        "name": "Officials",
+        "amounts": {
+          "unity": 2.0
+        }
+      },
+      {
+        "key": "trade_policy",
+        "name": "Trade Policy",
+        "amounts": {
+          "trade": 39.12897
+        }
+      },
+      {
+        "key": "planet_politicians",
+        "name": "Politician Jobs",
+        "amounts": {
+          "consumer_goods": 6.6
+        }
+      },
+      {
+        "key": "planet_bureaucrats",
+        "name": "Bureaucrat Jobs",
+        "amounts": {
+          "consumer_goods": 2.64
+        }
+      },
+      {
+        "key": "planet_metallurgists",
+        "name": "Metallurgist Jobs",
+        "amounts": {
+          "minerals": 9.9
+        }
+      },
+      {
+        "key": "planet_soldiers",
+        "name": "Soldier Jobs",
+        "amounts": {
+          "alloys": 2.2
+        }
+      },
+      {
+        "key": "planet_doctors",
+        "name": "Healthcare Jobs",
+        "amounts": {
+          "consumer_goods": 2.2
+        }
+      },
+      {
+        "key": "planet_artisans",
+        "name": "Artisan Jobs",
+        "amounts": {
+          "minerals": 23.1
+        }
+      },
+      {
+        "key": "planet_physicists",
+        "name": "Physicist Jobs",
+        "amounts": {
+          "consumer_goods": 0.99
+        }
+      },
+      {
+        "key": "planet_biologists",
+        "name": "Biologist Jobs",
+        "amounts": {
+          "consumer_goods": 0.99
+        }
+      },
+      {
+        "key": "planet_engineers",
+        "name": "Engineer Jobs",
+        "amounts": {
+          "consumer_goods": 0.99
+        }
+      },
+      {
+        "key": "planet_pops_traits",
+        "name": "Pops",
+        "amounts": {
+          "food": 48.0
+        }
+      },
+      {
+        "key": "pop_category_workers",
+        "name": "Worker Living Standards",
+        "amounts": {
+          "consumer_goods": 3.85
+        }
+      },
+      {
+        "key": "pop_category_specialists",
+        "name": "Specialist Living Standards",
+        "amounts": {
+          "consumer_goods": 7.15
+        }
+      },
+      {
+        "key": "pop_category_rulers",
+        "name": "Elite Living Standards",
+        "amounts": {
+          "consumer_goods": 2.2
+        }
+      },
+      {
+        "key": "pop_category_civilians",
+        "name": "Civilian Living Standards",
+        "amounts": {
+          "consumer_goods": 5.225
+        }
+      }
+    ],
+    "megastructures": {
+      "owned": [],
+      "building": [],
+      "recorded_upkeep": {}
+    },
+    "orbital_stations": [
+      [
+        {
+          "key": "shipclass_mining_station",
+          "name": "Mining Station"
+        },
+        4
+      ],
+      [
+        {
+          "key": "shipclass_research_station",
+          "name": "Research Station"
+        },
+        1
+      ]
+    ],
+    "colony_production": [
+      {
+        "name": "Unity",
+        "designation": {
+          "key": "col_capital",
+          "name": "Empire Capital"
+        },
+        "pops": 4800.0,
+        "net": null
+      }
+    ],
+    "policies": [
+      {
+        "policy": {
+          "key": "diplomatic_stance",
+          "name": "Diplomatic Stance"
+        },
+        "selected": {
+          "key": "diplo_stance_expansionist",
+          "name": "Expansionist"
+        }
+      },
+      {
+        "policy": {
+          "key": "war_philosophy",
+          "name": "War Philosophy"
+        },
+        "selected": {
+          "key": "unrestricted_wars",
+          "name": "Unrestricted Wars"
+        }
+      },
+      {
+        "policy": {
+          "key": "subjugation_war_terms",
+          "name": "Subjugation War Terms"
+        },
+        "selected": {
+          "key": "oppressive_terms",
+          "name": "Oppressive Vassalage"
+        }
+      },
+      {
+        "policy": {
+          "key": "orbital_bombardment",
+          "name": "Orbital Bombardment"
+        },
+        "selected": {
+          "key": "orbital_bombardment_indiscriminate",
+          "name": "Indiscriminate"
+        }
+      },
+      {
+        "policy": {
+          "key": "orbital_bombardment_accept_surrender",
+          "name": "Orbital Surrender Acceptance"
+        },
+        "selected": {
+          "key": "orbital_bombardment_surrender_allowed",
+          "name": "Allowed"
+        }
+      },
+      {
+        "policy": {
+          "key": "resettlement",
+          "name": "Resettlement"
+        },
+        "selected": {
+          "key": "resettlement_allowed",
+          "name": "Allowed"
+        }
+      },
+      {
+        "policy": {
+          "key": "first_contact_protocol",
+          "name": "First Contact Protocol"
+        },
+        "selected": {
+          "key": "first_contact_attack_allowed",
+          "name": "Aggressive"
+        }
+      },
+      {
+        "policy": {
+          "key": "border_policy",
+          "name": "Initial Border Status"
+        },
+        "selected": {
+          "key": "border_policy_closed",
+          "name": "Closed"
+        }
+      },
+      {
+        "policy": {
+          "key": "research_restriction_policy",
+          "name": "Research Restrictions"
+        },
+        "selected": {
+          "key": "research_restriction_no_restriction",
+          "name": "No Restrictions"
+        }
+      },
+      {
+        "policy": {
+          "key": "economic_policy",
+          "name": "Economic Policy"
+        },
+        "selected": {
+          "key": "economic_policy_balanced",
+          "name": "Mixed Economy"
+        }
+      },
+      {
+        "policy": {
+          "key": "trade_policy",
+          "name": "Trade Policy"
+        },
+        "selected": {
+          "key": "trade_policy_default",
+          "name": "Wealth Creation"
+        }
+      },
+      {
+        "policy": {
+          "key": "robot_pop_policy",
+          "name": "Robotic Workers"
+        },
+        "selected": {
+          "key": "robot_pops_allowed",
+          "name": "Allowed"
+        }
+      },
+      {
+        "policy": {
+          "key": "population_controls",
+          "name": "Population Controls"
+        },
+        "selected": {
+          "key": "population_controls_allowed",
+          "name": "Allowed"
+        }
+      },
+      {
+        "policy": {
+          "key": "slavery",
+          "name": "Slavery"
+        },
+        "selected": {
+          "key": "slavery_allowed",
+          "name": "Allowed"
+        }
+      },
+      {
+        "policy": {
+          "key": "purge",
+          "name": "Purge"
+        },
+        "selected": {
+          "key": "purge_allowed",
+          "name": "Allowed"
+        }
+      },
+      {
+        "policy": {
+          "key": "fleet_doctrine",
+          "name": "Fleet Doctrine"
+        },
+        "selected": {
+          "key": "ambush_fleet_doctrine",
+          "name": "Ambush Doctrine"
+        }
+      },
+      {
+        "policy": {
+          "key": "defense_platform_protocols",
+          "name": "Defense Platform Protocols"
+        },
+        "selected": {
+          "key": "defense_platform_standard",
+          "name": "Standard Doctrine"
+        }
+      },
+      {
+        "policy": {
+          "key": "weapon_preference",
+          "name": "Weapon Preferences (Fleets)"
+        },
+        "selected": {
+          "key": "weapon_preference_energy",
+          "name": "Energy Weapons"
+        }
+      },
+      {
+        "policy": {
+          "key": "defense_preference",
+          "name": "Defense Preferences (Fleets)"
+        },
+        "selected": {
+          "key": "armor_preference",
+          "name": "Armor Priority"
+        }
+      },
+      {
+        "policy": {
+          "key": "starbase_weapon_preference",
+          "name": "Weapon Preferences (Starbases)"
+        },
+        "selected": {
+          "key": "starbase_weapon_preference_energy",
+          "name": "Energy Weapons"
+        }
+      },
+      {
+        "policy": {
+          "key": "starbase_defense_preference",
+          "name": "Defense Preferences (Starbases)"
+        },
+        "selected": {
+          "key": "starbase_armor_preference",
+          "name": "Armor Priority"
+        }
+      },
+      {
+        "policy": {
+          "key": "platform_weapon_preference",
+          "name": "Weapon Preferences (Defense Platforms)"
+        },
+        "selected": {
+          "key": "platform_weapon_preference_energy",
+          "name": "Energy Weapons"
+        }
+      },
+      {
+        "policy": {
+          "key": "platform_defense_preference",
+          "name": "Defense Preferences (Defense Platforms)"
+        },
+        "selected": {
+          "key": "platform_armor_preference",
+          "name": "Armor Priority"
+        }
+      }
+    ],
+    "edicts": []
+  },
+  "research": {
+    "found": true,
+    "areas": [
+      {
+        "area": {
+          "key": "physics",
+          "name": "Physics"
+        },
+        "queue_found": false,
+        "current": null,
+        "queued_after": [],
+        "options": [
+          {
+            "key": "tech_lasers_2",
+            "name": "Blue Lasers",
+            "base_cost": 1250.0,
+            "tier": 1
+          },
+          {
+            "key": "tech_physics_1",
+            "name": "Quantum Computing",
+            "base_cost": 1500.0,
+            "tier": 1
+          },
+          {
+            "key": "tech_power_plant_2",
+            "name": "Field Modulation",
+            "base_cost": 1000.0,
+            "tier": 1
+          }
+        ],
+        "auto_research": false
+      },
+      {
+        "area": {
+          "key": "society",
+          "name": "Society"
+        },
+        "queue_found": false,
+        "current": null,
+        "queued_after": [],
+        "options": [
+          {
+            "key": "tech_doctrine_navy_size_1",
+            "name": "Doctrine: Fleet Support",
+            "base_cost": 1250.0,
+            "tier": 1
+          },
+          {
+            "key": "tech_doctrine_fleet_size_1",
+            "name": "Doctrine: Space Combat",
+            "base_cost": 1000.0,
+            "tier": 1
+          },
+          {
+            "key": "tech_genome_mapping",
+            "name": "Genome Mapping",
+            "base_cost": 1000.0,
+            "tier": 1
+          }
+        ],
+        "auto_research": false
+      },
+      {
+        "area": {
+          "key": "engineering",
+          "name": "Engineering"
+        },
+        "queue_found": false,
+        "current": null,
+        "queued_after": [],
+        "options": [
+          {
+            "key": "tech_ship_armor_2",
+            "name": "Ceramo-Metal Materials",
+            "base_cost": 1250.0,
+            "tier": 1
+          },
+          {
+            "key": "tech_engineering_1",
+            "name": "Nanomechanics",
+            "base_cost": 1500.0,
+            "tier": 1
+          },
+          {
+            "key": "tech_afterburners_1",
+            "name": "Afterburners",
+            "base_cost": 1250.0,
+            "tier": 1
+          }
+        ],
+        "auto_research": false
+      }
+    ],
+    "researched_count": 31,
+    "repeatable_levels": [],
+    "stored_points": []
+  },
+  "traditions": {
+    "trees": [],
+    "other_picks": [],
+    "ascension_perks": []
+  },
+  "planets": [
+    {
+      "colony_id": 1526726656,
+      "planet_id": 7,
+      "name": "Unity",
+      "class": {
+        "key": "pc_continental",
+        "name": "Continental World"
+      },
+      "size": 20,
+      "designation": {
+        "key": "col_capital",
+        "name": "Empire Capital"
+      },
+      "system": "Deneb",
+      "stability": 75.55,
+      "crime": 0.0,
+      "amenities": 6388.25,
+      "amenities_usage": 500.0,
+      "free_amenities": 5888.25,
+      "total_housing": 5200.0,
+      "housing_usage": 0.0,
+      "free_housing": 5200.0,
+      "pops": 4800.0,
+      "species": [
+        {
+          "species": "Human",
+          "pops": 4800.0,
+          "habitability_min": 1.0,
+          "habitability_max": 1.0
+        }
+      ],
+      "districts": [
+        {
+          "district": {
+            "key": "district_city",
+            "name": "City District"
+          },
+          "level": 3,
+          "zones_built": 3,
+          "zone_slots": 3,
+          "zones": [
+            {
+              "slot": "slot_city_government",
+              "zone": {
+                "key": "zone_default",
+                "name": "Government Zone"
+              },
+              "buildings": [
+                {
+                  "key": "building_capital",
+                  "name": "Planetary Administration"
+                },
+                {
+                  "key": "building_stronghold",
+                  "name": "Stronghold"
+                },
+                {
+                  "key": "building_medical_1",
+                  "name": "Medical Center"
+                }
+              ]
+            },
+            {
+              "slot": "slot_city_01",
+              "zone": {
+                "key": "zone_research_unity",
+                "name": "Archives"
+              },
+              "buildings": []
+            },
+            {
+              "slot": "slot_city_02",
+              "zone": {
+                "key": "zone_industrial",
+                "name": "Mixed Industry"
+              },
+              "buildings": [
+                {
+                  "key": "building_factory_1",
+                  "name": "Civilian Industries"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "district": {
+            "key": "district_generator",
+            "name": "Generator District"
+          },
+          "level": 2,
+          "zones_built": 0,
+          "zone_slots": 1,
+          "zones": [
+            {
+              "slot": "slot_energy",
+              "zone": null,
+              "buildings": []
+            }
+          ]
+        },
+        {
+          "district": {
+            "key": "district_mining",
+            "name": "Mining District"
+          },
+          "level": 2,
+          "zones_built": 0,
+          "zone_slots": 1,
+          "zones": [
+            {
+              "slot": "slot_minerals",
+              "zone": null,
+              "buildings": []
+            }
+          ]
+        },
+        {
+          "district": {
+            "key": "district_farming",
+            "name": "Agriculture District"
+          },
+          "level": 3,
+          "zones_built": 0,
+          "zone_slots": 1,
+          "zones": [
+            {
+              "slot": "slot_food",
+              "zone": null,
+              "buildings": []
+            }
+          ]
+        }
+      ],
+      "buildings": [
+        {
+          "key": "building_capital",
+          "name": "Planetary Administration"
+        },
+        {
+          "key": "building_stronghold",
+          "name": "Stronghold"
+        },
+        {
+          "key": "building_medical_1",
+          "name": "Medical Center"
+        },
+        {
+          "key": "building_factory_1",
+          "name": "Civilian Industries"
+        }
+      ],
+      "construction": [],
+      "construction_simultaneous": 1,
+      "pop_groups": [
+        {
+          "species": "Human",
+          "stratum": {
+            "key": "worker",
+            "name": "Worker"
+          },
+          "size": 1400.0,
+          "happiness": null
+        },
+        {
+          "species": "Human",
+          "stratum": {
+            "key": "civilian",
+            "name": "Civilian"
+          },
+          "size": 1900.0,
+          "happiness": null
+        },
+        {
+          "species": "Human",
+          "stratum": {
+            "key": "ruler",
+            "name": "Elite"
+          },
+          "size": 200.0,
+          "happiness": null
+        },
+        {
+          "species": "Human",
+          "stratum": {
+            "key": "specialist",
+            "name": "Specialist"
+          },
+          "size": 1300.0,
+          "happiness": null
+        }
+      ],
+      "jobs": [
+        {
+          "job": {
+            "key": "civilian",
+            "name": "Civilian"
+          },
+          "filled": 1899.0,
+          "available": null,
+          "limit": null,
+          "assigned": 1900.0,
+          "unlimited": true
+        },
+        {
+          "job": {
+            "key": "farmer",
+            "name": "Farmer"
+          },
+          "filled": 600.0,
+          "available": 600.0,
+          "limit": 600.0,
+          "assigned": 600.0,
+          "unlimited": false
+        },
+        {
+          "job": {
+            "key": "technician",
+            "name": "Technician"
+          },
+          "filled": 400.0,
+          "available": 400.0,
+          "limit": 400.0,
+          "assigned": 400.0,
+          "unlimited": false
+        },
+        {
+          "job": {
+            "key": "miner",
+            "name": "Miner"
+          },
+          "filled": 400.0,
+          "available": 400.0,
+          "limit": 400.0,
+          "assigned": 400.0,
+          "unlimited": false
+        },
+        {
+          "job": {
+            "key": "artisan",
+            "name": "Artisan"
+          },
+          "filled": 350.0,
+          "available": 350.0,
+          "limit": 350.0,
+          "assigned": 350.0,
+          "unlimited": false
+        },
+        {
+          "job": {
+            "key": "politician",
+            "name": "Politician"
+          },
+          "filled": 200.0,
+          "available": 200.0,
+          "limit": 200.0,
+          "assigned": 200.0,
+          "unlimited": false
+        },
+        {
+          "job": {
+            "key": "healthcare",
+            "name": "Medical Worker"
+          },
+          "filled": 200.0,
+          "available": 200.0,
+          "limit": 200.0,
+          "assigned": 200.0,
+          "unlimited": false
+        },
+        {
+          "job": {
+            "key": "soldier",
+            "name": "Soldier"
+          },
+          "filled": 200.0,
+          "available": 200.0,
+          "limit": 200.0,
+          "assigned": 200.0,
+          "unlimited": false
+        },
+        {
+          "job": {
+            "key": "foundry",
+            "name": "Metallurgist"
+          },
+          "filled": 150.0,
+          "available": 150.0,
+          "limit": 150.0,
+          "assigned": 150.0,
+          "unlimited": false
+        },
+        {
+          "job": {
+            "key": "bureaucrat",
+            "name": "Bureaucrat"
+          },
+          "filled": 120.0,
+          "available": 120.0,
+          "limit": 120.0,
+          "assigned": 120.0,
+          "unlimited": false
+        },
+        {
+          "job": {
+            "key": "enforcer",
+            "name": "Enforcer"
+          },
+          "filled": 100.0,
+          "available": 100.0,
+          "limit": 100.0,
+          "assigned": 100.0,
+          "unlimited": false
+        },
+        {
+          "job": {
+            "key": "physicist",
+            "name": "Physicist"
+          },
+          "filled": 60.0,
+          "available": 60.0,
+          "limit": 60.0,
+          "assigned": 60.0,
+          "unlimited": false
+        },
+        {
+          "job": {
+            "key": "biologist",
+            "name": "Biologist"
+          },
+          "filled": 60.0,
+          "available": 60.0,
+          "limit": 60.0,
+          "assigned": 60.0,
+          "unlimited": false
+        },
+        {
+          "job": {
+            "key": "engineer",
+            "name": "Engineer"
+          },
+          "filled": 60.0,
+          "available": 60.0,
+          "limit": 60.0,
+          "assigned": 60.0,
+          "unlimited": false
+        }
+      ],
+      "civilians": 1900.0,
+      "unemployed": 0.0,
+      "production": null,
+      "governor": "Enrico De Rosa (lvl 1)"
+    }
+  ],
+  "fleets": {
+    "military": [
+      {
+        "id": 3,
+        "name": "Strike Force Wyvern",
+        "kind": "Military",
+        "ship_class": {
+          "key": "shipclass_military",
+          "name": "Military Ship"
+        },
+        "location": "Deneb",
+        "ships": [
+          [
+            {
+              "key": "corvette",
+              "name": "Corvette"
+            },
+            3
+          ]
+        ],
+        "ship_total": 3,
+        "power": 208.96875,
+        "admiral": "Khathem al-Dimashqi (lvl 3)",
+        "order": null,
+        "order_raw": null
+      }
+    ],
+    "civilian": [
+      {
+        "id": 1,
+        "name": "CNS Nomad",
+        "kind": "Civilian",
+        "ship_class": {
+          "key": "shipclass_science_ship",
+          "name": "Science Ship"
+        },
+        "location": "Deneb",
+        "ships": [
+          [
+            {
+              "key": "science",
+              "name": "Science Ship"
+            },
+            1
+          ]
+        ],
+        "ship_total": 1,
+        "power": 0.0,
+        "admiral": "Aaron Patterson (lvl 1)",
+        "order": null,
+        "order_raw": null
+      },
+      {
+        "id": 2,
+        "name": "CNS Accommodator",
+        "kind": "Civilian",
+        "ship_class": {
+          "key": "shipclass_constructor",
+          "name": "Construction Ship"
+        },
+        "location": "Deneb",
+        "ships": [
+          [
+            {
+              "key": "constructor",
+              "name": "Construction Ship"
+            },
+            1
+          ]
+        ],
+        "ship_total": 1,
+        "power": 0.0,
+        "admiral": null,
+        "order": null,
+        "order_raw": null
+      }
+    ],
+    "total_military_power": 208.96875,
+    "stations": [
+      [
+        {
+          "key": "shipclass_mining_station",
+          "name": "Mining Station"
+        },
+        4
+      ],
+      [
+        {
+          "key": "shipclass_research_station",
+          "name": "Research Station"
+        },
+        1
+      ],
+      [
+        {
+          "key": "shipclass_starbase",
+          "name": "Starbase"
+        },
+        1
+      ]
+    ]
+  },
+  "starbases": {
+    "starbases": [
+      {
+        "id": 0,
+        "system": "Deneb",
+        "level": {
+          "key": "starbase_level_starport",
+          "name": "Starport"
+        },
+        "modules": [
+          {
+            "key": "shipyard",
+            "name": "Shipyard"
+          },
+          {
+            "key": "solar_panel_network",
+            "name": "Solar Panel Network"
+          }
+        ],
+        "buildings": [
+          {
+            "key": "crew_quarters",
+            "name": "Crew Quarters"
+          }
+        ],
+        "defense_platforms": 0,
+        "defense_platform_power": 0.0,
+        "construction": [],
+        "is_outpost": false
+      }
+    ],
+    "outpost_systems": [],
+    "outpost_count": 0
+  },
+  "notes": [
+    "Save was written by Corona Borealis v4.6.1 but the installed game is v4.6.2; tech data comes from the installed game."
+  ]
+}

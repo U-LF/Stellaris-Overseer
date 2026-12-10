@@ -1,0 +1,453 @@
+---
+source: crates/export/tests/export_snapshots.rs
+expression: md
+---
+# Stellaris empire status: Commonwealth of Man (2264.06.07)
+
+- Game version: Corona Borealis v4.6.1 (installed: v4.6.2)
+- In-game date: 2264.06.07
+- Empire: Commonwealth of Man (founder species: Human)
+- Government: Military Dictatorship (Dictatorial)
+- Ethics: Xenophobe, Fanatic Militarist
+- Civics: Nationalistic Zeal, Distinguished Admiralty
+- Origin: Lost Colony
+- Save: fixtures/mid_2264_06_07.sav
+
+_Values are as recorded in the save, rounded to 1 decimal(s). "not found in save" means the save does not contain that value._
+
+## Economy
+
+### Resources
+
+| Resource | Stockpile | Income/month | Expense/month | Net/month | Net last month |
+|---|---:|---:|---:|---:|---:|
+| Energy Credits | 19202.9 | 541.4 | 579.5 | -38.1 | -37.9 |
+| Minerals | 10747.2 | 346.5 | 288.2 | +58.3 | +60.3 |
+| Food | 4201.3 | 88 | 146.6 | -58.7 | -58.6 |
+| Consumer Goods | 2216.9 | 109.2 | 156.3 | -47.1 | -48.7 |
+| Alloys | 4639 | 166.4 | 36.5 | +129.9 | +129.9 |
+| Influence | 855.5 | 9 | 0 | +9 | +9 |
+| Unity | 1269.1 | 129.2 | 31.5 | +97.7 | +97.7 |
+| Trade | 4169.3 | 280.9 | 269.5 | +11.3 | +11.4 |
+| Physics Research | 383.7 | 63.9 | 0 | +63.9 | +64 |
+| Society Research | 485.8 | 81.1 | 0 | +81.1 | +81.1 |
+| Engineering Research | 383.7 | 63.9 | 0 | +63.9 | +64 |
+| Minor Artifacts | 310 | 0 | 0 | 0 | 0 |
+
+- Empire size: 254 | Colonies: 6 | Pops: 15761
+- Naval capacity used/max: 280 / not found in save
+- Starbase capacity used/max: 8 / 8
+- Orbital stations: Mining Station x130, Observation Post x1, Research Station x22
+
+### Income by source (per month)
+
+| Source | Energy Credits | Minerals | Food | Consumer Goods | Alloys | Influence | Unity | Trade | Physics Research | Society Research | Engineering Research |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Uncategorised |  |  |  |  |  |  |  |  |  | 8 |  |
+| Base | 20 | 20 | 20 | 15 | 5 | 3 | 10.2 |  | 10 | 10 | 10 |
+| Observation Missions |  |  |  |  |  |  |  |  |  | 6.2 |  |
+| Station Buildings |  |  | 30 |  |  |  |  |  |  |  |  |
+| Mining Deposits | 227.7 | 259.4 |  |  | 5.8 |  |  | 40.6 |  |  |  |
+| Research Deposits |  |  |  |  |  |  |  |  | 27.6 | 30.4 | 27.6 |
+| Power Projection |  |  |  |  |  | 5 |  |  |  |  |  |
+| Factions |  |  |  |  |  |  | 24.9 |  |  |  |  |
+| Rivalries |  |  |  |  |  | 1 |  |  |  |  |  |
+| Trade Policy | 11.3 |  |  |  |  |  |  | 11.3 |  |  |  |
+| Jobs |  |  | 3.1 |  |  |  |  |  |  |  |  |
+| Farming Jobs |  |  | 34.8 |  | 5.5 |  |  |  |  |  |  |
+| Mining Jobs |  | 67.1 |  |  |  |  |  |  |  |  |  |
+| Technician Jobs | 282.5 |  |  |  |  |  |  |  |  |  |  |
+| Politician Jobs |  |  |  |  |  |  | 51.4 |  |  |  |  |
+| Bureaucrat Jobs |  |  |  |  |  |  | 24.9 |  |  |  |  |
+| Metallurgist Jobs |  |  |  |  | 150 |  |  |  |  |  |  |
+| Culture Worker Jobs |  |  |  |  |  |  | 14.4 |  |  |  |  |
+| Entertainer Jobs |  |  |  |  |  |  | 3.3 |  |  |  |  |
+| Trader Jobs |  |  |  |  |  |  |  | 194 |  |  |  |
+| Artisan Jobs |  |  |  | 94.2 |  |  |  |  |  |  |  |
+| Civilian Jobs |  |  |  |  |  |  |  | 0 |  |  |  |
+| Physicist Jobs |  |  |  |  |  |  |  |  | 26.4 |  |  |
+| Biologist Jobs |  |  |  |  |  |  |  |  |  | 26.4 |  |
+| Engineer Jobs |  |  |  |  |  |  |  |  |  |  | 26.4 |
+| Worker Living Standards |  |  |  |  |  |  |  | 7.2 |  |  |  |
+| Specialist Living Standards |  |  |  |  |  |  |  | 23.8 |  |  |  |
+| Elite Living Standards |  |  |  |  |  |  |  | 4 |  |  |  |
+| **Total** | 541.4 | 346.5 | 88 | 109.2 | 166.4 | 9 | 129.2 | 280.9 | 63.9 | 81.1 | 63.9 |
+
+### Expenses by source (per month)
+
+| Source | Energy Credits | Minerals | Food | Consumer Goods | Alloys | Unity | Trade |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Megastructures | 20 |  |  |  |  |  |  |
+| Ships | 38.6 |  |  |  | 17.6 |  |  |
+| Components | 42.2 |  |  |  | 7.9 |  |  |
+| Mining Stations | 130 |  |  |  |  |  |  |
+| Research Stations | 22 |  |  |  |  |  |  |
+| Observation Stations | 1 |  |  |  |  |  |  |
+| Starbases | 50 |  |  |  |  |  |  |
+| Station Buildings | 22.6 |  |  |  |  |  |  |
+| Station Modules | 28.2 |  |  |  |  |  | 124.1 |
+| Buildings | 104.4 |  |  |  |  |  |  |
+| Clone Vats | 3.6 |  | 27 |  |  |  |  |
+| Agriculture District | 3.6 |  |  |  |  |  |  |
+| Mining District | 4.5 |  |  |  |  |  |  |
+| Generator District | 7.2 |  |  |  |  |  |  |
+| City Districts | 48.6 |  |  |  |  |  |  |
+| Commanders |  |  |  |  |  | 10.5 |  |
+| Scientists |  |  |  |  |  | 17 |  |
+| Officials |  |  |  |  |  | 4 |  |
+| Planetary Deficits |  |  |  |  |  |  | 103.6 |
+| Trade Policy |  |  |  |  |  |  | 22.6 |
+| Pop Assemblers |  |  |  |  | 11 |  |  |
+| Politician Jobs |  |  |  | 22.7 |  |  |  |
+| Bureaucrat Jobs |  |  |  | 10.9 |  |  |  |
+| Metallurgist Jobs |  | 194.8 |  |  |  |  |  |
+| Culture Worker Jobs |  |  |  | 9.4 |  |  |  |
+| Entertainer Jobs |  |  |  | 5.2 |  |  |  |
+| Trader Jobs |  |  |  | 16.7 |  |  |  |
+| Healthcare Jobs |  |  |  | 2.1 |  |  |  |
+| Artisan Jobs |  | 93.4 |  |  |  |  |  |
+| Physicist Jobs |  |  |  | 9.6 |  |  | 6.4 |
+| Biologist Jobs |  |  |  | 9.6 |  |  | 6.4 |
+| Engineer Jobs |  |  |  | 9.6 |  |  | 6.4 |
+| Pops | 53 |  | 119.6 |  |  |  |  |
+| Worker Living Standards |  |  |  | 9.9 |  |  |  |
+| Specialist Living Standards |  |  |  | 41 |  |  |  |
+| Elite Living Standards |  |  |  | 9.5 |  |  |  |
+| **Total** | 579.5 | 288.2 | 146.6 | 156.3 | 36.5 | 31.5 | 269.5 |
+
+### Megastructures (3 owned, 1 being built)
+
+| Megastructure | System | Built at | Base upkeep (game files) |
+|---|---|---|---|
+| Disabled Gateway | Angetenar | - | none |
+| Disabled Gateway | Ijax | - | none |
+| Arc Furnace: Equatorial Band | Meredith | Meredith I (uses its resources) | 20 Energy Credits |
+
+- Megastructure upkeep recorded this month: 20 Energy Credits
+- Being built: Dyson Swarm: Array at Angetenar by CNS Accommodator: 566 / 1080 days (base build time from game files); cost 500 Alloys, 1000 Unity
+- The save does not record output per megastructure; what they produce is already part of the income lines above.
+
+### Colony production (net per month, as recorded)
+
+| Colony | Designation | Pops | Energy Credits | Minerals | Food | Consumer Goods | Alloys | Unity | Trade | Physics Research | Society Research | Engineering Research |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Unity | Empire Capital | 7928 | +217.6 | +67.1 | -75.4 | -102.9 | -2.1 | +63.3 | +201.8 | +18.5 | +18.5 | +18.5 |
+| Unity I | Forge World | 3996 | -59.5 | -194.8 | -28.9 | -27.5 | +142.5 | +17.7 | +9.2 |  |  |  |
+| Unity II | Tech-World | 652 | -13 |  | -3 | -11.1 | -1.9 |  | -4.5 | +7.9 | +7.9 | +7.9 |
+| Unity III | Mining World | 325 | -8.1 |  | -1.9 | -1.3 | +4 |  | +0.8 |  |  |  |
+| Unity IV | Agri-World | 645 | -22.8 |  | +16.9 | -3.9 | +3.7 | +1.2 | +1.2 |  | +8 |  |
+| Unity V | Factory World | 2215 | -56.7 | -93.4 | -16.4 | +84.6 | -1.6 | +11.9 | +1.1 |  |  |  |
+
+### Policies & edicts
+
+- Policies: Diplomatic Stance: Expansionist; War Philosophy: Unrestricted Wars; Subjugation War Terms: Oppressive Vassalage; Orbital Bombardment: Indiscriminate; Orbital Surrender Acceptance: Allowed; Resettlement: Allowed; First Contact Protocol: Cautious; Initial Border Status: Closed; Research Restrictions: No Restrictions; Economic Policy: Militarized Economy; Trade Policy: Wealth Creation; Robotic Workers: Allowed; Population Controls: Allowed; Slavery: Allowed; Purge: Allowed; Fleet Doctrine: Ambush Doctrine; Defense Platform Protocols: Standard Doctrine; Weapon Preferences (Fleets): Energy Weapons; Defense Preferences (Fleets): Armor Priority; Weapon Preferences (Starbases): Energy Weapons; Defense Preferences (Starbases): Armor Priority; Weapon Preferences (Defense Platforms): Energy Weapons; Defense Preferences (Defense Platforms): Armor Priority; Debris: Research Debris; Refugees: Citizen Species Only; Land Appropriation: Allowed; Disconnected Drones: Sustain; Physics Research Focus: General Studies; Society Research Focus: General Studies; Engineering Research Focus: General Studies; Pre-FTL Interference: Aggressive Interference; Pre-FTL Enlightenment: Prohibited
+- Edicts: Research Subsidies (perpetual, since 2235.12.18), Fleet Supremacy (perpetual, since 2260.01.01)
+
+## Research & traditions
+
+| Area | Researching | Progress (points) | Base cost (game files) |
+|---|---|---:|---:|
+| Physics | Cold Fusion Power (T2) | 1650.8 | 2500 |
+| Society | Universal Macrophage (T3) | none recorded (1569.6 stored points for this tech) | 6000 |
+| Engineering | Star Fortress (T3) | 3073.9 | 5000 |
+
+_Base cost is the game-file value before modifiers; the actual cost in your game is not stored in the save._
+
+Current research options:
+
+- Physics: Auxiliary Fire-control (T1), Unified Field Theory (T2), Cold Fusion Power (T2), Gravity Snares (T2), Plasma Throwers (T2)
+- Society: Xenology (T1), Global Defense Grid (T2), Neural Weaving (T2), Planetary Resurfacing (T2), Artificial Moral Codes (T2), Gene Tailoring (T3), Adaptive Bureaucracy (T1), Universal Macrophage (T3)
+- Engineering: Star Fortress (T3), Space Torpedoes (T1), Rare Crystal Mining (T2), Railguns (T2), Standardized Corvette Patterns (T1), Ion Thrusters (T2), Improved Corvette Hulls (T1)
+
+- Researched techs: 83
+- Stored points from switched techs: Improved Corvette Hulls 919.5, Gene Tailoring 1228, Ion Thrusters 577, Universal Macrophage 1569.6
+
+### Traditions
+
+- Discovery (7/7 picked): Discovery Traditions, To Boldly Go, Databank Uplinks, Science Division, Polytechnic Education, Entertainment Labs, Discovery Traditions Finished
+- Prosperity (7/7 picked): Prosperity Traditions, Administrative Operations, Interstellar Franchising, The Pursuit of Profit, Standard Construction Templates, Public Works Division, Prosperity Traditions Finished
+- Supremacy (2/7 picked): Supremacy Traditions, Fleet Logistics Corps
+- Ascension perks: Technological Ascendancy, Executive Vigor
+
+## Planets (6)
+
+### Unity (Continental World, size 20): Empire Capital
+
+- System: Deneb | Pops: 7928 | Stability: 79.6 | Crime: 0
+- Amenities: 11348.7 produced, 7645.1 used, 3703.5 free
+- Housing: 7735 used of 10500 (2765 free)
+- Governor: Ben Cody (lvl 2)
+- Habitability: Human 100% (7542 pops), Robot 85% (386 pops)
+- Civilians: 0 | Unemployed: 0
+- Districts (max per type: not found in save):
+  - City District level 8: zones 3/3 slots; Government Zone [Planetary Capital, Commercial Zones, Medical Center, Administrative Offices, Ministry of Culture, Robot Assembly Plants]; Archives [Research Labs, Research Labs, Research Labs]; Commercial Nexus [Commercial Zones, Commercial Zones, Commercial Zones]
+  - Generator District level 8: zones 1/1 slots; Energy Generation [Energy Grid, Voltaic Production Yard, Conductive Works Complex]
+  - Mining District level 4: zones 1/1 slots; Mineral Extraction
+- Buildings (15): Planetary Capital, Commercial Zones, Medical Center, Administrative Offices, Ministry of Culture, Robot Assembly Plants, Research Labs, Research Labs, Research Labs, Commercial Zones, Commercial Zones, Commercial Zones, Energy Grid, Voltaic Production Yard, Conductive Works Complex
+- Construction queue: empty
+
+| Species | Stratum | Pops | Happiness |
+|---|---|---:|---:|
+| Human | Worker | 3206 | 85.5% |
+| Human | Specialist | 4036 | 90.5% |
+| Human | Elite | 300 | 95.5% |
+| Robot | Worker | 386 | 50% |
+
+| Job | Filled | Available |
+|---|---:|---:|
+| Technician | 2600 | 2600 |
+| Trader | 1600 | 1600 |
+| Miner | 992 | 1200 (limited to 1080) |
+| Bureaucrat | 520 | 520 |
+| Physicist | 372 | 372 |
+| Biologist | 372 | 372 |
+| Engineer | 372 | 372 |
+| Politician | 300 | 300 |
+| Culture Worker | 300 | 300 |
+| Enforcer | 200 | 200 |
+| Medical Worker | 200 | 200 |
+| Roboticist | 100 | 100 |
+
+| Resource | Produces | Upkeep | Net |
+|---|---:|---:|---:|
+| Energy Credits | 282.5 | 64.8 | +217.6 |
+| Minerals | 67.1 | 0 | +67.1 |
+| Food | 0 | 75.4 | -75.4 |
+| Consumer Goods | 0 | 102.9 | -102.9 |
+| Alloys | 0 | 2.1 | -2.1 |
+| Unity | 63.3 | 0 | +63.3 |
+| Trade | 215.2 | 13.4 | +201.8 |
+| Physics Research | 18.5 | 0 | +18.5 |
+| Society Research | 18.5 | 0 | +18.5 |
+| Engineering Research | 18.5 | 0 | +18.5 |
+
+### Unity I (Continental World, size 24): Forge World
+
+- System: Yval | Pops: 3996 | Stability: 64.6 | Crime: 0
+- Amenities: 4730 produced, 3983 used, 747 free
+- Housing: 3314.5 used of 8500 (5185.5 free)
+- Governor: none
+- Habitability: Human 90% (2633 pops), Robot 75% (1363 pops)
+- Civilians: 0 | Unemployed: 0
+- Districts (max per type: not found in save):
+  - City District level 10: zones 3/3 slots; Government Zone [Planetary Capital, Robot Assembly Plants, Holo-Theatres]; Heavy Industry [Alloy Foundries, Alloy Foundries, Alloy Foundries]; Heavy Industry [Alloy Foundries, Alloy Foundries, Alloy Foundries]
+- Buildings (9): Planetary Capital, Robot Assembly Plants, Holo-Theatres, Alloy Foundries, Alloy Foundries, Alloy Foundries, Alloy Foundries, Alloy Foundries, Alloy Foundries
+- Construction queue: empty
+
+| Species | Stratum | Pops | Happiness |
+|---|---|---:|---:|
+| Human | Elite | 300 | 76.2% |
+| Human | Specialist | 2333 | 71.2% |
+| Robot | Specialist | 1363 | 50% |
+
+| Job | Filled | Available |
+|---|---:|---:|
+| Metallurgist | 3196 | 3200 |
+| Politician | 300 | 300 |
+| Entertainer | 200 | 200 |
+| Enforcer | 200 | 200 |
+| Roboticist | 100 | 100 |
+
+| Resource | Produces | Upkeep | Net |
+|---|---:|---:|---:|
+| Energy Credits | 0 | 59.5 | -59.5 |
+| Minerals | 0 | 194.8 | -194.8 |
+| Food | 0 | 28.9 | -28.9 |
+| Consumer Goods | 0 | 27.5 | -27.5 |
+| Alloys | 144.3 | 1.8 | +142.5 |
+| Unity | 17.7 | 0 | +17.7 |
+| Trade | 9.2 | 0 | +9.2 |
+
+### Unity II (Gaia World, size 22): Tech-World
+
+- System: Sethelbak | Pops: 652 | Stability: 84.2 | Crime: 0
+- Amenities: 1911 produced, 1003.7 used, 907.3 free
+- Housing: 547.5 used of 1200 (652.5 free)
+- Governor: none
+- Habitability: Human 100% (443 pops), Robot 100% (209 pops)
+- Civilians: 0 | Unemployed: 0
+- Districts (max per type: not found in save):
+  - City District level 1: zones 2/3 slots; Government Zone [Reassembled Ship Shelter, Robot Assembly Plants]; Research Enclave [Research Labs, Research Labs]
+- Buildings (4): Reassembled Ship Shelter, Robot Assembly Plants, Research Labs, Research Labs
+- Construction queue: empty
+
+| Species | Stratum | Pops | Happiness |
+|---|---|---:|---:|
+| Human | Specialist | 402 | 100% |
+| Robot | Worker | 43 | 50% |
+| Human | Worker | 41 | 95% |
+| Robot | Specialist | 166 | 50% |
+
+| Job | Filled | Available |
+|---|---:|---:|
+| Physicist | 156 | 156 |
+| Biologist | 156 | 156 |
+| Engineer | 156 | 156 |
+| Roboticist | 100 | 100 |
+| Colonist | 84 | 200 |
+
+| Resource | Produces | Upkeep | Net |
+|---|---:|---:|---:|
+| Energy Credits | 0 | 13 | -13 |
+| Food | 1.5 | 4.4 | -3 |
+| Consumer Goods | 0 | 11.1 | -11.1 |
+| Alloys | 0 | 1.9 | -1.9 |
+| Trade | 1.4 | 5.8 | -4.5 |
+| Physics Research | 7.9 | 0 | +7.9 |
+| Society Research | 7.9 | 0 | +7.9 |
+| Engineering Research | 7.9 | 0 | +7.9 |
+
+### Unity III (Continental World, size 17): Mining World
+
+- System: Estreon | Pops: 325 | Stability: 70 | Crime: 1.8
+- Amenities: 924.2 produced, 830.6 used, 93.6 free
+- Housing: 324 used of 1600 (1276 free)
+- Governor: none
+- Habitability: Human 90% (323 pops), Robot 75% (2 pops)
+- Civilians: 0 | Unemployed: 0
+- Districts (max per type: not found in save):
+  - City District level 1: zones 1/3 slots; Government Zone [Reassembled Ship Shelter, Robot Assembly Plants]
+  - Mining District level 1: zones 0/1 slots; no zones
+- Buildings (2): Reassembled Ship Shelter, Robot Assembly Plants
+- Construction queue: empty
+
+| Species | Stratum | Pops | Happiness |
+|---|---|---:|---:|
+| Human | Worker | 223 | 71% |
+| Robot | Worker | 2 | 50% |
+| Human | Specialist | 100 | 76% |
+
+| Job | Filled | Available |
+|---|---:|---:|
+| Colonist | 125 | 200 |
+| Roboticist | 100 | 100 |
+| Odd Factory Worker | 100 | 100 |
+| Miner | 0 | 200 (limited to 0) |
+
+| Resource | Produces | Upkeep | Net |
+|---|---:|---:|---:|
+| Energy Credits | 0 | 8.1 | -8.1 |
+| Food | 1.7 | 3.6 | -1.9 |
+| Consumer Goods | 0 | 1.3 | -1.3 |
+| Alloys | 5.8 | 1.8 | +4 |
+| Trade | 0.8 | 0 | +0.8 |
+
+### Unity IV (Continental World, size 16): Agri-World
+
+- System: Siabaulia | Pops: 645 | Stability: 74.9 | Crime: 0.7
+- Amenities: 2675 produced, 1053.5 used, 1621.5 free
+- Housing: 525 used of 2200 (1675 free)
+- Governor: none
+- Habitability: Human 90% (405 pops), Robot 75% (240 pops)
+- Civilians: 0 | Unemployed: 0
+- Districts (max per type: not found in save):
+  - City District level 1: zones 1/3 slots; Government Zone [Reassembled Ship Shelter, Robot Assembly Plants, Holo-Theatres, Clone Vats]
+  - Agriculture District level 4: zones 1/1 slots; Agricultural Focus [Food Processing Facilities, Hydroponics Farms, Crop Development Hub]
+- Buildings (7): Reassembled Ship Shelter, Robot Assembly Plants, Holo-Theatres, Clone Vats, Food Processing Facilities, Hydroponics Farms, Crop Development Hub
+- Construction queue: empty
+
+| Species | Stratum | Pops | Happiness |
+|---|---|---:|---:|
+| Human | Worker | 105 | 87.5% |
+| Robot | Worker | 240 | 50% |
+| Human | Specialist | 300 | 92.5% |
+
+| Job | Filled | Available |
+|---|---:|---:|
+| Farmer | 345 | 1500 |
+| Entertainer | 200 | 200 |
+| Roboticist | 100 | 100 |
+| Colonist | 0 | 200 (limited to 0) |
+
+| Resource | Produces | Upkeep | Net |
+|---|---:|---:|---:|
+| Energy Credits | 0 | 22.8 | -22.8 |
+| Food | 34.8 | 17.9 | +16.9 |
+| Consumer Goods | 0 | 3.9 | -3.9 |
+| Alloys | 5.5 | 1.8 | +3.7 |
+| Unity | 1.2 | 0 | +1.2 |
+| Trade | 1.2 | 0 | +1.2 |
+| Society Research | 8 | 0 | +8 |
+
+### Unity V (Continental World, size 13): Factory World
+
+- System: Nikomet | Pops: 2215 | Stability: 72.7 | Crime: 0.6
+- Amenities: 3645.6 produced, 2025.8 used, 1619.8 free
+- Housing: 1230.5 used of 5200 (3969.5 free)
+- Governor: none
+- Habitability: Robot 65% (1969 pops), Human 80% (246 pops)
+- Civilians: 0 | Unemployed: 0
+- Districts (max per type: not found in save):
+  - City District level 6: zones 3/3 slots; Government Zone [Planetary Administration, Robot Assembly Plants, Holo-Theatres, Clone Vats]; Civilian Industry [Civilian Industries, Civilian Industries, Civilian Industries]; Civilian Industry [Civilian Industries]
+- Buildings (8): Planetary Administration, Robot Assembly Plants, Holo-Theatres, Clone Vats, Civilian Industries, Civilian Industries, Civilian Industries, Civilian Industries
+- Construction queue, 1 at a time:
+  1. Civilian Industries (planet building): 231.2 / 360 done, 128.8 base days left
+  2. Civilian Industries (planet building): 0 / 360 done, 360 base days left
+  3. City District (district): 0 / 480 done, 480 base days left
+  4. City District (district): 0 / 480 done, 480 base days left
+
+| Species | Stratum | Pops | Happiness |
+|---|---|---:|---:|
+| Robot | Specialist | 1969 | 50% |
+| Human | Elite | 200 | 88.5% |
+| Human | Specialist | 46 | 83.5% |
+
+| Job | Filled | Available |
+|---|---:|---:|
+| Artisan | 1715 | 2000 |
+| Entertainer | 200 | 200 |
+| Politician | 200 | 200 |
+| Roboticist | 100 | 100 |
+| Enforcer | 0 | 100 |
+
+| Resource | Produces | Upkeep | Net |
+|---|---:|---:|---:|
+| Energy Credits | 0 | 56.7 | -56.7 |
+| Minerals | 0 | 93.4 | -93.4 |
+| Food | 0 | 16.4 | -16.4 |
+| Consumer Goods | 94.2 | 9.6 | +84.6 |
+| Alloys | 0 | 1.6 | -1.6 |
+| Unity | 11.9 | 0 | +11.9 |
+| Trade | 1.1 | 0 | +1.1 |
+
+## Fleets
+
+### Military fleets (3, total fleet power 7852.9)
+
+| Fleet | Location | Ships | Fleet power | Admiral | Current order |
+|---|---|---|---:|---|---|
+| Strike Force Wyvern | Kiram | 20 Corvette | 2645.4 | Gerardo Ruiz (lvl 3) | none |
+| Strike Force Minotaur | Kiram | 7 Cruiser | 4150.5 | Baron Vyctor Jariden (lvl 4) | none |
+| Strike Force Cerberus | Deneb | 2 Cruiser | 1057 | none | none |
+
+### Civilian fleets (4)
+
+| Fleet | Type | Location | Ships | Leader | Current order |
+|---|---|---|---|---|---|
+| CNS Nomad | Science Ship | Sethelbak | 1 Science Ship | Jaroslav Dragomirov (lvl 3) | automate: excavate archaeological site |
+| CNS Accommodator | Construction Ship | Angetenar | 1 Construction Ship | none | build megastructure (dyson_swarm_1) |
+| CNS Gobannus | Construction Ship | Vrittaka | 1 Construction Ship | none | automate: build orbital station |
+| CNS Pilgrim | Science Ship | Vrittaka | 1 Science Ship | Sophie Pelletier (lvl 3) | automate: excavate archaeological site |
+
+Stations (not fleets): Mining Station x130, Observation Post x1, Research Station x22, Starbase x35
+
+## Starbases (8 upgraded, 27 outposts)
+
+| System | Level | Modules | Buildings | Defense platforms |
+|---|---|---|---|---:|
+| Deneb | Starhold | Shipyard, Shipyard, Shipyard, Shipyard | Crew Quarters, Fleet Academy | 0 |
+| Siabaulia | Starhold | Anchorage, Anchorage, Anchorage, Anchorage | Hydroponics Bay, Naval Logistics Office | 0 |
+| Estreon | Starhold | Anchorage, Anchorage, Anchorage, Anchorage | Hydroponics Bay, Naval Logistics Office | 0 |
+| Beals | Starhold | Anchorage, Anchorage, Anchorage, Anchorage | Naval Logistics Office, Interstellar Recruitment Office | 0 |
+| Thirimora | Starhold | Anchorage, Anchorage, Anchorage, Anchorage | Hydroponics Bay, Naval Logistics Office | 0 |
+| Kiram | Starhold | Shipyard, Shipyard, Shipyard, Shipyard | Crew Quarters, Fleet Academy | 0 |
+| Meredith | Starhold | Anchorage, Anchorage, Anchorage, Anchorage | Crew Quarters, Naval Logistics Office | 0 |
+| Tazri | Starport | Anchorage, Anchorage | Naval Logistics Office | 0 |
+
+- Building at Tazri: Starhold (starbase upgrade 238 / 720, 482 base days left)
+
+Outposts (27): Yval, Durbatur, Nemozi, Laback, Sethelbak, Epsilon Cygni, Arbatraeus, Sugeylia, Nuranka, Sigma Draconis, Ijax, Aygan, Ebbanaur, Uwheron, Suyo, Ar'Doqd, Vrittaka, Canopus, Nikomet, Thamayan, Vela X-1, Angetenar, Raznum, Cemesta, Parnassos, Med Karash, Hoeddim
+
+## Notes
+
+- Save was written by Corona Borealis v4.6.1 but the installed game is v4.6.2; tech data comes from the installed game.

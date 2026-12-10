@@ -1,0 +1,680 @@
+# Stellaris save format: fields used by Stellaris Advisor
+
+Every gamestate field the tool reads is listed here, with a real snippet and
+what it means. The snippets come from the fixture saves in `tests/fixtures/`
+(written by Stellaris 4.6.1, campaign "Commonwealth of Man", player country 0)
+and were checked again against a 4.6.2 autosave.
+
+If a field below is missing from a save, the export prints **"not found in
+save"**. It never estimates or computes a replacement value.
+
+## Container
+
+A `.sav` file is a ZIP archive with two Clausewitz text files:
+
+| Entry       | Contents |
+|-------------|----------|
+| `meta`      | Small header: version, save name, date, DLCs. |
+| `gamestate` | Full game state (≈35 MB at game start, ≈63 MB by 2264). |
+
+The tool copies the `.sav` to a private temp folder, waits while the file is
+still changing, retries on a truncated ZIP or a sharing violation, and only
+then unzips it. The original file is never opened for parsing.
+
+## Conventions
+
+* **IDs are typed per entity.** Each database block (`planets.planet`,
+  `colony`, `fleet`, `ships`, `pop_groups`, ...) has its own ID space.
+  Example from the fixture: `1526726656` is the star *Deneb* in
+  `planets.planet`, but the capital colony in `colony`. The code wraps every
+  ID in its own Rust type (`PlanetId`, `ColonyId`, `FleetId`, ...).
+* `4294967295` (u32::MAX) means "none" (no entity).
+* `<id>=none` inside a database block marks a deleted entity.
+* High bits of an ID act as a reuse counter (`16777218` = `0x01000002`). The
+  tool treats IDs as opaque numbers and never decodes them.
+* Dates are `"YYYY.MM.DD"`; `"0.01.01"` means "never".
+* Names are **templates**, not plain text. See [Names](#names).
+
+---
+
+## meta
+
+```
+version="Corona Borealis v4.6.1"
+version_control_revision=69
+name="Commonwealth of Man 35"
+date="2264.06.07"
+required_dlcs= { "Ancient Relics Story Pack" "Apocalypse" ... }
+```
+
+| Field | Meaning | Used for |
+|-------|---------|----------|
+| `version` | Game version that wrote the save. | Header; game-data cache key. |
+| `name` | Save name shown in the load menu. | `info` command. |
+| `date` | In-game date. | Header. |
+| `required_dlcs` | DLCs active in the save. | JSON export only. |
+
+Note: 4.6.2 saves still say `version="Corona Borealis v4.6.2"`, but the 4.6.1
+fixtures were loaded by the 4.6.2 install. The tool always reads game
+definitions from the **installed** game and warns when the two versions
+differ.
+
+## gamestate: top level
+
+```
+version="Corona Borealis v4.6.1"
+date="2264.06.07"
+player= { { name="unknown" country=0 } }
+```
+
+| Field | Meaning |
+|-------|---------|
+| `player[0].country` | The human player's country ID (**auto-detected player**). |
+| `player[0].name` | Multiplayer name (`"unknown"` in single player). |
+
+Database blocks used: `country`, `colony`, `planets.planet`, `pop_groups`,
+`pop_jobs`, `districts`, `zone_slots`, `zones`, `buildings`,
+`construction.queue_mgr.queues`, `construction.item_mgr.items`, `species_db`,
+`fleet`, `ships`, `ship_design`, `leaders`, `starbase_mgr.starbases`,
+`galactic_object`, `megastructures`.
+
+---
+
+## country.&lt;id&gt; (the player's empire)
+
+```
+name= { key="EMPIRE_DESIGN_humans2" }
+adjective= { key="PRESCRIPTED_adjective_humans2" }
+ethos= { ethics= { "ethic_xenophobe" "ethic_fanatic_militarist" } }
+government= {
+    type="gov_military_dictatorship"
+    authority="auth_dictatorial"
+    civics= { "civic_nationalistic_zeal" "civic_distinguished_admiralty" }
+    origin="origin_lost_colony"
+    ...
+}
+capital=1526726656
+founder_species_ref=2483027970
+empire_size=254
+used_naval_capacity=280
+starbase_capacity_used=8
+starbase_capacity=8
+owned_planets= { 1526726656 129 173 176 187 203 }
+tradition_categories= { "tradition_discovery" "tradition_prosperity" "tradition_supremacy" }
+traditions= { "tr_discovery_adopt" "tr_discovery_to_boldly_go" ... }
+ascension_perks= { "ap_technological_ascendancy" "ap_executive_vigor" }
+```
+
+| Field | Meaning | Notes |
+|-------|---------|-------|
+| `name`, `adjective` | Empire name templates. | Resolved via localisation. |
+| `ethos.ethics` | Ethic keys. | |
+| `government.type` / `.authority` / `.civics` / `.origin` | Government. | |
+| `capital` | **ColonyId** of the capital. | Not a planet ID. |
+| `founder_species_ref` | SpeciesRef of the founder species. | |
+| `empire_size` | Empire size as shown in game. | |
+| `used_naval_capacity` | Naval capacity in use. | The **maximum** naval capacity is not stored anywhere in the save, so the export prints "not found in save". |
+| `starbase_capacity_used`, `starbase_capacity` | Starbase capacity used / max. | |
+| `owned_planets` | **ColonyIds** of the empire's colonies. | Colony count = number of entries. |
+| `tradition_categories` | Adopted tradition trees. | Absent at game start. |
+| `traditions` | Picked traditions, including `*_adopt` and `*_finish`. | Absent at game start. |
+| `ascension_perks` | Picked ascension perks. | Absent until the first perk. |
+
+### country.&lt;id&gt;.modules.standard_economy_module.resources: stockpile
+
+```
+resources= {
+    energy=19202.87476  minerals=10747.23608  food=4201.31414
+    physics_research=383.6955  society_research=485.83136  engineering_research=383.6955
+    influence=855.5  unity=1269.12306  trade=4169.31095
+    consumer_goods=2216.90958  alloys=4638.95114  minor_artifacts=310
+}
+```
+
+The current stockpile of every resource the empire holds. Strategic resources
+(`volatile_motes`, `exotic_gases`, `rare_crystals`, `sr_*`, `minor_artifacts`,
+...) appear only once the empire has some. A resource missing from the block
+is reported as "not found in save", not as 0.
+
+### country.&lt;id&gt;.budget: monthly income and expenses
+
+```
+budget= {
+    current_month= {
+        income=   { country_base= { energy=20 minerals=20 ... } planet_technician= { energy=282.45095 } ... }
+        expenses= { ships= { energy=38.64 alloys=17.64 } planet_buildings= { energy=104.4 } ... }
+        balance=  { country_base= { energy=20 ... } ships= { energy=-38.64 ... } ... }
+        trade_income= { } trade_expenses= { } trade_balance= { }
+    }
+    last_month= { ...same layout... }
+    income_high_water_mark= { current= { ... } length=8 history= { ... } }
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `current_month.income.<category>.<resource>` | Monthly income by budget category. |
+| `current_month.expenses.<category>.<resource>` | Monthly expense by category (positive numbers). |
+| `current_month.balance.<category>.<resource>` | Net per category (income minus expense). |
+
+The export **adds up** the recorded per-category values for each resource:
+income = Σ income, expense = Σ expenses, net = Σ balance. This only totals
+numbers already in the save; it does not apply any game modifiers. In the
+2264 fixture these totals give energy +541.42 / −579.53 / net −38.11.
+`last_month.balance` totals are shown as "Net last month".
+
+The economy export also lists every budget line (the **income/expenses by
+source** tables), in the order the save writes them. Category keys are
+localised under their own key (`planet_jobs` → "Jobs", `orbital_mining_deposits`
+→ "Mining Deposits", `station_gatherers` → "Mining Stations",
+`megastructures` → "Megastructures"). One category is literally named `none`
+and can hold real amounts (2266 save: `none= { society_research=8 }`); it is
+shown as "Uncategorised" so the lines always add up to the totals.
+
+There is **no income line per megastructure**. A megastructure's output is
+applied by the game through modifiers on the body it is built on and lands in
+other lines. Example from the player's 2266 autosave: after the Dyson Swarm at
+Angetenar finished, `income.orbital_mining_deposits.energy` went from 227.65
+(2264) to 274.9, and the star (planet 2830) carries
+`timed_modifier= { items= { { modifier="dyson_swarm_1_mod" days=-1 } } }` and
+`deposits= { 16782972 }` (`deposit.16782972 = { type="d_energy_8" deposit_holder= { type=0 id=2830 } }`).
+Megastructure **upkeep** does have its own line: `expenses.megastructures`.
+
+### country.&lt;id&gt;.active_policies and edicts
+
+```
+active_policies= { { policy="economic_policy" selected="economic_policy_military" date="2240.11.30" }
+                   { policy="trade_policy" selected="trade_policy_default" } ... }
+edicts= { { edict="research_subsidies" date="-5070.07.21" perpetual=yes start_date="2235.12.18" } ... }
+```
+
+| Field | Meaning |
+|-------|---------|
+| `active_policies[].policy` / `.selected` | Policy and the chosen option. Names: `policy_<policy>` and the option key. |
+| `active_policies[].date` | When it was last changed (not always present). |
+| `edicts[].edict` | Edict key. Name: `edict_<edict>`. |
+| `edicts[].perpetual` | `yes` for edicts that do not expire. Their `date` is a placeholder (`-5070.07.21`) and is ignored. |
+| `edicts[].start_date` / `.date` | Start date / end date for timed edicts. |
+
+### country.&lt;id&gt;.tech_status: research
+
+```
+tech_status= {
+    technology="tech_solar_panel_network"  level=1
+    technology="tech_corvettes"            level=1
+    ...
+    physics_queue= { { progress=1650.82958 technology="tech_cold_fusion_power" date="2262.11.15" } }
+    society_queue= { { technology="tech_universal_marcophage" date="2264.06.07" } }
+    engineering_queue= { { progress=3073.92014 technology="tech_starbase_4" date="2261.08.01" } }
+    stored_techpoints_for_tech= { tech_gene_tailoring=1228 tech_thrusters_2=577 ... }
+    stored_techpoints= { 0 110.28592 0 }
+    alternatives= {
+        physics= { "tech_auxiliary_fire_control" "tech_physics_2" ... }
+        society= { ... }
+        engineering= { ... }
+    }
+    potential= { "tech_arcane_deciphering"="13" ... }
+    always_available_tech="tech_gene_tailoring"
+    auto_researching_physics=no
+    last_increased_tech="tech_galactic_administration"
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `technology` + `level` (repeated pairs) | Researched techs; `level` > 1 for repeatables. |
+| `<area>_queue[i].technology` | Research queue per area. Entry 0 is the tech being researched. |
+| `<area>_queue[i].progress` | Research points already put into it. Missing means no progress yet. |
+| `<area>_queue[i].date` | Date the entry was queued/started. |
+| `stored_techpoints_for_tech.<tech>` | Points kept from a tech you switched away from. |
+| `alternatives.<area>` | **The current research options** offered in each area. |
+| `always_available_tech` | Techs that stay in the options pool (e.g. from events). |
+| `auto_researching_<area>` | Auto-research toggle. |
+| `potential` | Tech → number string. The meaning of the number is not documented; see Phase 2 notes below. |
+
+At game start the `*_queue` blocks are absent (nothing is being researched)
+and `potential` is missing. The export then says "nothing being researched
+(no `<area>_queue` in save)".
+
+The save does **not** store a tech's total cost after modifiers. The export
+shows progress as recorded, next to the *base* cost from the game files,
+labelled as such.
+
+### country.&lt;id&gt;.fleets_manager.owned_fleets
+
+```
+fleets_manager= { owned_fleets= { { fleet=0 } { fleet=1 } { fleet=2 } { fleet=3 } { fleet=586 } ... } }
+```
+
+FleetIds owned by the country. This list includes starbases, mining stations,
+research stations and observation posts, which are fleets too (see `fleet`).
+
+---
+
+## colony.&lt;ColonyId&gt;: colony state
+
+Key = ColonyId (from `country.owned_planets`).
+
+```
+1526726656= {
+    pop_groups= { 317 316 315 1291846254 }
+    pop_jobs= { 897 898 ... 16781497 923 3952 922 5448 }
+    districts= { 723 724 725 }
+    governor=251658458
+    stability=79.629
+    crime=0
+    amenities=11348.66  amenities_usage=7645.15  free_amenities=3703.51
+    free_housing=2765   total_housing=10500     housing_usage=7735
+    num_pops=7928       num_sapient_pops=7928
+    final_designation="col_capital"
+    species_refs= { 2483027970 158 }
+    species_information= { 2483027970= { num_pops=7542 } 158= { num_pops=386 } }
+    upkeep=   { energy=64.8195 food=75.37 trade=13.392 consumer_goods=102.87675 alloys=2.09 }
+    produces= { energy=282.45095 minerals=67.11277 physics_research=18.45122 ... unity=63.28309 trade=215.21222 }
+    profits=  { energy=217.63145 ... food=-75.37 ... }
+    buildings_cache= { 16777829 33555255 3 806 ... }
+    carrier= { type=planet reference=7 }
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `carrier.reference` (when `type=planet`) | **PlanetId** of the planet this colony is on. |
+| `pop_groups` | PopGroupIds living here. |
+| `pop_jobs` | PopJobIds (job slots) on this colony. |
+| `districts` | DistrictIds. |
+| `governor` | LeaderId of the planetary governor. |
+| `stability`, `crime` | As shown in game. |
+| `amenities` / `amenities_usage` / `free_amenities` | Amenities produced / used / surplus. |
+| `total_housing` / `housing_usage` / `free_housing` | Housing max / used / free. |
+| `num_pops` | Total pops. |
+| `final_designation` | Planet designation key (e.g. `col_capital`). |
+| `species_information.<SpeciesRef>.num_pops` | Pops per species. |
+| `produces`, `upkeep`, `profits` | Planet production, upkeep, and net (produces − upkeep) as the game recorded them. |
+| `buildings_cache` | BuildingIds on the colony. |
+
+**Not in the save:** the maximum number of districts per type. The export
+prints "max: not found in save".
+
+## planets.planet.&lt;PlanetId&gt;: the celestial body
+
+```
+7= {
+    colony=1526726656
+    planet_class="pc_continental"
+    planet_size=20
+    name= { key="NAME_Unity" }
+    coordinate= { x=-56.82324 y=85.08466 origin=101 randomized=no }
+    owner=0  controller=0
+    build_queue=1526726657
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `colony` | ColonyId back-reference. |
+| `planet_class` | Class key (e.g. `pc_continental`, `pc_gaia`). |
+| `planet_size` | Planet size. |
+| `name` | Name template. |
+| `coordinate.origin` | **SystemId** of the star system. |
+| `build_queue` | ConstructionQueueId of the planet's build queue. |
+
+## pop_groups.&lt;PopGroupId&gt;
+
+```
+317= {
+    key= { species=2483027970 category="worker" }
+    planet=1526726656
+    size=3206
+    habitability=1
+    happiness=0.85488
+    power=80.15  crime=9.30509  amenities_usage=2949.52  housing_usage=3206
+    ethos= { ethics= { "ethic_militarist" ... } pops= { 1571 805 415 415 } }
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `key.species` | SpeciesRef. |
+| `key.category` | Stratum (`ruler`, `specialist`, `worker`, ...). |
+| `planet` | **ColonyId** (despite the name). |
+| `size` | Number of pops in this group. |
+| `habitability` | Habitability of this species on this planet (0–1, shown as %). |
+| `happiness` | Happiness (0–1, shown as %). |
+
+The export takes **habitability per species** from these groups. If groups of
+the same species disagree, it shows the range.
+
+## pop_jobs.&lt;PopJobId&gt;
+
+```
+923= {
+    type="miner"
+    workforce=992  max_workforce=1200  workforce_limit=1080  bonus_workforce=148.8
+    pop_groups= { { pop_group=317 amount=992 } }
+    planet=1526726656
+}
+897= { type="civilian" workforce=-1 max_workforce=-1 ... planet=1526726656 }       # unlimited, nobody in it
+18=  { type="civilian" workforce=1984 max_workforce=-1 workforce_limit=-1
+       pop_groups= { { pop_group=39 amount=1985 } } planet=15 }                  # unlimited, 1985 pops in it
+```
+
+| Field | Meaning |
+|-------|---------|
+| `type` | Job key (localised as `job_<type>`). |
+| `workforce` | Pops currently working this job (**filled**). |
+| `max_workforce` | Job capacity (**available**). |
+| `workforce_limit` | Player-set limit. Below `max_workforce` when restricted. |
+| `bonus_workforce` | Extra effective workforce from modifiers (kept in JSON only). |
+| `pop_groups[].pop_group` / `.amount` | Which pop groups fill it, and how many pops each. |
+| `planet` | **ColonyId**. |
+
+Jobs with `max_workforce=-1` (`civilian`, `servant`, `peasant`, ...) are
+unlimited "catch-all" jobs. Their `workforce` is `-1` while nobody works them
+and the filled count otherwise (it can differ from Σ `amount` by 1 due to
+rounding in the game). **Civilians** = Σ `amount` assigned to such jobs.
+**Unemployed** = pop group `size` − Σ `amount` assigned to any job. Both are
+plain totals of recorded numbers. In the 2264 fixture every capital pop is
+assigned (7928 of 7928).
+
+## districts / zone_slots / zones / buildings
+
+```
+districts:   723= { zone_slots= { 184549615 134217970 134217971 } type="district_city" level=8 }
+zone_slots:  184549615= { zone_slot="slot_city_government" zone=723 }
+zones:       723= { type="zone_default" buildings= { 16777829 33555255 3 806 16778258 33555156 } }
+buildings:   16777829= { type="building_major_capital" position=0 }
+```
+
+The chain is: colony → district (type, `level`) → zone slots → zone (type) →
+buildings. A slot whose `zone` is 4294967295, missing, or `none` is empty.
+Zone IDs, district IDs and zone-slot IDs are separate ID spaces (zone 723 ≠
+district 723).
+
+## construction
+
+```
+construction= {
+    queue_mgr= { queues= {
+        7350= { items= { 452984921 1409286206 1442840593 335544415 } owner=0
+                location= { type=2 id=7029 } simultaneous=1 type=planet }
+    } }
+    item_mgr= { items= {
+        452984921= { queue=7350 paying_country=0 progress=231.25 progress_needed=360
+                     resources= { minerals=360 }
+                     buildable_planet_building= { building="building_factory_1" planet=203 zone=16777594 } }
+        1442840593= { queue=7350 ... buildable_district= { district="district_city" planet=203 } }
+        1207959584= { queue=10955 ... buildable_starbase_upgrade= { starbase_upgrade="starbase_level_starhold" starbase=555 } }
+    } }
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `queues.<id>.items` | Items in queue order. |
+| `queues.<id>.simultaneous` | How many items build at once. |
+| `queues.<id>.location.id` | PlanetId (type=planet queue) or ShipId of the starbase station (type=starbase). |
+| `items.<id>.progress` / `progress_needed` | Build progress so far / total, in build-time units (days at normal speed). |
+| `items.<id>.resources` | Cost paid. |
+| `items.<id>.buildable_*` | What is built: `buildable_planet_building.building`, `buildable_district.district`, `buildable_starbase_upgrade.starbase_upgrade`, `buildable_starbase_module.starbase_module`, `buildable_starbase_building.starbase_building`, `buildable_army.army_type`, ... The `planet` inside is a **ColonyId**. |
+
+The export shows "remaining = progress_needed − progress (base days)". The
+actual time depends on build-speed modifiers, which the save does not store.
+
+## species_db.&lt;SpeciesRef&gt;
+
+```
+2483027970= {
+    name= { key="PRESCRIPTED_species_name_humans2" }
+    plural= { key="PRESCRIPTED_species_plural_humans2" }
+    adjective= { key="PRESCRIPTED_species_adjective_humans2" }
+    class="HUM"
+    traits= { trait="trait_organic" trait="trait_adaptive" ... }
+}
+```
+
+## fleet.&lt;FleetId&gt;
+
+```
+3= {
+    name= { key="HUMAN2_FLEET_StrikeForceWyvern" }
+    ships= { 3 5 5506 ... }
+    ship_class=shipclass_military
+    movement_manager= { coordinate= { x=17.3 y=-19.3 origin=561 } ... }
+    order_id=15
+    current_order= { ... }              # only when the fleet has an order
+    properties= { weapon=yes mobile=yes valid_for_combat=yes ... }
+    fleet_stance=evasive               # civilian fleets
+    hit_points=4020
+    military_power=2645.35937
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `name` | Name template. |
+| `ships` | ShipIds. |
+| `ship_class` | `shipclass_military`, `shipclass_science_ship`, `shipclass_constructor`, `shipclass_colonizer`, `shipclass_transport`, `shipclass_starbase`, `shipclass_mining_station`, `shipclass_research_station`, `shipclass_observation_station`, `shipclass_military_station` (defense platforms), ... |
+| `properties.civilian` / `.station` | Fleet type: `station=yes` = station/starbase/platform; `civilian=yes` = civilian; otherwise military. |
+| `movement_manager.coordinate.origin` | **SystemId** of the fleet's current location. |
+| `military_power` | Fleet power as shown in game. |
+| `current_order` | The order block: the first key names the order (e.g. `build_megastructure_fleet_order`, `automate_fleet_order` with a `sub_order`). Missing = no current order. |
+
+## ships.&lt;ShipId&gt;
+
+```
+3= {
+    fleet=3
+    name= { key="PREFIX_NAME_FORMAT" variables= { ... } }
+    ship_design_implementation= { design=251662546 upgrade=4294967295 growth_stage=0 }
+    leader=33554529                     # the fleet admiral sits on one ship
+    hitpoints=200  max_hitpoints=200 ...
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `fleet` | FleetId. |
+| `ship_design_implementation.design` | ShipDesignId. |
+| `leader` | LeaderId of the commander on this ship (the fleet's **admiral**). |
+
+## ship_design.&lt;ShipDesignId&gt;
+
+```
+251662546= { name= { key="HUMAN2_SHIP_Cannonball" } growth_stages= { { ship_size="corvette" ... } } }
+```
+
+`growth_stages[0].ship_size` is the ship class (corvette, destroyer, cruiser,
+science, constructor, ...). It is localised by its key (e.g. `corvette` →
+"Corvette").
+
+## leaders.&lt;LeaderId&gt;
+
+```
+33554529= {
+    name= { full_names= { key="%LEADER_2%" variables= { { key="1" value= { key="HUMAN2_CHR_Gerardo" } }
+                                                        { key="2" value= { key="HUMAN2_CHR_Ruiz" } } } } }
+    class="commander"  level=3
+    traits="leader_trait_roamer_2"  traits="leader_trait_resilient"
+}
+```
+
+## starbase_mgr.starbases.&lt;StarbaseId&gt;
+
+```
+475= {
+    level="starbase_level_starhold"
+    type="sshipyard"
+    modules= { 0=shipyard 1=shipyard 2=shipyard 3=shipyard }
+    buildings= { 0=crew_quarters 1=fleet_academy }
+    build_queue=10866  shipyard_build_queue=11177
+    station=6019
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `level` | Starbase level key. Its name comes from `common/starbase_levels` → `ship_size` → localisation (`starbase_starhold` = "Starhold"). |
+| `modules.<slot>` | Module keys (localised as `sm_<key>`). |
+| `buildings.<slot>` | Building keys (localised as `sm_<key>`). |
+| `station` | **ShipId** of the starbase's station ship. |
+
+Starbases have **no owner field**. Ownership is derived as:
+starbase.`station` → ship.`fleet` → that FleetId is in the player's
+`fleets_manager.owned_fleets`. The system comes from
+`galactic_object.<id>.starbases`. Defense platforms are the player's fleets
+with `ship_class=shipclass_military_station` in the same system.
+
+## megastructures.&lt;MegastructureId&gt;
+
+```
+93= { save_on_death=1 type="dyson_swarm_1" coordinate= { x=0 y=0 origin=156 randomized=no }
+      owner=0 graphical_culture="humanoid_01" planet=2830 orbitals= { }
+      build_queue=4294967295 dismantle_progress=0 dismantle_finish_date="0.01.01" }
+26= { type="gateway_ruined" coordinate= { ... origin=156 } owner=0 planet=4294967295 bypass=7 ... }
+```
+
+| Field | Meaning |
+|-------|---------|
+| `type` | Megastructure type; the stage is part of the key (`dyson_swarm_1`, `_2`, ...). Name: localisation of the key ("Dyson Swarm: Array"). |
+| `owner` | CountryId. The export lists those owned by the player. |
+| `coordinate.origin` | **SystemId** it is in. |
+| `planet` | **PlanetId** of the star/planet it is built at (none for gateways). |
+| `build_queue` | ConstructionQueueId when an upgrade is queued, else none. |
+
+From the game files (`common/megastructures`): `build_time` (days),
+unconditional `resources.upkeep` (shown as "base upkeep", before modifiers),
+and `use_planet_resource = yes` (output comes from the body it is built on).
+
+### Megastructures being built: fleet.&lt;FleetId&gt;.current_order
+
+A megastructure under construction is not in `megastructures` yet; it is the
+construction ship's order:
+
+```
+current_order= { build_megastructure_fleet_order= {
+    type="dyson_swarm_1" coordinate= { x=0 y=0 origin=156 randomized=no } planet=2830
+    resources= { unity=1000 alloys=500 } progress=566 in_progress=yes ... } }
+```
+
+| Field | Meaning |
+|-------|---------|
+| `type` | Megastructure type being built. |
+| `coordinate.origin` | SystemId of the build site. |
+| `planet` | Usually the PlanetId of the target star. While the ship is still travelling (`in_progress` absent, `progress=0`) it can hold an id from another namespace (seen: the capital's ColonyId), so the export only uses it if that planet is in the build system. |
+| `progress` | Days of construction done (compared with the game-file `build_time`). |
+| `in_progress` | `yes` once the ship is building. |
+| `resources` | Cost paid. |
+
+## galactic_object.&lt;SystemId&gt;
+
+```
+561= { name= { key="Kiram" } planet=6382 planet=6383 ... starbases= { 475 } star_class="sc_g" ... }
+```
+
+| Field | Meaning |
+|-------|---------|
+| `name` | System name template. |
+| `starbases` | StarbaseIds in the system. |
+
+---
+
+## Names
+
+Names are stored as templates:
+
+```
+name= { key="PLANET_NAME_FORMAT" variables= {
+    { key="PARENT"  value= { key="Canopus" } }
+    { key="NUMERAL" value= { key="I" literal=yes } } } }
+```
+
+The tool resolves them with the game's English localisation:
+
+* `key` is looked up in `localisation/english/**/*.yml`. `$VAR$` is replaced
+  by the variable of the same name; other `$key$` references are looked up
+  recursively (`PLANET_NAME_FORMAT: "$PARENT$ $NUMERAL$"`).
+* `literal=yes`, or a key with no localisation entry (player-typed names such
+  as `"Unity I"`), is used as is.
+* Engine formats that have no localisation entry:
+  `%LEADER_N%` joins variables `1`..`N` with spaces, `%SEQ%` fills `fmt` with
+  ordinal/cardinal/roman forms of `num`, and `%ACRONYM%` takes the initials of
+  `base`.
+* `%ADJECTIVE%` is the `adjective` variable followed by variable `1`, and
+  `%ADJ%` is variable `1`'s own key (a prefix word) followed by *its* variable
+  `1`. From the 2268 autosave:
+
+  ```
+  key="%ADJECTIVE%" variables={ {key="adjective" value={key="SPEC_Tortoka"}} {key="1" value={key="Foundation"}} }
+    -> "Tortoka Foundation"
+  key="%ADJ%" variables={ {key="1" value={key="Great" variables={ {key="1" value={
+      key="%ADJECTIVE%" ... adjective=SPEC_Uva-Xavani, 1=Coalition }} }}} }
+    -> "Great Uva-Xavani Coalition"
+  ```
+* Colour codes (`§Y…§!`), icons (`£energy£`) and scripted text (`[Root.GetName]`)
+  are removed.
+
+## Phase 2: facts used to check which techs the empire can get
+
+A tech's `potential` block (game files) decides whether the empire can ever
+get it. The tool checks it against these recorded facts:
+
+| Fact | Where in the save |
+|------|-------------------|
+| Ethics, civics, origin, authority, government | `country.ethos.ethics`, `country.government.{civics,origin,authority,type}` |
+| Ascension perks | `country.ascension_perks` |
+| Traditions | `country.traditions` (tradition keys such as `tr_discovery_adopt`) |
+| Researched techs | `country.tech_status` (`technology=` entries) |
+| Country flags | `country.flags` keys: `flags= { human_2=62808000 custom_start_screen=62808000 ... }` (value is the date it was set) |
+| Galaxy-wide flags | top-level `flags` keys: `flags= { origin_shoulders_of_giants_used=62808000 ... }` |
+| Policy flags | `country.policy_flags= { "diplo_stance_expansionist" ... }` |
+| Country type | `country.type="default"` |
+| Active DLCs | meta `required_dlcs` |
+
+About `required_dlcs`: it lists the DLCs the save uses, **not** every DLC you
+own (the 2264 fixture does not list Utopia, for example). So a DLC listed there
+counts as active, and for other DLCs the `[dlc]` section of
+stellaris-advisor.toml decides (`not_owned`, `assume_others_owned`).
+
+Conditions the save cannot answer (for example `uses_ship_category`,
+`is_nomadic`, scope changes like `any_owned_planet = { ... }`, comparisons like
+`days_passed > 100`) are "unknown". One more source of facts is used for
+those: a tech that is **currently offered, being researched or researched** had
+its `potential` met. Each `key = yes/no` at the top level of such a tech's
+potential is taken as true for the empire (if two techs disagree, the key is
+dropped). Example: Destroyers (`country_uses_bio_ships = no`) is researched,
+so other techs requiring `country_uses_bio_ships = no` pass.
+
+Checks on the 2264 fixture: of 683 techs, 303 have no conditions, 233 pass,
+136 fail, 11 cannot be decided. No offered or researched tech fails its
+conditions (this is a test).
+
+### Tier rule
+
+`common/technology/tier/*.txt` gives `previously_unlocked` per tier (tier 1: 0,
+tiers 2 to 5: 6), described in the file as "how many techs in the previous tier
+has to be researched before the tier is unlocked". The file does not say
+whether this counts per research area. Both the 2264 fixture and the player's
+2266 autosave fit the **per-area** reading. For example, Star Fortress (tier 3
+engineering) is offered with exactly 6 tier-2 engineering techs researched. The
+tool uses the per-area count and shows it ("you have N"). This is an
+observation, not a game-file statement.
+
+## Phase 2 notes: `tech_status.potential`
+
+`potential` is a list of `"tech_key"="number"`. All current `alternatives`
+appear in it. The meaning of the number is not documented, so the tool does
+not use this list. Availability comes from game-file prerequisites and
+conditions, the tier rule, and the save's researched/offered lists.
+
+## Tech icons (game files, not the save)
+
+A tech's icon is `gfx/interface/icons/technologies/<tech key>.dds`, unless the
+tech definition has an `icon` field. A bare name in `icon` points to
+`gfx/interface/icons/technologies/<name>.dds`, and a value with `/` in it is a
+path from the game folder. With the game files for 4.6.2, every tech resolves
+to a readable file (the test `every_tech_has_a_readable_icon_in_the_sheet`
+checks this). The files are square DDS images, almost all 52×52 pixels,
+stored as DXT1/DXT3/DXT5 or as uncompressed RGB(A). The tool scales the odd
+ones to 52×52 and packs all icons into one JPEG in the game-data cache. The
+cache is rebuilt when the files in that folder change.

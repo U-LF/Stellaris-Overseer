@@ -1,0 +1,60 @@
+---
+source: crates/techtree/tests/phase2.rs
+expression: out
+---
+Cold Fusion Power (tech_cold_fusion_power)
+  Area: Physics | Tier 2 | Category: Particles
+  Base cost: 2500 (game files, before modifiers)
+  Base weight: 75 (base weight from game files, actual draw chance depends on modifiers); has weight modifiers
+  Status: researching now (1650.8 points so far)
+  Availability: no special conditions
+  Prerequisites: Fusion Power [researched]
+  Tier rule: tier 2 needs 6 tier-1 Physics techs researched (you have 10)
+  Leads to: Antimatter Power [locked]
+  Unlocks: Ship component: Cold Fusion Reactor; 1 more not shown for this empire
+  Alternative versions (replace this tech for some empires): Cold Fusion Metabolism
+  Description: The ability to sustain a fusion reaction at relatively low temperatures will result in a new generation of fusion reactors for our ships.
+  Defined in: common/technology/00_phys_tech.txt
+
+Gene Tailoring (tech_gene_tailoring)
+  Area: Society | Tier 3 | Category: Biology
+  Base cost: 4000 (game files, before modifiers)
+  Base weight: 65 (base weight from game files, actual draw chance depends on modifiers); has weight modifiers
+  Status: current research option (1228 stored points)
+  Availability: conditions met for this empire
+    Conditions (game files): OR { is_machine_empire = no, has_civic = civic_machine_assimilator, has_civic = civic_machine_servitor }, is_natural_design_empire = no
+  Prerequisites: Genome Mapping [researched]
+  Tier rule: tier 3 needs 6 tier-2 Society techs researched (you have 7)
+  Leads to: Targeted Gene Expressions [locked], Gene Seed Purification [locked], Glandular Acclimation [locked]
+  Unlocks: none found in game files
+  Alternative versions (replace this tech for some empires): Gene Tailoring (tech_gene_tailoring_overtuned)
+  Description: Making gene-editing tools widely available is sure to have a positive impact on our development as a species.
+  Defined in: common/technology/00_soc_tech.txt
+
+Mega-Engineering (tech_mega_engineering)
+  Area: Engineering | Tier 5 | Category: Voidcraft
+  Base cost: 24000 (game files, before modifiers)
+  Base weight: 20 (base weight from game files, actual draw chance depends on modifiers); has weight modifiers
+  Flags: rare
+  Status: locked: needs Zero Point Power; tier 5 not unlocked yet (0 of 6 tier 4 engineering techs researched)
+  Availability: no special conditions
+  Prerequisites: Zero Point Power [missing]
+  Tier rule: tier 5 needs 6 tier-4 Engineering techs researched (you have 0)
+  Leads to: Dyson Sphere [locked], Gateway Construction [locked], Interstellar Assembly [locked], Matter Decompressor [locked], Mega Art Installation [locked], Mega Shipyard [locked], Ring Segment [locked], Science Nexus [locked], Sentry Array [locked], Strategic Coordination Center [locked]
+  Unlocks: none found in game files
+  Description: To complete construction projects of truly staggering scales we must first achieve a fundamental understanding of both the engineering and resource storage requirements for such megastructures.
+  Defined in: common/technology/00_megastructures.txt
+
+Destroyers (tech_destroyers)
+  Area: Engineering | Tier 2 | Category: Voidcraft
+  Base cost: 2000 (game files, before modifiers)
+  Base weight: 85 (base weight from game files, actual draw chance depends on modifiers); has weight modifiers
+  Status: researched
+  Availability: conditions met for this empire
+    Conditions (game files): country_uses_bio_ships = no
+  Prerequisites: Corvettes [researched]
+  Tier rule: tier 2 needs 6 tier-1 Engineering techs researched (you have 9)
+  Leads to: Cruisers [researched], Standardized Destroyer Patterns [available], Improved Destroyer Hulls [available]
+  Unlocks: Ship type: Destroyer; Ship type: Offspring Destroyer; Trait: Artillery Focus; Trait: Corvette Production Focus; Trait: Destroyer Production Focus
+  Description: While larger than Corvettes, Destroyer hull configurations still make for comparatively nimble gunboats.
+  Defined in: common/technology/00_eng_tech.txt

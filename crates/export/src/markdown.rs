@@ -1,0 +1,1042 @@
+//! Markdown rendering of a [`Report`], compact and LLM-friendly.
+
+use std::fmt::Write as _;
+
+use stellaris_core::NOT_FOUND;
+
+use crate::config::ExportConfig;
+use crate::report::*;
+use stellaris_save::model::ResourceMap;
+
+struct Fmt {
+    decimals: usize,
+}
+
+impl Fmt {
+    fn n(&self, v: f64) -> String {
+        let s = format!("{:.*}", self.decimals, v);
+        let s = if s.contains('.') {
+            s.trim_end_matches('0').trim_end_matches('.').to_string()
+        } else {
+            s
+        };
+        if s == "-0" {
+            "0".into()
+        } else {
+            s
+        }
+    }
+    fn opt(&self, v: Option<f64>) -> String {
+        v.map(|x| self.n(x))
+            .unwrap_or_else(|| NOT_FOUND.to_string())
+    }
+    fn signed(&self, v: Option<f64>) -> String {
+        match v {
+            Some(x) if x > 0.0 => format!("+{}", self.n(x)),
+            Some(x) => self.n(x),
+            None => NOT_FOUND.to_string(),
+        }
+    }
+    fn pct(&self, v: Option<f64>) -> String {
+        v.map(|x| format!("{}%", self.n(x * 100.0)))
+            .unwrap_or_else(|| NOT_FOUND.to_string())
+    }
+}
+
+fn names(v: &[Named]) -> String {
+    if v.is_empty() {
+        "none".into()
+    } else {
+        v.iter()
+            .map(|x| x.name.as_str())
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+}
+
+fn cell(s: &str) -> String {
+    s.replace('|', "\\|").replace('\n', " ")
+}
+
+pub fn render(r: &Report, cfg: &ExportConfig) -> String {
+    let f = Fmt {
+        decimals: cfg.format.decimals,
+    };
+    let mut o = String::new();
+
+    if cfg.sections.header {
+        let h = &r.header;
+        let _ = writeln!(
+            o,
+            "# Stellaris empire status: {} ({})",
+            h.empire_name, h.date
+        );
+        let _ = writeln!(o);
+        let installed = h
+            .installed_game_version
+            .as_deref()
+            .map(|v| format!(" (installed: {v})"))
+            .unwrap_or_default();
+        let _ = writeln!(o, "- Game version: {}{}", h.game_version, installed);
+        let _ = writeln!(o, "- In-game date: {}", h.date);
+        let _ = writeln!(
+            o,
+            "- Empire: {}{}",
+            h.empire_name,
+            h.founder_species
+                .as_deref()
+                .map(|s| format!(" (founder species: {s})"))
+                .unwrap_or_default()
+        );
+        let gov = match (&h.government, &h.authority) {
+            (Some(g), Some(a)) => format!("{} ({})", g.name, a.name),
+            (Some(g), None) => g.name.clone(),
+            (None, Some(a)) => a.name.clone(),
+            (None, None) => NOT_FOUND.into(),
+        };
+        let _ = writeln!(o, "- Government: {gov}");
+        let _ = writeln!(o, "- Ethics: {}", names(&h.ethics));
+        let _ = writeln!(o, "- Civics: {}", names(&h.civics));
+        let _ = writeln!(
+            o,
+            "- Origin: {}",
+            h.origin
+                .as_ref()
+                .map(|x| x.name.clone())
+                .unwrap_or_else(|| NOT_FOUND.into())
+        );
+        let _ = writeln!(o, "- Save: {}", h.save_file);
+        let _ = writeln!(o);
+        let _ = writeln!(o, "_Values are as recorded in the save, rounded to {} decimal(s). \"{}\" means the save does not contain that value._", cfg.format.decimals, NOT_FOUND);
+        let _ = writeln!(o);
+    }
+
+    if let Some(e) = &r.economy {
+        render_economy(&mut o, e, cfg, &f);
+    }
+
+    if r.research.is_some() || r.traditions.is_some() {
+        let _ = writeln!(o, "## Research & traditions");
+        let _ = writeln!(o);
+    }
+    if let Some(rs) = &r.research {
+        if !rs.found {
+            let _ = writeln!(o, "Research: {NOT_FOUND}.");
+            let _ = writeln!(o);
+        } else {
+            let tech_label = |t: &TechRef| -> String {
+                match t.tier {
+                    Some(tier) => format!("{} (T{tier})", t.name),
+                    None => t.name.clone(),
+                }
+            };
+            let _ = writeln!(
+                o,
+                "| Area | Researching | Progress (points) | Base cost (game files) |"
+            );
+            let _ = writeln!(o, "|---|---|---:|---:|");
+            for a in &rs.areas {
+                match &a.current {
+                    Some(c) => {
+                        let _ = writeln!(
+                            o,
+                            "| {} | {} | {} | {} |",
+                            a.area.name,
+                            cell(&tech_label(&c.tech)),
+                            progress_cell(c, &f),
+                            f.opt(c.tech.base_cost)
+                        );
+                    }
+                    None => {
+                        let why = if a.queue_found {
+                            "queue empty"
+                        } else {
+                            "nothing being researched (no queue in save)"
+                        };
+                        let _ = writeln!(o, "| {} | {} | - | - |", a.area.name, why);
+                    }
+                }
+            }
+            let _ = writeln!(o);
+            let _ = writeln!(o, "_Base cost is the game-file value before modifiers; the actual cost in your game is not stored in the save._");
+            let _ = writeln!(o);
+            if cfg.research.show_queue && rs.areas.iter().any(|a| !a.queued_after.is_empty()) {
+                for a in rs.areas.iter().filter(|a| !a.queued_after.is_empty()) {
+                    let _ = writeln!(
+                        o,
+                        "- Queued next ({}): {}",
+                        a.area.name,
+                        a.queued_after
+                            .iter()
+                            .map(&tech_label)
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    );
+                }
+                let _ = writeln!(o);
+            }
+            if cfg.research.show_options {
+                let _ = writeln!(o, "Current research options:");
+                let _ = writeln!(o);
+                for a in &rs.areas {
+                    let opts = if a.options.is_empty() {
+                        "none recorded".to_string()
+                    } else {
+                        a.options
+                            .iter()
+                            .map(&tech_label)
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    };
+                    let _ = writeln!(o, "- {}: {}", a.area.name, opts);
+                }
+                let _ = writeln!(o);
+            }
+            let _ = write!(o, "- Researched techs: {}", rs.researched_count);
+            if !rs.repeatable_levels.is_empty() {
+                let reps: Vec<String> = rs
+                    .repeatable_levels
+                    .iter()
+                    .map(|(t, l)| format!("{} lvl {l}", t.name))
+                    .collect();
+                let _ = write!(o, " (repeatables: {})", reps.join(", "));
+            }
+            let _ = writeln!(o);
+            if cfg.research.show_stored_points && !rs.stored_points.is_empty() {
+                let parts: Vec<String> = rs
+                    .stored_points
+                    .iter()
+                    .map(|(t, v)| format!("{} {}", t.name, f.n(*v)))
+                    .collect();
+                let _ = writeln!(
+                    o,
+                    "- Stored points from switched techs: {}",
+                    parts.join(", ")
+                );
+            }
+            if let Some(list) = &rs.researched {
+                let _ = writeln!(o, "- Researched: {}", names(list));
+            }
+            let _ = writeln!(o);
+        }
+    }
+    if let Some(t) = &r.traditions {
+        let _ = writeln!(o, "### Traditions");
+        let _ = writeln!(o);
+        if t.trees.is_empty() && t.other_picks.is_empty() {
+            let _ = writeln!(o, "- No tradition trees adopted.");
+        }
+        for tree in &t.trees {
+            let total = tree
+                .total_in_tree
+                .map(|n| format!("/{n}"))
+                .unwrap_or_default();
+            let _ = writeln!(
+                o,
+                "- {} ({}{} picked): {}",
+                tree.category.name,
+                tree.picks.len(),
+                total,
+                names(&tree.picks)
+            );
+        }
+        if !t.other_picks.is_empty() {
+            let _ = writeln!(o, "- Other picks: {}", names(&t.other_picks));
+        }
+        let _ = writeln!(o, "- Ascension perks: {}", names(&t.ascension_perks));
+        let _ = writeln!(o);
+    }
+
+    if let Some(planets) = &r.planets {
+        let _ = writeln!(o, "## Planets ({})", planets.len());
+        let _ = writeln!(o);
+        for p in planets {
+            render_planet(&mut o, p, cfg, &f);
+        }
+    }
+
+    if let Some(fl) = &r.fleets {
+        let _ = writeln!(o, "## Fleets");
+        let _ = writeln!(o);
+        let ships = |row: &FleetRow| -> String {
+            if row.ships.is_empty() {
+                "0".into()
+            } else {
+                let list = row
+                    .ships
+                    .iter()
+                    .map(|(k, c)| format!("{c} {}", k.name))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                if row.ships.len() > 1 {
+                    format!("{list} ({} total)", row.ship_total)
+                } else {
+                    list
+                }
+            }
+        };
+        if cfg.fleets.show_military {
+            let _ = writeln!(
+                o,
+                "### Military fleets ({}, total fleet power {})",
+                fl.military.len(),
+                f.n(fl.total_military_power)
+            );
+            let _ = writeln!(o);
+            if fl.military.is_empty() {
+                let _ = writeln!(o, "None.");
+            } else {
+                let order_h = if cfg.fleets.show_orders {
+                    " Current order |"
+                } else {
+                    ""
+                };
+                let order_s = if cfg.fleets.show_orders { "---|" } else { "" };
+                let _ = writeln!(
+                    o,
+                    "| Fleet | Location | Ships | Fleet power | Admiral |{order_h}"
+                );
+                let _ = writeln!(o, "|---|---|---|---:|---|{order_s}");
+                for m in &fl.military {
+                    let order = if cfg.fleets.show_orders {
+                        format!(" {} |", m.order.as_deref().unwrap_or("none"))
+                    } else {
+                        String::new()
+                    };
+                    let _ = writeln!(
+                        o,
+                        "| {} | {} | {} | {} | {} |{}",
+                        cell(&m.name),
+                        cell(m.location.as_deref().unwrap_or(NOT_FOUND)),
+                        ships(m),
+                        f.opt(m.power),
+                        m.admiral.as_deref().unwrap_or("none"),
+                        order
+                    );
+                }
+            }
+            let _ = writeln!(o);
+        }
+        if cfg.fleets.show_civilian {
+            let _ = writeln!(o, "### Civilian fleets ({})", fl.civilian.len());
+            let _ = writeln!(o);
+            if fl.civilian.is_empty() {
+                let _ = writeln!(o, "None.");
+            } else {
+                let order_h = if cfg.fleets.show_orders {
+                    " Current order |"
+                } else {
+                    ""
+                };
+                let order_s = if cfg.fleets.show_orders { "---|" } else { "" };
+                let _ = writeln!(o, "| Fleet | Type | Location | Ships | Leader |{order_h}");
+                let _ = writeln!(o, "|---|---|---|---|---|{order_s}");
+                for c in &fl.civilian {
+                    let order = if cfg.fleets.show_orders {
+                        format!(" {} |", c.order.as_deref().unwrap_or("none"))
+                    } else {
+                        String::new()
+                    };
+                    let _ = writeln!(
+                        o,
+                        "| {} | {} | {} | {} | {} |{}",
+                        cell(&c.name),
+                        c.ship_class
+                            .as_ref()
+                            .map(|x| x.name.clone())
+                            .unwrap_or_default(),
+                        cell(c.location.as_deref().unwrap_or(NOT_FOUND)),
+                        ships(c),
+                        c.admiral.as_deref().unwrap_or("none"),
+                        order
+                    );
+                }
+            }
+            let _ = writeln!(o);
+        }
+        if cfg.fleets.show_stations_summary && !fl.stations.is_empty() {
+            let parts: Vec<String> = fl
+                .stations
+                .iter()
+                .map(|(k, c)| format!("{} x{c}", k.name))
+                .collect();
+            let _ = writeln!(o, "Stations (not fleets): {}", parts.join(", "));
+            let _ = writeln!(o);
+        }
+    }
+
+    if let Some(sb) = &r.starbases {
+        let _ = writeln!(
+            o,
+            "## Starbases ({} upgraded, {} outposts)",
+            sb.starbases.iter().filter(|s| !s.is_outpost).count(),
+            sb.outpost_count
+        );
+        let _ = writeln!(o);
+        if !sb.starbases.is_empty() {
+            let _ = writeln!(
+                o,
+                "| System | Level | Modules | Buildings | Defense platforms |"
+            );
+            let _ = writeln!(o, "|---|---|---|---|---:|");
+            for s in &sb.starbases {
+                let _ = writeln!(
+                    o,
+                    "| {} | {} | {} | {} | {} |",
+                    cell(s.system.as_deref().unwrap_or(NOT_FOUND)),
+                    s.level
+                        .as_ref()
+                        .map(|l| l.name.clone())
+                        .unwrap_or_else(|| NOT_FOUND.into()),
+                    names(&s.modules),
+                    names(&s.buildings),
+                    s.defense_platforms
+                );
+            }
+            let _ = writeln!(o);
+        }
+        if cfg.starbases.show_construction {
+            for s in sb.starbases.iter().filter(|s| !s.construction.is_empty()) {
+                for c in &s.construction {
+                    let _ = writeln!(
+                        o,
+                        "- Building at {}: {} ({} {} / {}, {} base days left)",
+                        s.system.as_deref().unwrap_or(NOT_FOUND),
+                        c.item.name,
+                        c.kind,
+                        f.opt(c.progress),
+                        f.opt(c.progress_needed),
+                        f.opt(c.remaining)
+                    );
+                }
+            }
+            if sb.starbases.iter().any(|s| !s.construction.is_empty()) {
+                let _ = writeln!(o);
+            }
+        }
+        if !sb.outpost_systems.is_empty() {
+            let _ = writeln!(
+                o,
+                "Outposts ({}): {}",
+                sb.outpost_systems.len(),
+                sb.outpost_systems.join(", ")
+            );
+            let _ = writeln!(o);
+        }
+    }
+
+    if cfg.sections.notes && !r.notes.is_empty() {
+        let _ = writeln!(o, "## Notes");
+        let _ = writeln!(o);
+        for n in &r.notes {
+            let _ = writeln!(o, "- {n}");
+        }
+        let _ = writeln!(o);
+    }
+    o.trim_end().to_string() + "\n"
+}
+
+fn render_planet(o: &mut String, p: &PlanetSection, cfg: &ExportConfig, f: &Fmt) {
+    let class = p
+        .class
+        .as_ref()
+        .map(|c| c.name.clone())
+        .unwrap_or_else(|| NOT_FOUND.into());
+    let size = p
+        .size
+        .map(|s| format!("size {s}"))
+        .unwrap_or_else(|| format!("size {NOT_FOUND}"));
+    let desig = p
+        .designation
+        .as_ref()
+        .map(|d| d.name.clone())
+        .unwrap_or_else(|| NOT_FOUND.into());
+    let _ = writeln!(o, "### {} ({}, {}): {}", p.name, class, size, desig);
+    let _ = writeln!(o);
+    let _ = writeln!(
+        o,
+        "- System: {} | Pops: {} | Stability: {} | Crime: {}",
+        p.system.as_deref().unwrap_or(NOT_FOUND),
+        f.opt(p.pops),
+        f.opt(p.stability),
+        f.opt(p.crime)
+    );
+    let _ = writeln!(
+        o,
+        "- Amenities: {} produced, {} used, {} free",
+        f.opt(p.amenities),
+        f.opt(p.amenities_usage),
+        f.opt(p.free_amenities)
+    );
+    let _ = writeln!(
+        o,
+        "- Housing: {} used of {} ({} free)",
+        f.opt(p.housing_usage),
+        f.opt(p.total_housing),
+        f.opt(p.free_housing)
+    );
+    let _ = writeln!(o, "- Governor: {}", p.governor.as_deref().unwrap_or("none"));
+    if cfg.planets.show_habitability {
+        let hab: Vec<String> = p
+            .species
+            .iter()
+            .map(|s| {
+                let h = match (s.habitability_min, s.habitability_max) {
+                    (Some(a), Some(b)) if (a - b).abs() > 1e-9 => format!(
+                        "{}-{}",
+                        f.pct(Some(a)).trim_end_matches('%'),
+                        f.pct(Some(b))
+                    ),
+                    (Some(a), _) => f.pct(Some(a)),
+                    _ => NOT_FOUND.into(),
+                };
+                format!("{} {} ({} pops)", s.species, h, f.n(s.pops))
+            })
+            .collect();
+        let _ = writeln!(
+            o,
+            "- Habitability: {}",
+            if hab.is_empty() {
+                "no species recorded".into()
+            } else {
+                hab.join(", ")
+            }
+        );
+    }
+    let _ = writeln!(
+        o,
+        "- Civilians: {} | Unemployed: {}",
+        f.n(p.civilians),
+        f.n(p.unemployed)
+    );
+    if cfg.planets.show_districts {
+        let _ = writeln!(o, "- Districts (max per type: {NOT_FOUND}):");
+        if p.districts.is_empty() {
+            let _ = writeln!(o, "  - none");
+        }
+        for d in &p.districts {
+            let zones: Vec<String> = d
+                .zones
+                .iter()
+                .filter_map(|z| {
+                    z.zone.as_ref().map(|zn| {
+                        if cfg.planets.show_buildings && !z.buildings.is_empty() {
+                            format!("{} [{}]", zn.name, names(&z.buildings))
+                        } else {
+                            zn.name.clone()
+                        }
+                    })
+                })
+                .collect();
+            let lvl = d
+                .level
+                .map(|l| format!("level {l}"))
+                .unwrap_or_else(|| format!("level {NOT_FOUND}"));
+            let _ = writeln!(
+                o,
+                "  - {} {}: zones {}/{} slots; {}",
+                d.district.name,
+                lvl,
+                d.zones_built,
+                d.zone_slots,
+                if zones.is_empty() {
+                    "no zones".into()
+                } else {
+                    zones.join("; ")
+                }
+            );
+        }
+    }
+    if cfg.planets.show_buildings {
+        let _ = writeln!(
+            o,
+            "- Buildings ({}): {}",
+            p.buildings.len(),
+            names(&p.buildings)
+        );
+    }
+    if cfg.planets.show_construction {
+        if p.construction.is_empty() {
+            let _ = writeln!(o, "- Construction queue: empty");
+        } else {
+            let sim = p
+                .construction_simultaneous
+                .map(|s| format!(", {s} at a time"))
+                .unwrap_or_default();
+            let _ = writeln!(o, "- Construction queue{}:", sim);
+            for c in &p.construction {
+                let _ = writeln!(
+                    o,
+                    "  {}. {} ({}): {} / {} done, {} base days left",
+                    c.position + 1,
+                    c.item.name,
+                    c.kind,
+                    f.opt(c.progress),
+                    f.opt(c.progress_needed),
+                    f.opt(c.remaining)
+                );
+            }
+        }
+    }
+    let _ = writeln!(o);
+    if cfg.planets.show_pop_groups && !p.pop_groups.is_empty() {
+        let _ = writeln!(o, "| Species | Stratum | Pops | Happiness |");
+        let _ = writeln!(o, "|---|---|---:|---:|");
+        for g in &p.pop_groups {
+            let _ = writeln!(
+                o,
+                "| {} | {} | {} | {} |",
+                cell(&g.species),
+                g.stratum.name,
+                f.n(g.size),
+                f.pct(g.happiness)
+            );
+        }
+        let _ = writeln!(o);
+    }
+    if cfg.planets.show_jobs && !p.jobs.is_empty() {
+        let _ = writeln!(o, "| Job | Filled | Available |");
+        let _ = writeln!(o, "|---|---:|---:|");
+        for j in &p.jobs {
+            if j.unlimited {
+                let _ = writeln!(
+                    o,
+                    "| {} | {} | unlimited |",
+                    cell(&j.job.name),
+                    f.n(j.assigned)
+                );
+            } else {
+                let avail = match (j.available, j.limit) {
+                    (Some(a), Some(l)) if l < a => format!("{} (limited to {})", f.n(a), f.n(l)),
+                    (a, _) => f.opt(a),
+                };
+                let _ = writeln!(
+                    o,
+                    "| {} | {} | {} |",
+                    cell(&j.job.name),
+                    f.opt(j.filled),
+                    avail
+                );
+            }
+        }
+        let _ = writeln!(o);
+    }
+    if cfg.planets.show_production {
+        if let Some(rows) = &p.production {
+            let _ = writeln!(o, "| Resource | Produces | Upkeep | Net |");
+            let _ = writeln!(o, "|---|---:|---:|---:|");
+            for r in rows {
+                let _ = writeln!(
+                    o,
+                    "| {} | {} | {} | {} |",
+                    cell(&r.name),
+                    f.opt(r.produces),
+                    f.opt(r.upkeep),
+                    f.signed(r.net)
+                );
+            }
+            let _ = writeln!(o);
+        } else {
+            let _ = writeln!(o, "- Planet production/upkeep: {NOT_FOUND}");
+            let _ = writeln!(o);
+        }
+    }
+}
+
+fn progress_cell(c: &crate::report::CurrentResearch, f: &Fmt) -> String {
+    let base = match c.progress {
+        Some(p) => f.n(p),
+        None => "none recorded".to_string(),
+    };
+    match c.stored_points {
+        Some(sp) => format!("{base} ({} stored points for this tech)", f.n(sp)),
+        None => base,
+    }
+}
+
+fn render_economy(o: &mut String, e: &EconomySection, cfg: &ExportConfig, f: &Fmt) {
+    let res_name = |k: &str| -> String {
+        e.resources
+            .iter()
+            .find(|r| r.key == k)
+            .map(|r| r.name.clone())
+            .unwrap_or_else(|| k.to_string())
+    };
+    let amounts = |m: &ResourceMap| -> String {
+        let mut parts: Vec<String> = Vec::new();
+        for k in ordered_keys(std::iter::once(m)) {
+            let v = m[&k];
+            if v != 0.0 {
+                parts.push(format!("{} {}", f.n(v), res_name(&k)));
+            }
+        }
+        if parts.is_empty() {
+            "none".into()
+        } else {
+            parts.join(", ")
+        }
+    };
+
+    let _ = writeln!(o, "## Economy");
+    let _ = writeln!(o);
+    let _ = writeln!(o, "### Resources");
+    let _ = writeln!(o);
+    // At game start last month is recorded as all zeros: no history yet, so skip the column.
+    let last = e
+        .resources
+        .iter()
+        .any(|r| r.net_last_month.is_some_and(|v| v != 0.0));
+    let _ = writeln!(
+        o,
+        "| Resource | Stockpile | Income/month | Expense/month | Net/month |{}",
+        if last { " Net last month |" } else { "" }
+    );
+    let _ = writeln!(
+        o,
+        "|---|---:|---:|---:|---:|{}",
+        if last { "---:|" } else { "" }
+    );
+    for row in &e.resources {
+        let lm = if last {
+            format!(" {} |", f.signed(row.net_last_month))
+        } else {
+            String::new()
+        };
+        let _ = writeln!(
+            o,
+            "| {} | {} | {} | {} | {} |{lm}",
+            cell(&row.name),
+            f.opt(row.stockpile),
+            f.opt(row.income),
+            f.opt(row.expense),
+            f.signed(row.net)
+        );
+    }
+    let _ = writeln!(o);
+    if !e.budget_found {
+        let _ = writeln!(o, "_Monthly budget: {NOT_FOUND}._");
+        let _ = writeln!(o);
+    }
+    if cfg.economy.show_empire_stats {
+        let _ = writeln!(
+            o,
+            "- Empire size: {} | Colonies: {} | Pops: {}",
+            f.opt(e.empire_size),
+            e.colonies,
+            match (e.total_pops, e.pops_sum_of_planets) {
+                (None, Some(sum)) => format!("{NOT_FOUND} (sum over colonies: {})", f.n(sum)),
+                (t, _) => f.opt(t),
+            }
+        );
+        let _ = writeln!(
+            o,
+            "- Naval capacity used/max: {} / {}",
+            f.opt(e.naval_capacity_used),
+            f.opt(e.naval_capacity_max)
+        );
+        let _ = writeln!(
+            o,
+            "- Starbase capacity used/max: {} / {}",
+            f.opt(e.starbase_capacity_used),
+            f.opt(e.starbase_capacity_max)
+        );
+        if !e.orbital_stations.is_empty() {
+            let parts: Vec<String> = e
+                .orbital_stations
+                .iter()
+                .map(|(k, c)| format!("{} x{c}", k.name))
+                .collect();
+            let _ = writeln!(o, "- Orbital stations: {}", parts.join(", "));
+        }
+        let _ = writeln!(o);
+    }
+
+    for (title, lines) in [
+        ("Income by source (per month)", &e.income_sources),
+        ("Expenses by source (per month)", &e.expense_sources),
+    ] {
+        let Some(lines) = lines else { continue };
+        let _ = writeln!(o, "### {title}");
+        let _ = writeln!(o);
+        if lines.is_empty() {
+            let _ = writeln!(o, "{}", if e.budget_found { "None." } else { NOT_FOUND });
+            let _ = writeln!(o);
+            continue;
+        }
+        let cols = ordered_keys(lines.iter().map(|l| &l.amounts));
+        let cols: Vec<String> = cols
+            .into_iter()
+            .filter(|k| {
+                lines
+                    .iter()
+                    .any(|l| l.amounts.get(k).is_some_and(|v| *v != 0.0))
+            })
+            .collect();
+        let _ = writeln!(
+            o,
+            "| Source | {} |",
+            cols.iter()
+                .map(|k| res_name(k))
+                .collect::<Vec<_>>()
+                .join(" | ")
+        );
+        let _ = writeln!(o, "|---|{}", "---:|".repeat(cols.len()));
+        let num = |v: Option<&f64>| -> String {
+            match v {
+                Some(x) if *x != 0.0 => f.n(*x),
+                _ => String::new(),
+            }
+        };
+        for l in lines {
+            let _ = writeln!(
+                o,
+                "| {} | {} |",
+                cell(&l.name),
+                cols.iter()
+                    .map(|k| num(l.amounts.get(k)))
+                    .collect::<Vec<_>>()
+                    .join(" | ")
+            );
+        }
+        let totals: Vec<String> = cols
+            .iter()
+            .map(|k| f.n(lines.iter().filter_map(|l| l.amounts.get(k)).sum()))
+            .collect();
+        let _ = writeln!(o, "| **Total** | {} |", totals.join(" | "));
+        let _ = writeln!(o);
+    }
+
+    if let Some(m) = &e.megastructures {
+        let _ = writeln!(
+            o,
+            "### Megastructures ({} owned, {} being built)",
+            m.owned.len(),
+            m.building.len()
+        );
+        let _ = writeln!(o);
+        if m.owned.is_empty() {
+            let _ = writeln!(o, "No megastructures owned.");
+        } else {
+            let _ = writeln!(
+                o,
+                "| Megastructure | System | Built at | Base upkeep (game files) |"
+            );
+            let _ = writeln!(o, "|---|---|---|---|");
+            for x in &m.owned {
+                let mut at = x.location.clone().unwrap_or_else(|| "-".into());
+                if x.uses_planet_resource {
+                    at.push_str(" (uses its resources)");
+                }
+                let up = if x.base_upkeep.is_empty() {
+                    "none".to_string()
+                } else {
+                    amounts(&x.base_upkeep)
+                };
+                let _ = writeln!(
+                    o,
+                    "| {} | {} | {} | {} |",
+                    cell(&x.kind.name),
+                    cell(x.system.as_deref().unwrap_or(NOT_FOUND)),
+                    cell(&at),
+                    up
+                );
+            }
+        }
+        let _ = writeln!(o);
+        match &m.recorded_upkeep {
+            Some(u) => {
+                let _ = writeln!(
+                    o,
+                    "- Megastructure upkeep recorded this month: {}",
+                    amounts(u)
+                );
+            }
+            None => {
+                let _ = writeln!(o, "- Megastructure upkeep: {NOT_FOUND}");
+            }
+        }
+        for x in m.owned.iter().filter(|x| !x.construction.is_empty()) {
+            for c in &x.construction {
+                let _ = writeln!(
+                    o,
+                    "- Upgrading {}: {} ({} / {} done, {} base days left)",
+                    x.kind.name,
+                    c.item.name,
+                    f.opt(c.progress),
+                    f.opt(c.progress_needed),
+                    f.opt(c.remaining)
+                );
+            }
+        }
+        for b in &m.building {
+            let mut line = format!(
+                "- Being built: {} at {}{}",
+                b.kind.name,
+                b.location
+                    .as_deref()
+                    .or(b.system.as_deref())
+                    .unwrap_or(NOT_FOUND),
+                b.fleet
+                    .as_deref()
+                    .map(|x| format!(" by {x}"))
+                    .unwrap_or_default()
+            );
+            match (b.progress, b.base_build_time) {
+                (Some(p), Some(t)) => line.push_str(&format!(
+                    ": {} / {} days (base build time from game files)",
+                    f.n(p),
+                    f.n(t)
+                )),
+                (Some(p), None) => line.push_str(&format!(": {} days of progress", f.n(p))),
+                _ => line.push_str(": progress not found in save"),
+            }
+            if !b.started {
+                line.push_str(" (construction not started yet)");
+            }
+            if !b.cost.is_empty() {
+                line.push_str(&format!("; cost {}", amounts(&b.cost)));
+            }
+            let _ = writeln!(o, "{line}");
+        }
+        if !m.owned.is_empty() {
+            let _ = writeln!(o, "- The save does not record output per megastructure; what they produce is already part of the income lines above.");
+        }
+        let _ = writeln!(o);
+    }
+
+    if let Some(rows) = &e.colony_production {
+        let _ = writeln!(o, "### Colony production (net per month, as recorded)");
+        let _ = writeln!(o);
+        if rows.is_empty() {
+            let _ = writeln!(o, "No colonies.");
+        } else {
+            let cols = ordered_keys(rows.iter().filter_map(|r| r.net.as_ref()));
+            let cols: Vec<String> = cols
+                .into_iter()
+                .filter(|k| {
+                    rows.iter().any(|r| {
+                        r.net
+                            .as_ref()
+                            .and_then(|m| m.get(k))
+                            .is_some_and(|v| *v != 0.0)
+                    })
+                })
+                .collect();
+            let _ = writeln!(
+                o,
+                "| Colony | Designation | Pops | {} |",
+                cols.iter()
+                    .map(|k| res_name(k))
+                    .collect::<Vec<_>>()
+                    .join(" | ")
+            );
+            let _ = writeln!(o, "|---|---|---:|{}", "---:|".repeat(cols.len()));
+            for r in rows {
+                let vals: Vec<String> = match &r.net {
+                    Some(m) => cols
+                        .iter()
+                        .map(|k| {
+                            m.get(k)
+                                .copied()
+                                .filter(|v| *v != 0.0)
+                                .map(|v| f.signed(Some(v)))
+                                .unwrap_or_default()
+                        })
+                        .collect(),
+                    None => cols.iter().map(|_| NOT_FOUND.to_string()).collect(),
+                };
+                let _ = writeln!(
+                    o,
+                    "| {} | {} | {} | {} |",
+                    cell(&r.name),
+                    r.designation
+                        .as_ref()
+                        .map(|d| d.name.clone())
+                        .unwrap_or_else(|| NOT_FOUND.into()),
+                    f.opt(r.pops),
+                    vals.join(" | ")
+                );
+            }
+        }
+        let _ = writeln!(o);
+    }
+
+    if e.policies.is_some() || e.edicts.is_some() {
+        let _ = writeln!(o, "### Policies & edicts");
+        let _ = writeln!(o);
+        if let Some(p) = &e.policies {
+            if p.is_empty() {
+                let _ = writeln!(o, "- Policies: none recorded");
+            } else {
+                let parts: Vec<String> = p
+                    .iter()
+                    .map(|x| format!("{}: {}", x.policy.name, x.selected.name))
+                    .collect();
+                let _ = writeln!(o, "- Policies: {}", parts.join("; "));
+            }
+        }
+        if let Some(ed) = &e.edicts {
+            if ed.is_empty() {
+                let _ = writeln!(o, "- Edicts: none active");
+            } else {
+                let parts: Vec<String> = ed
+                    .iter()
+                    .map(|x| {
+                        let mut s = x.edict.name.clone();
+                        let mut info = Vec::new();
+                        if x.perpetual {
+                            info.push("perpetual".to_string());
+                        }
+                        if let Some(sd) = &x.start_date {
+                            info.push(format!("since {sd}"));
+                        }
+                        if let Some(end) = &x.end_date {
+                            info.push(format!("until {end}"));
+                        }
+                        if !info.is_empty() {
+                            s.push_str(&format!(" ({})", info.join(", ")));
+                        }
+                        s
+                    })
+                    .collect();
+                let _ = writeln!(o, "- Edicts: {}", parts.join(", "));
+            }
+        }
+        let _ = writeln!(o);
+    }
+}
+
+/// Resource keys in the usual display order, then any others alphabetically.
+fn ordered_keys<'a>(maps: impl Iterator<Item = &'a ResourceMap>) -> Vec<String> {
+    let mut all: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+    for m in maps {
+        all.extend(m.keys().cloned());
+    }
+    let mut out: Vec<String> = RESOURCE_ORDER
+        .iter()
+        .filter(|k| all.contains(**k))
+        .map(|s| s.to_string())
+        .collect();
+    out.extend(
+        all.into_iter()
+            .filter(|k| !RESOURCE_ORDER.contains(&k.as_str())),
+    );
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn number_format() {
+        let f = Fmt { decimals: 1 };
+        assert_eq!(f.n(19202.87476), "19202.9");
+        assert_eq!(f.n(20.0), "20");
+        assert_eq!(f.n(-0.04), "0");
+        assert_eq!(f.signed(Some(11.32)), "+11.3");
+        assert_eq!(f.signed(Some(-38.109)), "-38.1");
+        assert_eq!(f.opt(None), NOT_FOUND);
+        assert_eq!(f.pct(Some(0.85488)), "85.5%");
+    }
+}

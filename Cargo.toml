@@ -1,0 +1,56 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core",
+    "crates/save",
+    "crates/gamedata",
+    "crates/export",
+    "crates/techtree",
+    "crates/webui",
+    "crates/cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.80"
+
+[workspace.dependencies]
+jomini = "0.39"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+notify = "9"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+clap = { version = "4.6", features = ["derive"] }
+comfy-table = "8"
+arboard = "3.7"
+anyhow = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+insta = { version = "1.49", features = ["json"] }
+tiny_http = "0.12"
+bincode = "1.3"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+dirs = "7"
+tempfile = "3"
+open = "5"
+
+stellaris-core = { path = "crates/core" }
+stellaris-save = { path = "crates/save" }
+stellaris-gamedata = { path = "crates/gamedata" }
+stellaris-export = { path = "crates/export" }
+stellaris-techtree = { path = "crates/techtree" }
+stellaris-webui = { path = "crates/webui" }
+
+[profile.release]
+opt-level = 3
+debug = false
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.test]
+opt-level = 1

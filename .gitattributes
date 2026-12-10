@@ -1,0 +1,12 @@
+# Normalise line endings in the repository; Git picks the working-tree style.
+* text=auto
+
+*.rs   text diff=rust
+*.toml text
+*.md   text
+*.html text
+*.snap text eol=lf
+
+# Stellaris saves are ZIP archives
+*.sav  binary
+*.bin  binary

@@ -1,0 +1,15 @@
+[package]
+name = "stellaris-gamedata"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+stellaris-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+bincode.workspace = true
+tracing.workspace = true
+jpeg-encoder = "0.7"
+
+[dev-dependencies]
+tempfile.workspace = true

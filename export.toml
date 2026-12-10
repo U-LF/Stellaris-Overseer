@@ -1,0 +1,51 @@
+# Stellaris Advisor: what the status export includes.
+#
+# Edit and save. Changes apply the next time you run `export` or `watch`
+# (no recompiling). Any setting you remove keeps its default. Unknown keys are
+# an error, so typos are caught.
+
+[sections]
+header = true        # game version, date, empire, ethics, civics, origin
+economy = true       # stockpiles, income/expenses by source, megastructures, colony output, policies, edicts
+research = true      # current research, options offered, researched count
+traditions = true    # tradition trees, picks, ascension perks
+planets = true       # one subsection per colony
+fleets = true        # military and civilian fleets
+starbases = true     # starbases with modules/buildings/platforms
+notes = true         # anything that could not be read from the save
+
+[economy]
+show_empire_stats = true         # empire size, colonies, pops, naval/starbase capacity
+show_budget_breakdown = true     # income and expenses per source (jobs, stations, megastructures, ...)
+show_megastructures = true       # owned megastructures, ones being built, their upkeep
+show_colony_production = true    # net production of every colony
+show_policies_and_edicts = true  # active policies and edicts
+
+[research]
+show_options = true            # techs currently offered per area
+show_queue = true              # queued techs after the current one
+show_stored_points = true      # points kept from techs you switched away from
+show_researched_list = false   # full list of researched techs (long)
+
+[planets]
+show_habitability = true
+show_districts = true
+show_buildings = true
+show_construction = true
+show_pop_groups = true
+show_jobs = true
+show_empty_unlimited_jobs = false  # civilian/servant/... rows with nobody in them
+show_production = true             # planet produces / upkeep / net
+
+[fleets]
+show_military = true
+show_civilian = true
+show_stations_summary = true   # counts of mining/research stations, outposts...
+show_orders = true
+
+[starbases]
+include_outposts = false       # true: one table row per outpost; false: one summary line
+show_construction = true
+
+[format]
+decimals = 1                   # decimals shown in Markdown; JSON keeps full precision

@@ -1,0 +1,33 @@
+# Copy to stellaris-advisor.toml and edit, or run `stellaris-advisor config init`.
+# Stellaris Advisor configuration. Every setting is optional; anything left
+# out is auto-detected. Relative paths are relative to this file.
+
+# game_path = 'D:/SteamLibrary/steamapps/common/Stellaris'   # leave out to auto-detect
+
+# Extra save folders. The Documents and Steam Cloud save folders are always
+# checked too, unless auto_detect_save_dirs = false.
+save_dirs = [
+  'C:/Users/YOU/Documents/Paradox Interactive/Stellaris/save games',
+]
+auto_detect_save_dirs = true
+
+# player_country = 0      # override auto-detection from the save
+# cache_dir = 'cache'
+output_dir = 'output'
+export_config = 'export.toml'
+
+[watch]
+copy_to_clipboard = false
+regenerate_techtree = true
+format = 'md'
+poll_interval_ms = 2000
+
+[ui]
+port = 7878
+open_browser = true
+
+# DLCs you do NOT own, by in-game name. Used to tell which techs your empire
+# can get. DLCs recorded in the save always count as owned.
+[dlc]
+not_owned = ['Nomads', 'Willpower']
+assume_others_owned = true

@@ -1,0 +1,357 @@
+//! The extracted state of the player's empire.
+//!
+//! Plain data with internal keys and raw numbers exactly as recorded in the
+//! save. `Option::None` means the field was not found in the save. Display
+//! names are resolved later by the export crate.
+
+use std::collections::BTreeMap;
+
+use serde::Serialize;
+use stellaris_core::ids::*;
+use stellaris_core::name::NameTemplate;
+
+pub use crate::extract::header::{EmpireHeader, PlayerInfo};
+
+pub type ResourceMap = BTreeMap<String, f64>;
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Snapshot {
+    pub save: SaveSummary,
+    pub player: PlayerInfo,
+    pub empire: EmpireHeader,
+    pub economy: Economy,
+    pub research: Research,
+    pub traditions: Traditions,
+    pub planets: Vec<Planet>,
+    pub fleets: Vec<Fleet>,
+    /// Count of station "fleets" (mining/research stations, observation posts,
+    /// starbases, defense platforms) by `ship_class`.
+    pub stations: BTreeMap<String, usize>,
+    pub starbases: Vec<Starbase>,
+    /// Megastructures owned by the player (`megastructures`, owner = player).
+    pub megastructures: Vec<Megastructure>,
+    /// Megastructures being built by construction ships (fleet orders).
+    pub megastructures_building: Vec<MegastructureBuild>,
+    /// `country.active_policies`
+    pub policies: Vec<Policy>,
+    /// `country.edicts`
+    pub edicts: Vec<Edict>,
+    /// Flags and DLCs used to check which techs the empire can get.
+    pub gating: GatingFacts,
+    pub species: BTreeMap<SpeciesRef, Species>,
+    pub leaders: BTreeMap<LeaderId, Leader>,
+    /// Things that could not be read, for the user to know.
+    pub notes: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SaveSummary {
+    pub file: String,
+    pub save_name: String,
+    pub game_version: String,
+    pub date: String,
+    pub required_dlcs: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct Economy {
+    /// `modules.standard_economy_module.resources`
+    pub stockpile: Option<ResourceMap>,
+    /// Σ budget.current_month.income.*.<resource>
+    pub income: ResourceMap,
+    /// Σ budget.current_month.expenses.*.<resource>
+    pub expenses: ResourceMap,
+    /// Σ budget.current_month.balance.*.<resource>
+    pub net: ResourceMap,
+    pub budget_found: bool,
+    pub last_month_net: ResourceMap,
+    /// `budget.last_month.balance` exists.
+    pub last_month_found: bool,
+    /// Budget lines in the order the save lists them (category key, amounts).
+    pub income_by_category: Vec<(String, ResourceMap)>,
+    pub expenses_by_category: Vec<(String, ResourceMap)>,
+    pub empire_size: Option<f64>,
+    pub colonies: usize,
+    pub naval_capacity_used: Option<f64>,
+    /// Not stored in saves; kept for completeness (always None so far).
+    pub naval_capacity_max: Option<f64>,
+    pub starbase_capacity_used: Option<f64>,
+    pub starbase_capacity_max: Option<f64>,
+    pub num_pops: Option<f64>,
+    pub military_power: Option<f64>,
+    pub economy_power: Option<f64>,
+    pub tech_power: Option<f64>,
+}
+
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct Research {
+    pub tech_status_found: bool,
+    pub areas: Vec<ResearchArea>,
+    pub researched: Vec<ResearchedTech>,
+    pub stored_points_for_tech: BTreeMap<String, f64>,
+    pub always_available: Vec<String>,
+    /// Raw `tech_status.potential` entries (tech key, recorded value).
+    pub potential: Vec<(String, String)>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ResearchArea {
+    /// "physics" | "society" | "engineering"
+    pub area: String,
+    /// False when `<area>_queue` is absent (nothing queued).
+    pub queue_found: bool,
+    pub queue: Vec<QueueEntry>,
+    /// `alternatives.<area>`: the current research options.
+    pub options: Vec<String>,
+    pub auto_research: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct QueueEntry {
+    pub tech: String,
+    pub progress: Option<f64>,
+    pub date: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct ResearchedTech {
+    pub tech: String,
+    pub level: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct Traditions {
+    pub categories: Vec<String>,
+    pub picks: Vec<String>,
+    pub ascension_perks: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SystemRef {
+    pub id: SystemId,
+    pub name: Option<NameTemplate>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Planet {
+    pub colony_id: ColonyId,
+    pub planet_id: Option<PlanetId>,
+    pub name: Option<NameTemplate>,
+    pub class: Option<String>,
+    pub size: Option<i64>,
+    pub designation: Option<String>,
+    pub system: Option<SystemRef>,
+    pub stability: Option<f64>,
+    pub crime: Option<f64>,
+    pub amenities: Option<f64>,
+    pub amenities_usage: Option<f64>,
+    pub free_amenities: Option<f64>,
+    pub total_housing: Option<f64>,
+    pub housing_usage: Option<f64>,
+    pub free_housing: Option<f64>,
+    pub num_pops: Option<f64>,
+    pub species: Vec<SpeciesOnPlanet>,
+    pub pop_groups: Vec<PopGroup>,
+    pub jobs: Vec<Job>,
+    /// Σ amount assigned to unlimited jobs (civilian, servant, ...).
+    pub civilians: f64,
+    /// Σ pop group size − Σ amount assigned to any job.
+    pub unemployed: f64,
+    pub districts: Vec<District>,
+    pub buildings: Vec<String>,
+    pub construction: Vec<ConstructionItem>,
+    pub construction_simultaneous: Option<i64>,
+    pub produces: Option<ResourceMap>,
+    pub upkeep: Option<ResourceMap>,
+    pub profits: Option<ResourceMap>,
+    pub governor: Option<LeaderId>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SpeciesOnPlanet {
+    pub species: SpeciesRef,
+    pub pops: f64,
+    /// Lowest and highest habitability among this species' pop groups here.
+    pub habitability_min: Option<f64>,
+    pub habitability_max: Option<f64>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct PopGroup {
+    pub id: PopGroupId,
+    pub species: Option<SpeciesRef>,
+    pub stratum: Option<String>,
+    pub size: f64,
+    pub happiness: Option<f64>,
+    pub habitability: Option<f64>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Job {
+    pub id: PopJobId,
+    pub job: String,
+    /// Filled (pops working it); None for unlimited jobs (-1 in the save).
+    pub workforce: Option<f64>,
+    /// Available; None for unlimited jobs.
+    pub max_workforce: Option<f64>,
+    pub workforce_limit: Option<f64>,
+    pub bonus_workforce: Option<f64>,
+    /// Pops assigned via `pop_groups[].amount`.
+    pub assigned: f64,
+    pub unlimited: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct District {
+    pub id: DistrictId,
+    pub district: String,
+    pub level: Option<i64>,
+    pub slots: Vec<ZoneSlotInfo>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ZoneSlotInfo {
+    pub id: ZoneSlotId,
+    pub slot: Option<String>,
+    pub zone: Option<ZoneInfo>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ZoneInfo {
+    pub id: ZoneId,
+    pub zone: String,
+    pub buildings: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ConstructionItem {
+    pub id: ConstructionItemId,
+    /// `buildable_planet_building`, `buildable_district`, ...
+    pub kind: String,
+    /// The key being built (building/district/upgrade/module key).
+    pub what: String,
+    pub progress: Option<f64>,
+    pub progress_needed: Option<f64>,
+    pub cost: ResourceMap,
+    /// 0-based position in the queue.
+    pub position: usize,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum FleetKind {
+    Military,
+    Civilian,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Fleet {
+    pub id: FleetId,
+    pub name: Option<NameTemplate>,
+    pub kind: FleetKind,
+    pub ship_class: Option<String>,
+    pub location: Option<SystemRef>,
+    /// ship_size key → number of ships.
+    pub ship_counts: BTreeMap<String, usize>,
+    pub ship_count: usize,
+    pub military_power: Option<f64>,
+    pub hit_points: Option<f64>,
+    pub admiral: Option<LeaderId>,
+    pub order: Option<FleetOrder>,
+    pub stance: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct FleetOrder {
+    /// First key of `current_order`, e.g. `build_megastructure_fleet_order`.
+    pub order: String,
+    /// First key of `sub_order`, when present.
+    pub sub_order: Option<String>,
+    /// Selected scalar details (e.g. type="dyson_swarm_1").
+    pub details: Vec<(String, String)>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Starbase {
+    pub id: StarbaseId,
+    pub system: Option<SystemRef>,
+    pub level: Option<String>,
+    pub starbase_type: Option<String>,
+    pub modules: Vec<String>,
+    pub buildings: Vec<String>,
+    pub station_ship: Option<ShipId>,
+    pub defense_platforms: usize,
+    pub defense_platform_power: f64,
+    pub construction: Vec<ConstructionItem>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Species {
+    pub name: Option<NameTemplate>,
+    pub plural: Option<NameTemplate>,
+    pub class: Option<String>,
+    pub traits: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Leader {
+    pub name: Option<NameTemplate>,
+    pub class: Option<String>,
+    pub level: Option<i64>,
+    pub traits: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Megastructure {
+    pub id: MegastructureId,
+    /// Megastructure type key, e.g. `dyson_swarm_1` (stage is part of the key).
+    pub kind: String,
+    pub system: Option<SystemRef>,
+    pub planet: Option<PlanetId>,
+    pub planet_name: Option<NameTemplate>,
+    /// Upgrade/build queued on it (construction queue items), if any.
+    pub construction: Vec<ConstructionItem>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct MegastructureBuild {
+    pub kind: String,
+    pub fleet: FleetId,
+    pub system: Option<SystemRef>,
+    pub planet: Option<PlanetId>,
+    pub planet_name: Option<NameTemplate>,
+    /// `progress` of the build order (build-time units, days at normal speed).
+    pub progress: Option<f64>,
+    pub in_progress: Option<bool>,
+    pub cost: ResourceMap,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Policy {
+    pub policy: String,
+    pub selected: String,
+    pub date: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Edict {
+    pub edict: String,
+    pub perpetual: bool,
+    pub start_date: Option<String>,
+    /// `date`: end date for timed edicts (perpetual ones carry a placeholder).
+    pub end_date: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct GatingFacts {
+    /// `country.flags` keys.
+    pub country_flags: Vec<String>,
+    /// Top-level `flags` keys (galaxy-wide).
+    pub global_flags: Vec<String>,
+    /// `country.policy_flags`.
+    pub policy_flags: Vec<String>,
+    /// `country.type` (e.g. `default`).
+    pub country_type: Option<String>,
+    /// meta `required_dlcs`: DLCs active in this save.
+    pub required_dlcs: Vec<String>,
+}

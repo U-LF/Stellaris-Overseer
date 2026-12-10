@@ -1,0 +1,17 @@
+[package]
+name = "stellaris-save"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+stellaris-core.workspace = true
+serde.workspace = true
+zip.workspace = true
+tempfile.workspace = true
+tracing.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+insta.workspace = true
+serde_json.workspace = true

@@ -1,0 +1,33 @@
+# Build output
+/target/
+
+# Generated exports and tech tree pages (written by `export`, `watch`, `techtree`)
+/output/
+
+# Game-data cache if cache_dir is set to a local folder
+/cache/
+
+# Machine-specific config (game path, save folders). Create your own with
+# `stellaris-advisor config init`; see stellaris-advisor.example.toml.
+/stellaris-advisor.toml
+
+# Save files: only the test fixtures are tracked
+*.sav
+!/tests/fixtures/*.sav
+
+# insta snapshot review leftovers
+*.snap.new
+*.pending-snap
+
+# Local Claude Code settings
+/.claude/settings.local.json
+/.claude/launch.json
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini

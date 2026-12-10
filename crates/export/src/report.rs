@@ -1,0 +1,1068 @@
+//! Builds the resolved report (display names + internal keys) from a snapshot.
+
+use std::collections::BTreeSet;
+
+use serde::Serialize;
+use stellaris_core::name::NameTemplate;
+use stellaris_core::NOT_FOUND;
+use stellaris_gamedata::GameData;
+use stellaris_save::model::*;
+
+use crate::config::ExportConfig;
+
+/// A display name with its internal key (the key is kept for JSON output).
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct Named {
+    pub key: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Report {
+    pub generated_by: String,
+    pub header: Header,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub economy: Option<EconomySection>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub research: Option<ResearchSection>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub traditions: Option<TraditionsSection>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub planets: Option<Vec<PlanetSection>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fleets: Option<FleetsSection>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub starbases: Option<StarbasesSection>,
+    pub notes: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Header {
+    pub save_file: String,
+    pub save_name: String,
+    pub game_version: String,
+    pub installed_game_version: Option<String>,
+    pub version_mismatch: bool,
+    pub date: String,
+    pub empire_name: String,
+    pub empire_adjective: Option<String>,
+    pub player_country: u64,
+    pub ethics: Vec<Named>,
+    pub civics: Vec<Named>,
+    pub origin: Option<Named>,
+    pub government: Option<Named>,
+    pub authority: Option<Named>,
+    pub founder_species: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ResourceRow {
+    pub key: String,
+    pub name: String,
+    pub stockpile: Option<f64>,
+    pub income: Option<f64>,
+    pub expense: Option<f64>,
+    pub net: Option<f64>,
+    /// `budget.last_month.balance` total for this resource.
+    pub net_last_month: Option<f64>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EconomySection {
+    pub resources: Vec<ResourceRow>,
+    pub budget_found: bool,
+    pub empire_size: Option<f64>,
+    pub colonies: usize,
+    pub total_pops: Option<f64>,
+    /// Sum of the colonies' recorded `num_pops` (used when the country total is missing).
+    pub pops_sum_of_planets: Option<f64>,
+    pub naval_capacity_used: Option<f64>,
+    pub naval_capacity_max: Option<f64>,
+    pub starbase_capacity_used: Option<f64>,
+    pub starbase_capacity_max: Option<f64>,
+    /// Monthly income per budget line (game order).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub income_sources: Option<Vec<BudgetLine>>,
+    /// Monthly expenses per budget line (game order).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub expense_sources: Option<Vec<BudgetLine>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub megastructures: Option<MegastructuresBlock>,
+    /// Mining/research stations and observation posts (not fleets).
+    pub orbital_stations: Vec<(Named, usize)>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub colony_production: Option<Vec<ColonyEconRow>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub policies: Option<Vec<PolicyRow>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub edicts: Option<Vec<EdictRow>>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct BudgetLine {
+    pub key: String,
+    pub name: String,
+    pub amounts: ResourceMap,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct MegastructureRow {
+    pub id: u64,
+    pub kind: Named,
+    pub system: Option<String>,
+    /// Planet/star it is built at.
+    pub location: Option<String>,
+    /// Unconditional upkeep from game files (before modifiers).
+    pub base_upkeep: ResourceMap,
+    /// Its output comes from the planet/star it is built on (game files: use_planet_resource).
+    pub uses_planet_resource: bool,
+    pub construction: Vec<ConstructionRow>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct MegastructureBuildRow {
+    pub kind: Named,
+    pub fleet: Option<String>,
+    pub system: Option<String>,
+    pub location: Option<String>,
+    /// Build progress as recorded in the fleet order (days).
+    pub progress: Option<f64>,
+    /// `in_progress=yes`: the ship is building (otherwise still on its way).
+    pub started: bool,
+    /// `build_time` from game files (days, before modifiers).
+    pub base_build_time: Option<f64>,
+    pub cost: ResourceMap,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct MegastructuresBlock {
+    pub owned: Vec<MegastructureRow>,
+    pub building: Vec<MegastructureBuildRow>,
+    /// `budget.current_month.expenses.megastructures`.
+    pub recorded_upkeep: Option<ResourceMap>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ColonyEconRow {
+    pub name: String,
+    pub designation: Option<Named>,
+    pub pops: Option<f64>,
+    /// `profits` as recorded (produces − upkeep).
+    pub net: Option<ResourceMap>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct PolicyRow {
+    pub policy: Named,
+    pub selected: Named,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct EdictRow {
+    pub edict: Named,
+    pub perpetual: bool,
+    pub start_date: Option<String>,
+    pub end_date: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct TechRef {
+    pub key: String,
+    pub name: String,
+    /// Base cost from game files (before any modifiers).
+    pub base_cost: Option<f64>,
+    pub tier: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct CurrentResearch {
+    pub tech: TechRef,
+    /// `progress` of the queue entry; None when the save records none.
+    pub progress: Option<f64>,
+    /// `stored_techpoints_for_tech` for this tech, if any (kept separately; not added to progress).
+    pub stored_points: Option<f64>,
+    pub started: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ResearchAreaRow {
+    pub area: Named,
+    pub queue_found: bool,
+    pub current: Option<CurrentResearch>,
+    pub queued_after: Vec<TechRef>,
+    pub options: Vec<TechRef>,
+    pub auto_research: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ResearchSection {
+    pub found: bool,
+    pub areas: Vec<ResearchAreaRow>,
+    pub researched_count: usize,
+    pub repeatable_levels: Vec<(Named, i64)>,
+    pub stored_points: Vec<(Named, f64)>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub researched: Option<Vec<Named>>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct TraditionTree {
+    pub category: Named,
+    pub picks: Vec<Named>,
+    /// Picks out of the tree's total (adoption and finish included), per game files.
+    pub total_in_tree: Option<usize>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct TraditionsSection {
+    pub trees: Vec<TraditionTree>,
+    /// Picks whose tree could not be determined from game files.
+    pub other_picks: Vec<Named>,
+    pub ascension_perks: Vec<Named>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SpeciesRow {
+    pub species: String,
+    pub pops: f64,
+    pub habitability_min: Option<f64>,
+    pub habitability_max: Option<f64>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ZoneRow {
+    pub slot: Option<String>,
+    pub zone: Option<Named>,
+    pub buildings: Vec<Named>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct DistrictRow {
+    pub district: Named,
+    pub level: Option<i64>,
+    pub zones_built: usize,
+    pub zone_slots: usize,
+    pub zones: Vec<ZoneRow>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ConstructionRow {
+    pub position: usize,
+    pub kind: String,
+    pub item: Named,
+    pub progress: Option<f64>,
+    pub progress_needed: Option<f64>,
+    /// progress_needed − progress, in build-time units (days at normal speed).
+    pub remaining: Option<f64>,
+    pub cost: ResourceMap,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct PopGroupRow {
+    pub species: String,
+    pub stratum: Named,
+    pub size: f64,
+    pub happiness: Option<f64>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct JobRow {
+    pub job: Named,
+    pub filled: Option<f64>,
+    pub available: Option<f64>,
+    pub limit: Option<f64>,
+    pub assigned: f64,
+    pub unlimited: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ProductionRow {
+    pub key: String,
+    pub name: String,
+    pub produces: Option<f64>,
+    pub upkeep: Option<f64>,
+    pub net: Option<f64>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct PlanetSection {
+    pub colony_id: u64,
+    pub planet_id: Option<u64>,
+    pub name: String,
+    pub class: Option<Named>,
+    pub size: Option<i64>,
+    pub designation: Option<Named>,
+    pub system: Option<String>,
+    pub stability: Option<f64>,
+    pub crime: Option<f64>,
+    pub amenities: Option<f64>,
+    pub amenities_usage: Option<f64>,
+    pub free_amenities: Option<f64>,
+    pub total_housing: Option<f64>,
+    pub housing_usage: Option<f64>,
+    pub free_housing: Option<f64>,
+    pub pops: Option<f64>,
+    pub species: Vec<SpeciesRow>,
+    pub districts: Vec<DistrictRow>,
+    pub buildings: Vec<Named>,
+    pub construction: Vec<ConstructionRow>,
+    pub construction_simultaneous: Option<i64>,
+    pub pop_groups: Vec<PopGroupRow>,
+    pub jobs: Vec<JobRow>,
+    pub civilians: f64,
+    pub unemployed: f64,
+    pub production: Option<Vec<ProductionRow>>,
+    pub governor: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct FleetRow {
+    pub id: u64,
+    pub name: String,
+    pub kind: String,
+    pub ship_class: Option<Named>,
+    pub location: Option<String>,
+    pub ships: Vec<(Named, usize)>,
+    pub ship_total: usize,
+    pub power: Option<f64>,
+    pub admiral: Option<String>,
+    pub order: Option<String>,
+    pub order_raw: Option<FleetOrder>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct FleetsSection {
+    pub military: Vec<FleetRow>,
+    pub civilian: Vec<FleetRow>,
+    pub total_military_power: f64,
+    pub stations: Vec<(Named, usize)>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct StarbaseRow {
+    pub id: u64,
+    pub system: Option<String>,
+    pub level: Option<Named>,
+    pub modules: Vec<Named>,
+    pub buildings: Vec<Named>,
+    pub defense_platforms: usize,
+    pub defense_platform_power: f64,
+    pub construction: Vec<ConstructionRow>,
+    pub is_outpost: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct StarbasesSection {
+    pub starbases: Vec<StarbaseRow>,
+    /// Outpost systems when outposts are summarised instead of listed.
+    pub outpost_systems: Vec<String>,
+    pub outpost_count: usize,
+}
+
+/// Name lookups against the game's localisation.
+pub struct Names<'a> {
+    pub game: &'a GameData,
+}
+
+impl<'a> Names<'a> {
+    pub fn key(&self, k: &str) -> Named {
+        Named {
+            key: k.to_string(),
+            name: self.game.loc.display(k),
+        }
+    }
+    fn any(&self, k: &str, candidates: &[&str]) -> Named {
+        Named {
+            key: k.to_string(),
+            name: self.game.loc.display_any(candidates),
+        }
+    }
+    pub fn job(&self, t: &str) -> Named {
+        self.any(t, &[&format!("job_{t}"), t])
+    }
+    pub fn stratum(&self, c: &str) -> Named {
+        self.any(c, &[&format!("pop_cat_{c}"), c])
+    }
+    pub fn starbase_part(&self, k: &str) -> Named {
+        self.any(k, &[&format!("sm_{k}"), &format!("sb_{k}"), k])
+    }
+    pub fn starbase_level(&self, l: &str) -> Named {
+        match self.game.defs.starbase_level_ship_size.get(l) {
+            Some(ss) => self.any(l, &[ss, l]),
+            None => self.key(l),
+        }
+    }
+    pub fn area(&self, a: &str) -> Named {
+        let cap = match a {
+            "physics" => "Physics",
+            "society" => "Society",
+            "engineering" => "Engineering",
+            other => other,
+        };
+        Named {
+            key: a.to_string(),
+            name: self
+                .game
+                .loc
+                .text(a)
+                .filter(|s| !s.is_empty())
+                .unwrap_or_else(|| cap.to_string()),
+        }
+    }
+    pub fn template(&self, t: &Option<NameTemplate>) -> String {
+        t.as_ref()
+            .map(|t| self.game.loc.name(t))
+            .unwrap_or_else(|| NOT_FOUND.to_string())
+    }
+    pub fn tech(&self, k: &str) -> TechRef {
+        let info = self.game.techs.get(k);
+        TechRef {
+            key: k.to_string(),
+            name: info
+                .map(|t| t.name.clone())
+                .unwrap_or_else(|| self.game.loc.display(k)),
+            base_cost: info.and_then(|t| t.cost),
+            tier: info.and_then(|t| t.tier),
+        }
+    }
+    /// Names a construction item by its kind.
+    pub fn buildable(&self, kind: &str, what: &str) -> Named {
+        match kind {
+            "buildable_starbase_upgrade" => self.starbase_level(what),
+            "buildable_starbase_module" | "buildable_starbase_building" => self.starbase_part(what),
+            _ => self.key(what),
+        }
+    }
+}
+
+fn budget_lines(lines: &[(String, ResourceMap)], game: &GameData) -> Vec<BudgetLine> {
+    lines
+        .iter()
+        .filter(|(_, m)| m.values().any(|v| *v != 0.0))
+        .map(|(k, m)| BudgetLine {
+            key: k.clone(),
+            name: budget_category_name(k, game),
+            amounts: m.clone(),
+        })
+        .collect()
+}
+
+/// Budget categories are localised under their own key; fall back to a readable form.
+fn budget_category_name(k: &str, game: &GameData) -> String {
+    if k == "none" {
+        return "Uncategorised".to_string();
+    }
+    match game.loc.text(k).filter(|t| !t.trim().is_empty()) {
+        Some(t) => t,
+        None => {
+            let mut out = String::new();
+            for (i, w) in k.split('_').filter(|w| !w.is_empty()).enumerate() {
+                if i > 0 {
+                    out.push(' ');
+                }
+                let mut c = w.chars();
+                if let Some(f) = c.next() {
+                    out.extend(f.to_uppercase());
+                    out.push_str(c.as_str());
+                }
+            }
+            out
+        }
+    }
+}
+
+pub(crate) const RESOURCE_ORDER: [&str; 11] = [
+    "energy",
+    "minerals",
+    "food",
+    "consumer_goods",
+    "alloys",
+    "influence",
+    "unity",
+    "trade",
+    "physics_research",
+    "society_research",
+    "engineering_research",
+];
+
+fn humanize_order(o: &FleetOrder) -> String {
+    let clean = |s: &str| {
+        s.trim_end_matches("_fleet_order")
+            .trim_end_matches("_order")
+            .replace('_', " ")
+    };
+    let mut s = clean(&o.order);
+    if let Some(sub) = &o.sub_order {
+        s.push_str(&format!(": {}", clean(sub)));
+    }
+    let details: Vec<String> = o
+        .details
+        .iter()
+        .filter(|(k, _)| k == "type")
+        .map(|(_, v)| v.clone())
+        .collect();
+    if !details.is_empty() {
+        s.push_str(&format!(" ({})", details.join(", ")));
+    }
+    s
+}
+
+pub fn build(snap: &Snapshot, game: &GameData, cfg: &ExportConfig) -> Report {
+    let n = Names { game };
+    let mut notes = snap.notes.clone();
+
+    let empire_name = n.template(&snap.empire.name);
+    let installed = game.installed_version.clone();
+    let save_ver = snap
+        .save
+        .game_version
+        .rsplit(' ')
+        .next()
+        .unwrap_or(&snap.save.game_version)
+        .trim_start_matches('v')
+        .to_string();
+    let version_mismatch = installed
+        .as_deref()
+        .map(|i| i.trim_start_matches('v') != save_ver)
+        .unwrap_or(false);
+    if version_mismatch {
+        notes.push(format!(
+            "Save was written by {} but the installed game is {}; tech data comes from the installed game.",
+            snap.save.game_version,
+            installed.clone().unwrap_or_default()
+        ));
+    }
+    let header = Header {
+        save_file: snap.save.file.clone(),
+        save_name: snap.save.save_name.clone(),
+        game_version: snap.save.game_version.clone(),
+        installed_game_version: installed,
+        version_mismatch,
+        date: snap.save.date.clone(),
+        empire_name,
+        empire_adjective: snap.empire.adjective.as_ref().map(|a| game.loc.name(a)),
+        player_country: snap.player.country.0,
+        ethics: snap.empire.ethics.iter().map(|e| n.key(e)).collect(),
+        civics: snap.empire.civics.iter().map(|e| n.key(e)).collect(),
+        origin: snap.empire.origin.as_deref().map(|e| n.key(e)),
+        government: snap.empire.government.as_deref().map(|e| n.key(e)),
+        authority: snap.empire.authority.as_deref().map(|e| n.key(e)),
+        founder_species: snap
+            .empire
+            .founder_species
+            .and_then(|s| snap.species.get(&s))
+            .map(|s| n.template(&s.name)),
+    };
+
+    let species_name = |r: Option<stellaris_core::ids::SpeciesRef>| -> String {
+        r.and_then(|r| snap.species.get(&r))
+            .map(|s| n.template(&s.name))
+            .unwrap_or_else(|| NOT_FOUND.to_string())
+    };
+    let leader_name = |id: Option<stellaris_core::ids::LeaderId>| -> Option<String> {
+        let id = id?;
+        Some(match snap.leaders.get(&id) {
+            Some(l) => {
+                let mut s = n.template(&l.name);
+                if let Some(lv) = l.level {
+                    s.push_str(&format!(" (lvl {lv})"));
+                }
+                s
+            }
+            None => format!("leader {id} ({NOT_FOUND})"),
+        })
+    };
+
+    // Economy
+    let economy = cfg.sections.economy.then(|| {
+        let e = &snap.economy;
+        let mut keys: Vec<String> = RESOURCE_ORDER.iter().map(|s| s.to_string()).collect();
+        let mut extra: BTreeSet<String> = BTreeSet::new();
+        if let Some(st) = &e.stockpile {
+            extra.extend(st.keys().cloned());
+        }
+        extra.extend(e.income.keys().cloned());
+        extra.extend(e.expenses.keys().cloned());
+        extra.extend(e.net.keys().cloned());
+        for k in extra {
+            if !keys.contains(&k) {
+                keys.push(k);
+            }
+        }
+        let budget_val = |m: &ResourceMap, k: &str| -> Option<f64> {
+            if e.budget_found {
+                Some(m.get(k).copied().unwrap_or(0.0))
+            } else {
+                None
+            }
+        };
+        let resources = keys
+            .iter()
+            .map(|k| ResourceRow {
+                key: k.clone(),
+                name: game.loc.display(k),
+                stockpile: e.stockpile.as_ref().and_then(|s| s.get(k).copied()),
+                income: budget_val(&e.income, k),
+                expense: budget_val(&e.expenses, k),
+                net: budget_val(&e.net, k),
+                net_last_month: e
+                    .last_month_found
+                    .then(|| e.last_month_net.get(k).copied().unwrap_or(0.0)),
+            })
+            .collect();
+        EconomySection {
+            resources,
+            budget_found: e.budget_found,
+            empire_size: e.empire_size,
+            colonies: e.colonies,
+            total_pops: e.num_pops,
+            pops_sum_of_planets: {
+                let v: Vec<f64> = snap.planets.iter().filter_map(|p| p.num_pops).collect();
+                (!v.is_empty()).then(|| v.iter().sum())
+            },
+            naval_capacity_used: e.naval_capacity_used,
+            naval_capacity_max: e.naval_capacity_max,
+            starbase_capacity_used: e.starbase_capacity_used,
+            starbase_capacity_max: e.starbase_capacity_max,
+            income_sources: cfg
+                .economy
+                .show_budget_breakdown
+                .then(|| budget_lines(&e.income_by_category, game)),
+            expense_sources: cfg
+                .economy
+                .show_budget_breakdown
+                .then(|| budget_lines(&e.expenses_by_category, game)),
+            megastructures: cfg.economy.show_megastructures.then(|| {
+                let defs = &game.defs.megastructures;
+                let sysname = |s: &Option<SystemRef>| s.as_ref().map(|x| n.template(&x.name));
+                let place = |t: &Option<NameTemplate>| t.as_ref().map(|t| game.loc.name(t));
+                MegastructuresBlock {
+                    owned: snap
+                        .megastructures
+                        .iter()
+                        .map(|m| MegastructureRow {
+                            id: m.id.0,
+                            kind: n.key(&m.kind),
+                            system: sysname(&m.system),
+                            location: place(&m.planet_name),
+                            base_upkeep: defs
+                                .get(&m.kind)
+                                .map(|d| d.upkeep.clone())
+                                .unwrap_or_default(),
+                            uses_planet_resource: defs
+                                .get(&m.kind)
+                                .is_some_and(|d| d.use_planet_resource),
+                            construction: m
+                                .construction
+                                .iter()
+                                .map(|c| construction_row(&n, c))
+                                .collect(),
+                        })
+                        .collect(),
+                    building: snap
+                        .megastructures_building
+                        .iter()
+                        .map(|b| MegastructureBuildRow {
+                            kind: n.key(&b.kind),
+                            fleet: snap
+                                .fleets
+                                .iter()
+                                .find(|f| f.id == b.fleet)
+                                .map(|f| n.template(&f.name)),
+                            system: sysname(&b.system),
+                            location: place(&b.planet_name),
+                            progress: b.progress,
+                            started: b.in_progress.unwrap_or(false),
+                            base_build_time: defs.get(&b.kind).and_then(|d| d.build_time),
+                            cost: b.cost.clone(),
+                        })
+                        .collect(),
+                    recorded_upkeep: e.budget_found.then(|| {
+                        e.expenses_by_category
+                            .iter()
+                            .find(|(k, _)| k == "megastructures")
+                            .map(|(_, m)| m.clone())
+                            .unwrap_or_default()
+                    }),
+                }
+            }),
+            orbital_stations: snap
+                .stations
+                .iter()
+                .filter(|(k, _)| {
+                    matches!(
+                        k.as_str(),
+                        "shipclass_mining_station"
+                            | "shipclass_research_station"
+                            | "shipclass_observation_station"
+                    )
+                })
+                .map(|(k, v)| (n.key(k), *v))
+                .collect(),
+            colony_production: cfg.economy.show_colony_production.then(|| {
+                snap.planets
+                    .iter()
+                    .map(|p| ColonyEconRow {
+                        name: n.template(&p.name),
+                        designation: p.designation.as_deref().map(|d| n.key(d)),
+                        pops: p.num_pops,
+                        net: p.profits.clone(),
+                    })
+                    .collect()
+            }),
+            policies: cfg.economy.show_policies_and_edicts.then(|| {
+                snap.policies
+                    .iter()
+                    .map(|p| PolicyRow {
+                        policy: Named {
+                            key: p.policy.clone(),
+                            name: game
+                                .loc
+                                .display_any(&[&format!("policy_{}", p.policy), &p.policy]),
+                        },
+                        selected: n.key(&p.selected),
+                    })
+                    .collect()
+            }),
+            edicts: cfg.economy.show_policies_and_edicts.then(|| {
+                snap.edicts
+                    .iter()
+                    .map(|x| EdictRow {
+                        edict: Named {
+                            key: x.edict.clone(),
+                            name: game
+                                .loc
+                                .display_any(&[&format!("edict_{}", x.edict), &x.edict]),
+                        },
+                        perpetual: x.perpetual,
+                        start_date: x.start_date.clone(),
+                        end_date: x.end_date.clone(),
+                    })
+                    .collect()
+            }),
+        }
+    });
+
+    // Research
+    let research = cfg.sections.research.then(|| {
+        let r = &snap.research;
+        let areas = r
+            .areas
+            .iter()
+            .map(|a| {
+                let current = a.queue.first().map(|q| CurrentResearch {
+                    tech: n.tech(&q.tech),
+                    progress: q.progress,
+                    stored_points: r.stored_points_for_tech.get(&q.tech).copied(),
+                    started: q.date.clone(),
+                });
+                ResearchAreaRow {
+                    area: n.area(&a.area),
+                    queue_found: a.queue_found,
+                    current,
+                    queued_after: a.queue.iter().skip(1).map(|q| n.tech(&q.tech)).collect(),
+                    options: a.options.iter().map(|t| n.tech(t)).collect(),
+                    auto_research: a.auto_research,
+                }
+            })
+            .collect();
+        ResearchSection {
+            found: r.tech_status_found,
+            areas,
+            researched_count: r.researched.len(),
+            repeatable_levels: r
+                .researched
+                .iter()
+                .filter(|t| t.level > 1)
+                .map(|t| (n.key(&t.tech), t.level))
+                .collect(),
+            stored_points: r
+                .stored_points_for_tech
+                .iter()
+                .map(|(k, v)| (n.key(k), *v))
+                .collect(),
+            researched: cfg
+                .research
+                .show_researched_list
+                .then(|| r.researched.iter().map(|t| n.key(&t.tech)).collect()),
+        }
+    });
+
+    // Traditions
+    let traditions = cfg.sections.traditions.then(|| {
+        let t = &snap.traditions;
+        let mut trees: Vec<TraditionTree> = t
+            .categories
+            .iter()
+            .map(|c| TraditionTree {
+                category: n.key(c),
+                picks: Vec::new(),
+                total_in_tree: game
+                    .defs
+                    .tradition_categories
+                    .get(c)
+                    .map(|tc| tc.all().count()),
+            })
+            .collect();
+        let mut other_picks = Vec::new();
+        for p in &t.picks {
+            match game
+                .defs
+                .tradition_category_of(p)
+                .and_then(|cat| trees.iter_mut().find(|tr| tr.category.key == cat))
+            {
+                Some(tree) => tree.picks.push(n.key(p)),
+                None => other_picks.push(n.key(p)),
+            }
+        }
+        TraditionsSection {
+            trees,
+            other_picks,
+            ascension_perks: t.ascension_perks.iter().map(|p| n.key(p)).collect(),
+        }
+    });
+
+    // Planets
+    let planets = cfg.sections.planets.then(|| {
+        snap.planets
+            .iter()
+            .map(|p| {
+                let mut jobs: Vec<JobRow> = p
+                    .jobs
+                    .iter()
+                    .filter(|j| {
+                        cfg.planets.show_empty_unlimited_jobs || !j.unlimited || j.assigned > 0.0
+                    })
+                    .map(|j| JobRow {
+                        job: n.job(&j.job),
+                        filled: j.workforce,
+                        available: j.max_workforce,
+                        limit: j.workforce_limit,
+                        assigned: j.assigned,
+                        unlimited: j.unlimited,
+                    })
+                    .collect();
+                jobs.sort_by(|a, b| {
+                    b.filled
+                        .unwrap_or(b.assigned)
+                        .partial_cmp(&a.filled.unwrap_or(a.assigned))
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                });
+                let production = match (&p.produces, &p.upkeep, &p.profits) {
+                    (None, None, None) => None,
+                    (pr, up, pf) => {
+                        let mut keys: BTreeSet<String> = BTreeSet::new();
+                        for m in [pr, up, pf].into_iter().flatten() {
+                            keys.extend(m.keys().cloned());
+                        }
+                        let mut ordered: Vec<String> = RESOURCE_ORDER
+                            .iter()
+                            .filter(|k| keys.contains(**k))
+                            .map(|s| s.to_string())
+                            .collect();
+                        ordered.extend(
+                            keys.into_iter()
+                                .filter(|k| !RESOURCE_ORDER.contains(&k.as_str())),
+                        );
+                        Some(
+                            ordered
+                                .into_iter()
+                                .map(|k| ProductionRow {
+                                    name: game.loc.display(&k),
+                                    produces: pr
+                                        .as_ref()
+                                        .map(|m| m.get(&k).copied().unwrap_or(0.0)),
+                                    upkeep: up.as_ref().map(|m| m.get(&k).copied().unwrap_or(0.0)),
+                                    net: pf.as_ref().map(|m| m.get(&k).copied().unwrap_or(0.0)),
+                                    key: k,
+                                })
+                                .collect(),
+                        )
+                    }
+                };
+                PlanetSection {
+                    colony_id: p.colony_id.0,
+                    planet_id: p.planet_id.map(|x| x.0),
+                    name: n.template(&p.name),
+                    class: p.class.as_deref().map(|c| n.key(c)),
+                    size: p.size,
+                    designation: p.designation.as_deref().map(|d| n.key(d)),
+                    system: p.system.as_ref().map(|s| n.template(&s.name)),
+                    stability: p.stability,
+                    crime: p.crime,
+                    amenities: p.amenities,
+                    amenities_usage: p.amenities_usage,
+                    free_amenities: p.free_amenities,
+                    total_housing: p.total_housing,
+                    housing_usage: p.housing_usage,
+                    free_housing: p.free_housing,
+                    pops: p.num_pops,
+                    species: p
+                        .species
+                        .iter()
+                        .map(|s| SpeciesRow {
+                            species: species_name(Some(s.species)),
+                            pops: s.pops,
+                            habitability_min: s.habitability_min,
+                            habitability_max: s.habitability_max,
+                        })
+                        .collect(),
+                    districts: p
+                        .districts
+                        .iter()
+                        .map(|d| DistrictRow {
+                            district: n.key(&d.district),
+                            level: d.level,
+                            zones_built: d.slots.iter().filter(|s| s.zone.is_some()).count(),
+                            zone_slots: d.slots.len(),
+                            zones: d
+                                .slots
+                                .iter()
+                                .map(|s| ZoneRow {
+                                    slot: s.slot.clone(),
+                                    zone: s.zone.as_ref().map(|z| n.key(&z.zone)),
+                                    buildings: s
+                                        .zone
+                                        .as_ref()
+                                        .map(|z| z.buildings.iter().map(|b| n.key(b)).collect())
+                                        .unwrap_or_default(),
+                                })
+                                .collect(),
+                        })
+                        .collect(),
+                    buildings: p.buildings.iter().map(|b| n.key(b)).collect(),
+                    construction: p
+                        .construction
+                        .iter()
+                        .map(|c| construction_row(&n, c))
+                        .collect(),
+                    construction_simultaneous: p.construction_simultaneous,
+                    pop_groups: p
+                        .pop_groups
+                        .iter()
+                        .map(|g| PopGroupRow {
+                            species: species_name(g.species),
+                            stratum: g.stratum.as_deref().map(|s| n.stratum(s)).unwrap_or_else(
+                                || Named {
+                                    key: String::new(),
+                                    name: NOT_FOUND.into(),
+                                },
+                            ),
+                            size: g.size,
+                            happiness: g.happiness,
+                        })
+                        .collect(),
+                    jobs,
+                    civilians: p.civilians,
+                    unemployed: p.unemployed,
+                    production,
+                    governor: leader_name(p.governor),
+                }
+            })
+            .collect()
+    });
+
+    // Fleets
+    let fleets = cfg.sections.fleets.then(|| {
+        let row = |f: &Fleet| FleetRow {
+            id: f.id.0,
+            name: n.template(&f.name),
+            kind: match f.kind {
+                FleetKind::Military => "Military".into(),
+                FleetKind::Civilian => "Civilian".into(),
+            },
+            ship_class: f.ship_class.as_deref().map(|c| n.key(c)),
+            location: f.location.as_ref().map(|s| n.template(&s.name)),
+            ships: f.ship_counts.iter().map(|(k, v)| (n.key(k), *v)).collect(),
+            ship_total: f.ship_count,
+            power: f.military_power,
+            admiral: leader_name(f.admiral),
+            order: f.order.as_ref().map(humanize_order),
+            order_raw: f.order.clone(),
+        };
+        let military: Vec<FleetRow> = snap
+            .fleets
+            .iter()
+            .filter(|f| f.kind == FleetKind::Military)
+            .map(row)
+            .collect();
+        let civilian: Vec<FleetRow> = snap
+            .fleets
+            .iter()
+            .filter(|f| f.kind == FleetKind::Civilian)
+            .map(row)
+            .collect();
+        FleetsSection {
+            total_military_power: military.iter().filter_map(|f| f.power).sum(),
+            military,
+            civilian,
+            stations: snap.stations.iter().map(|(k, v)| (n.key(k), *v)).collect(),
+        }
+    });
+
+    // Starbases
+    let starbases = cfg.sections.starbases.then(|| {
+        let mut rows = Vec::new();
+        let mut outposts = Vec::new();
+        for s in &snap.starbases {
+            let is_outpost = s.level.as_deref() == Some("starbase_level_outpost");
+            let system = s.system.as_ref().map(|x| n.template(&x.name));
+            if is_outpost && !cfg.starbases.include_outposts {
+                outposts.push(system.unwrap_or_else(|| NOT_FOUND.into()));
+                continue;
+            }
+            rows.push(StarbaseRow {
+                id: s.id.0,
+                system,
+                level: s.level.as_deref().map(|l| n.starbase_level(l)),
+                modules: s.modules.iter().map(|m| n.starbase_part(m)).collect(),
+                buildings: s.buildings.iter().map(|m| n.starbase_part(m)).collect(),
+                defense_platforms: s.defense_platforms,
+                defense_platform_power: s.defense_platform_power,
+                construction: s
+                    .construction
+                    .iter()
+                    .map(|c| construction_row(&n, c))
+                    .collect(),
+                is_outpost,
+            });
+        }
+        let outpost_count = snap
+            .starbases
+            .iter()
+            .filter(|s| s.level.as_deref() == Some("starbase_level_outpost"))
+            .count();
+        StarbasesSection {
+            starbases: rows,
+            outpost_systems: outposts,
+            outpost_count,
+        }
+    });
+
+    Report {
+        generated_by: format!("stellaris-advisor {}", env!("CARGO_PKG_VERSION")),
+        header,
+        economy,
+        research,
+        traditions,
+        planets,
+        fleets,
+        starbases,
+        notes,
+    }
+}
+
+fn construction_row(n: &Names, c: &ConstructionItem) -> ConstructionRow {
+    ConstructionRow {
+        position: c.position,
+        kind: c.kind.trim_start_matches("buildable_").replace('_', " "),
+        item: n.buildable(&c.kind, &c.what),
+        progress: c.progress,
+        progress_needed: c.progress_needed,
+        remaining: match (c.progress, c.progress_needed) {
+            (Some(p), Some(t)) => Some((t - p).max(0.0)),
+            _ => None,
+        },
+        cost: c.cost.clone(),
+    }
+}
