@@ -32,9 +32,8 @@
     const u = H.url('globes', key) || H.url('planets', key);
     return u ? `<img class="pth" src="${u}" alt="" style="width:${px}px;height:${px}px" draggable="false">` : `<span class="pth none" style="width:${px}px;height:${px}px">◯</span>`;
   };
-  const hab = (seen, base) => seen != null
-    ? `<b title="What your species has on your own worlds of this kind">${pct(seen)}</b>`
-    : `<b class="est" title="Base value from the game files: your species' traits and the planet. Your techs and traditions are not included.">≈${pct(base)}</b>`;
+  const hab = v => `<b title="Your species' habitability there, as the game works it out: traits, world type, the planet's own modifiers and your empire's bonuses">${pct(v)}</b>`;
+  const signed = v => `${v >= 0 ? '+' : '−'}${Math.round(Math.abs(v) * 100)}%`;
   const habBar = v => H.bar(v || 0, v != null && v < 0.5 ? 'hot' : '');
 
   // ======================================================================== NEW WORLDS
@@ -67,12 +66,12 @@
         <span class="pp">${planetImg(b.from_class.key, 40)}${changes ? `<span class="arr">▸</span>${planetImg(b.class.key, 40)}` : ''}</span>
         <span class="nm"><b>${esc(b.name)}</b><small>${esc(b.system || '')} · ${changes ? `${esc(b.from_class.name)} → <em>${esc(b.class.name)}</em>` : esc(b.class.name)}</small>${m.length ? `<small class="need">Needs ${esc(m.join(' + '))}</small>` : ''}</span>
         <span class="mt"><b>${b.district_slots}</b><small>DISTRICTS</small>${H.bar(b.district_slots / maxSlots)}</span>
-        <span class="mt">${b.habitability_seen ? `<b>${pct(b.habitability)}</b>` : `<b class="est">≈${pct(b.habitability)}</b>`}<small>HABITABILITY</small>${habBar(b.habitability)}</span>
+        <span class="mt">${hab(b.habitability)}<small>HABITABILITY</small>${habBar(b.habitability)}</span>
         <span class="st">${status(b)}</span>
       </div>`;
     }).join('');
     out.push(`<section class="box best">${H.ttl('Best worlds you can have', `${c.best.length}`)}
-      ${rows ? `<div class="bwl">${rows}</div><div class="note">Ranked by district slots × your habitability there. Habitability is what your species already has on your own worlds of that kind, or ≈ the base value from the game files.</div>`
+      ${rows ? `<div class="bwl">${rows}</div><div class="note">Ranked by district slots × your habitability there.${c.empire_bonus ? ` Habitability includes your empire's ${signed(c.empire_bonus)} (${(c.bonus_sources || []).map(([n, v]) => `${esc(n)} ${signed(v)}`).join(', ')}).` : ''}</div>`
         : '<div class="empty">No planet in your systems can become a home for your species</div>'}
     </section>`);
 
@@ -95,25 +94,25 @@
           <span class="arr">▸</span>
           <div class="tfo ${o.status}">
             <span class="to">${planetImg(o.to.key, 30)}<b>${esc(o.to.name)}</b></span>
-            <span class="hb">${hab(o.seen_habitability, o.base_habitability)}<small>HABITABILITY</small></span>
+            <span class="hb">${hab(o.habitability)}<small>HABITABILITY</small></span>
             <span class="cc">${costChips(st, o.cost)}<small>${span(o.days)}</small></span>
             <span class="st">${o.status === 'ready' ? '<span class="stamp red">READY</span>' : o.status === 'locked' ? '<span class="stamp">LOCKED</span>' : '<span class="stamp">MAYBE</span>'}</span>
           </div>
         </div>
         ${reqs(o).length ? `<div class="rq">${reqs(o).map(r => `<span class="rqi ${r.met === true ? 'ok' : r.met === false ? 'no' : ''}" title="${esc(r.kind)}">${r.met === true ? '✓' : r.met === false ? '✗' : '?'} ${esc(r.name)}</span>`).join('')}</div>` : ''}
-        ${rest.length ? `<div class="tfx">Also possible: ${rest.map(x => `${esc(x.to.name)} ${x.seen_habitability != null ? pct(x.seen_habitability) : '≈' + pct(x.base_habitability)}`).join(' · ')}</div>` : ''}
+        ${rest.length ? `<div class="tfx">Also possible: ${rest.map(x => `${esc(x.to.name)} ${pct(x.habitability)}`).join(' · ')}</div>` : ''}
       </div>`;
     }).join('');
     out.push(`<section class="box tf">${H.ttl('Terraform, then settle', `${(c.terraform || []).length}`)}
       ${tfRows || '<div class="empty">No planet in your systems can be terraformed into a better world for you</div>'}
-      ${tfRows ? '<div class="note">Cost and time are the base values from the game files.</div>' : ''}
+      ${tfRows ? `<div class="note">${c.terraform_cost_bonus || c.terraform_speed_bonus ? `Cost and time include your terraforming bonuses (${(c.terraform_sources || []).map(([n, v]) => `${esc(n)} ${signed(v)}`).join(', ')}).` : 'Cost and time are the game-file values: you have no terraforming bonuses.'}</div>` : ''}
     </section>`);
 
     // ---- settle now + borders
     out.push('<div class="side">');
     out.push(`<section class="box set">${H.ttl('Settle as it is', `${free.length}`)}
       ${free.map(t => `<div class="stp">${planetImg(t.class.key, 52)}<div class="sb"><b>${esc(t.name)}</b><small>${esc(t.system || '')} · ${esc(t.class.name)}${t.size != null ? ` · size ${t.size}` : ''}</small>
-          <div class="stn"><span>${hab(t.seen_habitability, t.base_habitability)}<small>HABITABILITY</small></span><span><b>${t.district_slots}</b><small>DISTRICTS</small></span></div>
+          <div class="stn"><span>${hab(t.habitability)}<small>HABITABILITY</small></span><span><b>${t.district_slots}</b><small>DISTRICTS</small></span></div>
           ${t.features.length ? `<div class="fts">${countNames(t.features).map(([n, k]) => `<span>${esc(n)}${k > 1 ? ` ×${k}` : ''}</span>`).join('')}</div>` : ''}
           ${t.blockers.length ? `<div class="fts bl">${countNames(t.blockers).map(([n, k]) => `<span title="Blocker: clear it to free districts">${esc(n)}${k > 1 ? ` ×${k}` : ''}</span>`).join('')}</div>` : ''}
         </div></div>`).join('') || '<div class="empty">No free habitable planet in your systems</div>'}
@@ -148,7 +147,7 @@
   function ladderTable(st, rows, fam, now, chips) {
     if (!hasValue(rows)) return '';
     const max = Math.max(1e-9, ...rows.map(r => Math.abs(r.net_value)));
-    return `<div class="lad${now ? ' has-now' : ''}"><div class="lh"><span>STAGE</span><span>MAKES A MONTH</span><span>UPKEEP</span><span title="Output less upkeep, valued at the market's base prices, in energy a month; below it, output value over upkeep value">WORTH · RETURN</span><span>BUILD COST</span><span title="Months of what this stage adds to earn back its own cost">PAYS BACK</span></div>
+    return `<div class="lad${now ? ' has-now' : ''}"><div class="lh"><span>STAGE</span><span>MAKES A MONTH</span><span>UPKEEP</span><span title="Output less upkeep, in trade a month at today's market prices; below it, output value over upkeep value">WORTH · RETURN</span><span>BUILD COST</span><span title="Months of what this stage adds to earn back its own cost">PAYS BACK</span></div>
       ${rows.map(r => {
         const built = now && r.stage <= now, cur = now && r.stage === now;
         return `<div class="lr${built ? ' built' : ''}${cur ? ' now' : ''}${r.net_value < 0 ? ' neg' : ''}">
@@ -165,6 +164,17 @@
   const spark = rows => `<span class="spk" title="${esc(rows.map(r => `${ROMAN[r.stage]} ${worth(r.net_value)}`).join(' · '))}">${(() => { const mx = Math.max(1e-9, ...rows.map(r => Math.abs(r.net_value))); return rows.map(r => `<i class="${r.net_value < 0 ? 'neg' : ''}" style="height:${Math.max(8, Math.round(Math.abs(r.net_value) / mx * 100))}%"></i>`).join(''); })()}</span>`;
   // the long working, kept as a tooltip
   const workNote = lines => lines.filter(Boolean).length ? `<span class="wk" tabindex="0" title="${esc(lines.filter(Boolean).join('\n'))}">ⓘ HOW THIS IS WORKED OUT</span>` : '';
+  // which prices every megastructure value uses, and the bonuses in its times and costs
+  const trim2 = v => String(Math.round(v * 100) / 100);
+  const priceNote = m => {
+    const mk = m.market || {}, src = mk.source === 'base prices' ? 'the market\'s base prices (no market in this save)' : `today's prices on your ${esc(mk.source || 'market')}`;
+    const ps = (mk.prices || []).filter(p => ['energy', 'minerals', 'food', 'consumer_goods', 'alloys'].includes(p.resource.key));
+    return `${src}, before trade fees${ps.length ? ` (trade per unit: ${ps.map(p => `${esc(p.resource.name.toLowerCase())} ${trim2(p.price)}`).join(', ')})` : ''}`;
+  };
+  const MODNAME = {megastructure_build_speed_mult: 'build speed', megastructures_cost_mult: 'cost', megastructures_unity_cost_mult: 'unity cost', megastructures_upkeep_mult: 'upkeep'};
+  const modNote = m => (m.modifiers || []).length
+    ? 'Times, costs and upkeep include your bonuses: ' + m.modifiers.map(([k, v, src]) => `${MODNAME[k] || k} ${signed(v)}${src.length ? ` (${src.map(([n]) => esc(n)).join(', ')})` : ''}`).join('; ') + '.'
+    : 'You have no megastructure build speed, cost or upkeep bonuses.';
   function megastructures(el, st) {
     const m = st.report.megastructures;
     if (!m) { el.innerHTML = '<div class="temp">NO MEGASTRUCTURE DATA IN THIS SAVE.</div>'; return; }
@@ -198,7 +208,7 @@
         ${H.img('megastructures', o.kind.key, 'mgi') || '<span class="mgi none">◎</span>'}
         <span class="mnm"><b>${esc(o.kind.name)}</b><small>${esc(o.location || o.system || '–')}${o.mode ? ` · ${esc(o.mode.replace(/^Process:\s*/, ''))}` : ''}</small>${o.stages ? `<span class="stp" title="Stage ${o.stage} of ${o.stages}">${H.cells(o.stage, o.stages)}</span>` : ''}</span>
         <span class="mflow">${Object.keys(gives).length ? `<span class="mg-in">${chips(gives, '+')}</span>` : '<span class="faint">no output</span>'}<span class="arr">for</span><span class="mg-out">${Object.keys(o.upkeep || {}).length ? chips(Object.fromEntries(Object.entries(o.upkeep).map(([k, x]) => [k, -x]))) : '<span class="faint">no upkeep</span>'}</span></span>
-        <span class="mval"><span class="stamp mini ${VCLS[v.cls] || ''}">${esc(up(v.verdict || ''))}</span>${mx != null ? `<b title="Output worth ${A.num(v.output_value, 0)} energy a month at base market prices, upkeep ${A.num(v.upkeep_value, 0)}">${ret(mx)}</b>` : ''}</span>
+        <span class="mval"><span class="stamp mini ${VCLS[v.cls] || ''}">${esc(up(v.verdict || ''))}</span>${mx != null ? `<b title="Output worth ${A.num(v.output_value, 0)} trade a month at today's market prices, upkeep ${A.num(v.upkeep_value, 0)}">${ret(mx)}</b>` : ''}</span>
         <span class="mwy">${esc(v.why || '')}${nextLine ? `<span class="nx">${nextLine}</span>` : ''}</span>
       </summary>
       <div class="mgd">
@@ -215,7 +225,7 @@
     out.push(`<section class="box own">${H.ttl('Yours, best value first', `${working.length}${gates.length ? ` + ${gates.length} GATEWAY${gates.length > 1 ? 'S' : ''}` : ''}`)}
       ${working.map(card).join('') || '<div class="empty">You have not built any megastructure yet</div>'}
       ${gates.length ? `<div class="sub">GATEWAYS</div>${gates.map(g => `<div class="gw">${H.img('megastructures', g.kind.key, 'mgi s') || ''}<b>${esc(g.kind.name)}</b><small>${esc(g.system || '')}</small></div>`).join('')}` : ''}
-      <div class="note">Click a row for each stage. Worth is output less upkeep at the galactic market's base prices (energy 1, minerals 1, alloys 4, rare resources 10).</div>
+      <div class="note">Click a row for each stage. Worth is output less upkeep in trade at ${priceNote(m)}.</div>
     </section>`);
 
     // ---- where it could go: yours, your neighbours' and the rest of the galaxy
@@ -287,7 +297,7 @@
       ${free.map(row).join('') || '<div class="empty">Nothing you can build right now</div>'}
       <div class="sub">LOCKED<span class="r">${locked.length}</span></div>
       ${locked.map(row).join('')}
-      <div class="note">Click a row for each stage and every place it could go. Pay-back is the total cost at base market prices over what it makes a month after upkeep. Times are base build times, before your build-speed bonuses.</div>
+      <div class="note">Click a row for each stage and every place it could go. Pay-back is the total cost in trade at today's prices over what it makes a month after upkeep. ${modNote(m)}</div>
     </section>`);
     out.push('</div>');
     el.innerHTML = out.join('');

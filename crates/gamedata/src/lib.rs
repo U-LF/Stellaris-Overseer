@@ -7,6 +7,7 @@ pub mod cond;
 pub mod defs;
 pub mod icons;
 pub mod loc;
+pub mod modifiers;
 pub mod script;
 pub mod tech;
 pub mod unlocks;
@@ -40,6 +41,9 @@ pub struct GameData {
     /// Planet classes, habitability traits, deposits, terraforming, defines.
     #[serde(default)]
     pub world: world::WorldDefs,
+    /// Empire-level modifier sources (techs, traditions, civics, ...).
+    #[serde(default)]
+    pub modifiers: modifiers::ModifierDefs,
     /// Problems met while reading game files (shown with -v and in notes).
     pub warnings: Vec<String>,
     /// How this was obtained this run (not stored in the cache).
@@ -73,6 +77,7 @@ impl GameData {
         let flag_colors = art::load_flag_colors(game, &mut warnings);
         let danger_rules = tech::load_danger_rules(game, &vars, &loc, &mut warnings);
         let world = world::WorldDefs::load(game, &vars, &mut warnings);
+        let modifiers = modifiers::ModifierDefs::load(game, &vars, &mut warnings);
         Ok(GameData {
             game_path: game.to_path_buf(),
             installed_version: stellaris_core::paths::installed_game_version(game),
@@ -85,6 +90,7 @@ impl GameData {
             flag_colors,
             danger_rules,
             world,
+            modifiers,
             warnings,
             source: LoadSource::GameFiles,
         })

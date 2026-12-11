@@ -178,7 +178,51 @@ pub(crate) fn megastructures(
     let res = Res(names);
     let _ = writeln!(o, "## Megastructures");
     let _ = writeln!(o);
-    let _ = writeln!(o, "_Monthly amounts from the game files for your empire. \"Worth\" is output minus upkeep, both valued at the galactic market's base prices in energy (1 alloy = 4 energy, 1 mineral = 1 energy, and so on); \"pays back\" is how long the build cost takes to earn back from that._");
+    let prices: Vec<String> = m
+        .market
+        .prices
+        .iter()
+        .filter(|p| {
+            ["energy", "minerals", "food", "consumer_goods", "alloys"]
+                .contains(&p.resource.key.as_str())
+        })
+        .map(|p| format!("{} {}", p.resource.name.to_lowercase(), trim2(p.price)))
+        .collect();
+    let price_src = match m.market.source.as_str() {
+        "base prices" => "the market's base prices (the save records no market)".to_string(),
+        s => format!("today's prices on your {s}"),
+    };
+    let _ = writeln!(
+        o,
+        "_Monthly amounts from the game files for your empire{}. \"Worth\" is output minus upkeep, valued in trade (the market's currency) at {price_src}, before trade fees; trade per unit: {}. \"Pays back\" is how long the build cost takes to earn back from that._",
+        if m.modifiers.is_empty() {
+            "; you have no megastructure build speed, cost or upkeep bonuses".to_string()
+        } else {
+            format!(
+                ", with your megastructure bonuses applied ({})",
+                m.modifiers
+                    .iter()
+                    .map(|(k, v, src)| format!(
+                        "{} {:+}%{}",
+                        match k.as_str() {
+                            "megastructure_build_speed_mult" => "build speed",
+                            "megastructures_cost_mult" => "build cost",
+                            "megastructures_unity_cost_mult" => "unity cost",
+                            _ => "upkeep",
+                        },
+                        (v * 100.0).round(),
+                        if src.is_empty() {
+                            String::new()
+                        } else {
+                            format!(" from {}", src.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>().join(", "))
+                        }
+                    ))
+                    .collect::<Vec<_>>()
+                    .join("; ")
+            )
+        },
+        prices.join(", ")
+    );
     let _ = writeln!(o);
 
     let _ = writeln!(o, "### Yours ({})", m.owned.len());
@@ -507,7 +551,20 @@ pub(crate) fn colonization(
         if c.systems == 1 { "" } else { "s" },
         c.bodies
     );
-    let _ = writeln!(o, "- Habitability is your species' base value for the world (traits, world type and the planet's own modifiers); \"seen\" is the best it already has on a colony of that type.");
+    let bonus = if c.bonus_sources.is_empty() {
+        String::new()
+    } else {
+        format!(
+            ", including your empire's {} ({})",
+            signed_pct(c.empire_bonus),
+            c.bonus_sources
+                .iter()
+                .map(|(n, v)| format!("{n} {}", signed_pct(*v)))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )
+    };
+    let _ = writeln!(o, "- Habitability is your species' value there as the game works it out: traits, world type, the planet's own modifiers and your empire's bonuses{bonus}. It matches what the game records on your colonies.");
     let _ = writeln!(o);
 
     let open: Vec<_> = c.targets.iter().filter(|t| !t.pre_ftl).collect();
@@ -520,10 +577,7 @@ pub(crate) fn colonization(
         let _ = writeln!(o, "| World | System | Type | Size | District slots | Habitability | Blockers and modifiers | Features |");
         let _ = writeln!(o, "|---|---|---|---:|---:|---|---|---|");
         for t in open.iter().take(max) {
-            let hab = match t.seen_habitability {
-                Some(s) => format!("{} (seen {})", pct(t.base_habitability), pct(s)),
-                None => pct(t.base_habitability),
-            };
+            let hab = pct(t.habitability);
             let mut bm: Vec<String> = t
                 .blockers
                 .iter()
@@ -605,9 +659,7 @@ pub(crate) fn colonization(
                     cell(t.system.as_deref().unwrap_or("-")),
                     cell(&t.class.name),
                     cell(&op.to.name),
-                    op.seen_habitability
-                        .map(|s| format!("{} (seen {})", pct(op.base_habitability), pct(s)))
-                        .unwrap_or_else(|| pct(op.base_habitability)),
+                    pct(op.habitability),
                     res.list(&op.cost, "-"),
                     op.days
                         .map(|d| format!(", {} days", num(d)))
@@ -636,13 +688,12 @@ pub(crate) fn colonization(
         for b in c.best.iter().take(max) {
             let _ = writeln!(
                 o,
-                "| {} | {} | {} | {} | {}{} | {}{} |",
+                "| {} | {} | {} | {} | {} | {}{} |",
                 cell(&b.name),
                 cell(b.system.as_deref().unwrap_or("-")),
                 cell(&b.class.name),
                 b.district_slots,
                 pct(b.habitability),
-                if b.habitability_seen { " (seen)" } else { "" },
                 cell(&b.route),
                 if b.ready { "" } else { " (not yet possible)" }
             );
@@ -1019,4 +1070,20 @@ pub(crate) fn empires(o: &mut String, e: &EmpiresSection, cfg: &ExportConfig) {
         }
         let _ = writeln!(o);
     }
+}
+
+/// "+15%", "-5%".
+fn signed_pct(v: f64) -> String {
+    let p = (v * 100.0).round();
+    if p >= 0.0 {
+        format!("+{p}%")
+    } else {
+        format!("{p}%")
+    }
+}
+
+/// A number to two decimals without trailing zeros (9.99, 0.6, 1).
+fn trim2(v: f64) -> String {
+    let t = format!("{v:.2}");
+    t.trim_end_matches('0').trim_end_matches('.').to_string()
 }

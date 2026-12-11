@@ -137,6 +137,19 @@ pub fn detail(t: &TechTree, x: &TechNode) -> String {
         None => "not in game files".to_string(),
     };
     let _ = writeln!(o, "  Base cost: {cost}");
+    if let (Some(c), Some(m)) = (x.cost, t.cost_mult) {
+        let speed = t.speed.get(&x.area).copied().unwrap_or(0.0)
+            + x.category_keys
+                .iter()
+                .filter_map(|k| t.category_speed.get(k))
+                .sum::<f64>();
+        let _ = writeln!(
+            o,
+            "  Cost for you: {} (tech cost setting and empire size); research speed {:+}%",
+            n((c * m).round()),
+            (speed * 100.0).round()
+        );
+    }
     if let Some(cpl) = x.cost_per_level {
         let _ = writeln!(o, "  Cost per level: {} (game files)", n(cpl));
     }

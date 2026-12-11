@@ -6,6 +6,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
   "colonization": {
     "best": [],
     "bodies": 13,
+    "bonus_sources": [],
     "class_counts": [
       [
         {
@@ -43,6 +44,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         1
       ]
     ],
+    "empire_bonus": 0.0,
     "seen": [
       {
         "class": {
@@ -78,7 +80,10 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
     },
     "systems": 1,
     "targets": [],
-    "terraform": []
+    "terraform": [],
+    "terraform_cost_bonus": 0.0,
+    "terraform_sources": [],
+    "terraform_speed_bonus": 0.0
   },
   "economy": {
     "budget_found": true,
@@ -1757,7 +1762,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         },
         "rank": null,
         "reasons": [
-          "At the market's base prices it costs 290000 energy in all (plus 25000 Unity, which has no market price) and makes 1900 a month after upkeep: it pays for itself in 13 years once finished.",
+          "At today's market prices it costs 290000 trade in all (plus 25000 Unity, which has no market price) and makes 1900 a month after upkeep: it pays for itself in 13 years once finished.",
           "Costs 72500 alloys in total: 747.6 years of your net alloy income.",
           "All stages take 45 years at base speed; started now it would finish around 2245.",
           "Finished, it makes 2000 Minerals a month: +3753% of your Minerals income.",
@@ -1932,7 +1937,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "produces": {},
         "rank": null,
         "reasons": [
-          "At the market's base prices it costs 12000 energy in all (plus 8500 Unity, which has no market price) and makes 70 a month after upkeep: it pays for itself in 14 years once finished.",
+          "At today's market prices it costs 12000 trade in all (plus 8500 Unity, which has no market price) and makes 70 a month after upkeep: it pays for itself in 14 years once finished.",
           "Costs 3000 alloys in total: 30.9 years of your net alloy income.",
           "All stages take 9 years at base speed; started now it would finish around 2209.",
           "Needs the tech Dyson Swarm.",
@@ -2069,10 +2074,10 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
               {
                 "bodies": 23,
                 "body": "Xirak I",
-                "full_value": 442.0,
+                "full_value": 449.0,
                 "ladder": [],
                 "owner": null,
-                "payback_months": 45.248868778280546,
+                "payback_months": 44.54342984409799,
                 "stations": null,
                 "system": "Xirak"
               },
@@ -2089,10 +2094,10 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
               {
                 "bodies": 21,
                 "body": "Lachium I",
-                "full_value": 398.0,
+                "full_value": 402.0,
                 "ladder": [],
                 "owner": null,
-                "payback_months": 50.25125628140704,
+                "payback_months": 49.75124378109453,
                 "stations": null,
                 "system": "Lachium"
               }
@@ -2128,7 +2133,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "produces": {},
         "rank": null,
         "reasons": [
-          "At the market's base prices it costs 20000 energy in all (plus 7500 Unity, which has no market price) and makes 112 a month after upkeep: it pays for itself in 15 years once finished.",
+          "At today's market prices it costs 20000 trade in all (plus 7500 Unity, which has no market price) and makes 112 a month after upkeep: it pays for itself in 15 years once finished.",
           "Costs 5000 alloys in total: 51.6 years of your net alloy income.",
           "All stages take 10 years at base speed; started now it would finish around 2210.",
           "Upkeep 125 Energy Credits a month.",
@@ -4178,10 +4183,104 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
       "trade": 58.69344999999999,
       "unity": 29.49736
     },
+    "market": {
+      "prices": [
+        {
+          "base": 1.0,
+          "price": 1.0,
+          "resource": {
+            "key": "energy",
+            "name": "Energy Credits"
+          }
+        },
+        {
+          "base": 1.0,
+          "price": 1.0,
+          "resource": {
+            "key": "minerals",
+            "name": "Minerals"
+          }
+        },
+        {
+          "base": 1.0,
+          "price": 1.0,
+          "resource": {
+            "key": "food",
+            "name": "Food"
+          }
+        },
+        {
+          "base": 2.0,
+          "price": 2.0,
+          "resource": {
+            "key": "consumer_goods",
+            "name": "Consumer Goods"
+          }
+        },
+        {
+          "base": 4.0,
+          "price": 4.0,
+          "resource": {
+            "key": "alloys",
+            "name": "Alloys"
+          }
+        },
+        {
+          "base": 10.0,
+          "price": 10.0,
+          "resource": {
+            "key": "volatile_motes",
+            "name": "Volatile Motes"
+          }
+        },
+        {
+          "base": 10.0,
+          "price": 10.0,
+          "resource": {
+            "key": "exotic_gases",
+            "name": "Exotic Gases"
+          }
+        },
+        {
+          "base": 10.0,
+          "price": 10.0,
+          "resource": {
+            "key": "rare_crystals",
+            "name": "Rare Crystals"
+          }
+        },
+        {
+          "base": 20.0,
+          "price": 20.0,
+          "resource": {
+            "key": "sr_living_metal",
+            "name": "Living Metal"
+          }
+        },
+        {
+          "base": 20.0,
+          "price": 20.0,
+          "resource": {
+            "key": "sr_zro",
+            "name": "Zro"
+          }
+        },
+        {
+          "base": 20.0,
+          "price": 20.0,
+          "resource": {
+            "key": "sr_dark_matter",
+            "name": "Dark Matter"
+          }
+        }
+      ],
+      "source": "internal market"
+    },
     "mining_deposits_income": {
       "energy": 10.0,
       "minerals": 10.0
     },
+    "modifiers": [],
     "owned": [],
     "recorded_upkeep": {},
     "station_bonus": {
@@ -4586,7 +4685,8 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         ],
         "per_month": 15.58053,
         "queue_found": false,
-        "queued_after": []
+        "queued_after": [],
+        "speed": 0.02
       },
       {
         "area": {
@@ -4623,7 +4723,8 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         ],
         "per_month": 12.58053,
         "queue_found": false,
-        "queued_after": []
+        "queued_after": [],
+        "speed": 0.02
       },
       {
         "area": {
@@ -4660,15 +4761,24 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         ],
         "per_month": 12.58053,
         "queue_found": false,
-        "queued_after": []
+        "queued_after": [],
+        "speed": 0.02
       }
     ],
+    "category_speed": {},
     "cost_mult": 1.0,
     "cost_setting": 1.0,
     "empire_size": 50.0,
     "found": true,
     "repeatable_levels": [],
     "researched_count": 31,
+    "speed_sources": [
+      [
+        "Head of Research",
+        "all",
+        0.02
+      ]
+    ],
     "stored_points": []
   },
   "starbases": {

@@ -2,6 +2,7 @@
 
 pub mod config;
 pub mod empires;
+pub use stellaris_techtree::mods;
 pub mod markdown;
 mod markdown_world;
 pub mod report;

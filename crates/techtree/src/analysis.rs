@@ -76,6 +76,8 @@ pub struct TechNode {
     pub area: String,
     pub tier: i64,
     pub categories: Vec<String>,
+    /// The categories' game keys (`propulsion`...), for category research speed.
+    pub category_keys: Vec<String>,
     /// Base cost from game files (before modifiers).
     pub cost: Option<f64>,
     pub cost_scripted: bool,
@@ -198,6 +200,17 @@ pub struct TechTree {
     pub empire_size: Option<f64>,
     /// The galaxy setting `technology` (tech cost slider).
     pub cost_setting: Option<f64>,
+    /// Research speed bonus by area (`all_technology_research_speed` +
+    /// `country_<area>_tech_research_speed`): progress a month is research
+    /// a month × (1 + area speed + the tech's category speeds).
+    #[serde(default)]
+    pub speed: BTreeMap<String, f64>,
+    /// `category_<category>_research_speed_mult` by category.
+    #[serde(default)]
+    pub category_speed: BTreeMap<String, f64>,
+    /// Where the research speed comes from: (name, area or "all" or category, amount).
+    #[serde(default)]
+    pub speed_sources: Vec<(String, String, f64)>,
     /// The icon sheet image (embedded in the HTML page, not in the JSON).
     #[serde(skip)]
     pub icon_jpeg: Vec<u8>,
@@ -321,7 +334,50 @@ fn gate_of(t: &Tech, ev: Option<&Evaluator>) -> Gate {
     }
 }
 
+/// Research speed for the empire: by area, by category, and its sources.
+#[allow(clippy::type_complexity)]
+pub fn research_speed(
+    snap: &Snapshot,
+    game: &GameData,
+) -> (
+    BTreeMap<String, f64>,
+    BTreeMap<String, f64>,
+    Vec<(String, String, f64)>,
+) {
+    let m = crate::mods::empire_modifiers(snap, game);
+    let mut area = BTreeMap::new();
+    for a in ["physics", "society", "engineering"] {
+        area.insert(a.to_string(), crate::mods::research_speed(&m, a));
+    }
+    let mut cats = BTreeMap::new();
+    let mut sources = Vec::new();
+    for (k, _) in m.total.iter() {
+        let scope = if k == "all_technology_research_speed" {
+            "all".to_string()
+        } else if let Some(a) = k
+            .strip_prefix("country_")
+            .and_then(|x| x.strip_suffix("_tech_research_speed"))
+        {
+            a.to_string()
+        } else if let Some(c) = k
+            .strip_prefix("category_")
+            .and_then(|x| x.strip_suffix("_research_speed_mult"))
+        {
+            cats.insert(c.to_string(), m.get(k));
+            c.to_string()
+        } else {
+            continue;
+        };
+        for (kind, key, v) in m.sources_of(k) {
+            sources.push((crate::mods::source_name(game, kind, &key), scope.clone(), v));
+        }
+    }
+    cats.retain(|_, v| *v != 0.0);
+    (area, cats, sources)
+}
+
 pub fn analyse(snap: Option<&Snapshot>, game: &GameData, dlc: &DlcConfig) -> TechTree {
+    let speed = snap.map(|s| research_speed(s, game)).unwrap_or_default();
     let facts_v = snap.map(|s| facts(s, game, dlc));
     let ev = facts_v
         .as_ref()
@@ -482,6 +538,7 @@ pub fn analyse(snap: Option<&Snapshot>, game: &GameData, dlc: &DlcConfig) -> Tec
             description: t.description.clone(),
             area,
             tier,
+            category_keys: t.categories.clone(),
             categories: t
                 .categories
                 .iter()
@@ -655,6 +712,9 @@ pub fn analyse(snap: Option<&Snapshot>, game: &GameData, dlc: &DlcConfig) -> Tec
                 .unwrap_or(1.0);
             Some(setting * (1.0 + pen * (size - base).max(0.0)))
         }),
+        speed: speed.0,
+        category_speed: speed.1,
+        speed_sources: speed.2,
         empire_size: snap.and_then(|s| s.economy.empire_size),
         cost_setting: snap.and_then(|s| {
             s.galaxy

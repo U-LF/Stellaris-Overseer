@@ -153,12 +153,20 @@
   const costWhy = t => {
     if (!D.cost_mult || t.cost == null) return 'Base cost from the game files';
     const pct = Math.round((D.cost_mult / (D.cost_setting || 1) - 1) * 100);
+    const sw = speedWhy(t);
     return `Base ${fmt(t.cost)}` + (D.cost_setting && D.cost_setting !== 1 ? ` × ${D.cost_setting} galaxy tech cost` : '') +
-      (D.empire_size != null ? ` · empire size ${fmt(Math.round(D.empire_size))}: +${pct}%` : '');
+      (D.empire_size != null ? ` · empire size ${fmt(Math.round(D.empire_size))}: +${pct}%` : '') + (sw ? `\n${sw}` : '');
   };
   const timeText = m => m == null ? null : m < 1 ? 'under a month' : m < 24 ? `${Math.ceil(m)} months` : `${(Math.round(m / 1.2) / 10).toLocaleString('en-US')} years`;
-  // months of research left at `perMonth` research a month
-  const monthsFor = (t, perMonth) => { const c = costFor(t); return c == null || !(perMonth > 0) ? null : Math.max(0, c - (t.progress || 0)) / perMonth; };
+  // Research speed for a tech: its area's bonus plus its categories' bonuses
+  // (progress a month = research a month × (1 + speed), as the game counts it).
+  const speedFor = t => t == null ? 0 : ((D.speed || {})[t.area] || 0) + (t.category_keys || []).reduce((a, c) => a + ((D.category_speed || {})[c] || 0), 0);
+  const speedWhy = t => {
+    const parts = (D.speed_sources || []).filter(([, scope]) => scope === 'all' || scope === (t && t.area) || (t && (t.category_keys || []).includes(scope)));
+    return parts.length ? `Research speed ${speedFor(t) >= 0 ? '+' : ''}${Math.round(speedFor(t) * 100)}%: ` + parts.map(([n, , v]) => `${n} ${v >= 0 ? '+' : ''}${Math.round(v * 100)}%`).join(', ') : '';
+  };
+  // months of research left at `perMonth` research a month, with the research speed bonus
+  const monthsFor = (t, perMonth) => { const c = costFor(t); const r = perMonth * (1 + speedFor(t)); return c == null || !(r > 0) ? null : Math.max(0, c - (t.progress || 0)) / r; };
   const progressText = (t, perMonth) => {
     const c = costFor(t);
     if (t.state === 'researched') return `Researched · cost ${fmt(c)}`;
@@ -177,6 +185,6 @@
   window.TT = {
     data: D, techs: T, byKey, areas, AREA_NAME, STATES, RANK, order, WEIGHT_NOTE,
     stateOf: k => (byKey.get(k) || {}).state,
-    layout, elbow, ancestors, extraPrereqs, nextTier, progressText, costFor, costWhy, monthsFor, timeText, search, load
+    layout, elbow, ancestors, extraPrereqs, nextTier, progressText, costFor, costWhy, monthsFor, speedFor, speedWhy, timeText, search, load
   };
 })();

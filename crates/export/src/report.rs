@@ -146,6 +146,8 @@ pub struct MegastructureBuildRow {
     pub started: bool,
     /// `build_time` from game files (days, before modifiers).
     pub base_build_time: Option<f64>,
+    /// The same with your megastructure build speed bonus.
+    pub build_time: Option<f64>,
     pub cost: ResourceMap,
 }
 
@@ -216,6 +218,9 @@ pub struct ResearchAreaRow {
     pub area: Named,
     /// Research points this area gets a month (budget net).
     pub per_month: Option<f64>,
+    /// Research speed bonus for the area: progress a month is `per_month` ×
+    /// (1 + speed + the tech's category bonus).
+    pub speed: f64,
     pub queue_found: bool,
     pub current: Option<CurrentResearch>,
     pub queued_after: Vec<TechRef>,
@@ -232,6 +237,10 @@ pub struct ResearchSection {
     pub empire_size: Option<f64>,
     /// The galaxy setting `technology` (tech cost slider).
     pub cost_setting: Option<f64>,
+    /// Research speed bonuses: (source, "all" / area / category, amount).
+    pub speed_sources: Vec<(String, String, f64)>,
+    /// `category_<category>_research_speed_mult` by category.
+    pub category_speed: BTreeMap<String, f64>,
     pub areas: Vec<ResearchAreaRow>,
     pub researched_count: usize,
     pub repeatable_levels: Vec<(Named, i64)>,
@@ -675,6 +684,8 @@ pub fn build(snap: &Snapshot, game: &GameData, cfg: &ExportConfig) -> Report {
                 .then(|| budget_lines(&e.expenses_by_category, game)),
             megastructures: cfg.economy.show_megastructures.then(|| {
                 let defs = &game.defs.megastructures;
+                let build_speed =
+                    crate::mods::empire_modifiers(snap, game).get("megastructure_build_speed_mult");
                 let sysname = |s: &Option<SystemRef>| s.as_ref().map(|x| n.template(&x.name));
                 let place = |t: &Option<NameTemplate>| t.as_ref().map(|t| game.loc.name(t));
                 MegastructuresBlock {
@@ -715,6 +726,10 @@ pub fn build(snap: &Snapshot, game: &GameData, cfg: &ExportConfig) -> Report {
                             progress: b.progress,
                             started: b.in_progress.unwrap_or(false),
                             base_build_time: defs.get(&b.kind).and_then(|d| d.build_time),
+                            build_time: defs
+                                .get(&b.kind)
+                                .and_then(|d| d.build_time)
+                                .map(|t| t / (1.0 + build_speed).max(0.01)),
                             cost: b.cost.clone(),
                         })
                         .collect(),
@@ -816,6 +831,20 @@ pub fn build(snap: &Snapshot, game: &GameData, cfg: &ExportConfig) -> Report {
             }
             t
         };
+        let (speed, category_speed, speed_sources) =
+            stellaris_techtree::analysis::research_speed(snap, game);
+        let cat_bonus = |key: &str| -> f64 {
+            game.techs
+                .techs
+                .get(key)
+                .map(|t| {
+                    t.categories
+                        .iter()
+                        .filter_map(|c| category_speed.get(c))
+                        .sum()
+                })
+                .unwrap_or(0.0)
+        };
         let areas = r
             .areas
             .iter()
@@ -829,9 +858,14 @@ pub fn build(snap: &Snapshot, game: &GameData, cfg: &ExportConfig) -> Report {
                     .economy
                     .budget_found
                     .then(|| snap.economy.net.get(&rkey).copied().unwrap_or(0.0));
+                let area_speed = speed
+                    .get(a.area.trim_end_matches("_research"))
+                    .copied()
+                    .unwrap_or(0.0);
                 let current = a.queue.first().map(|q| {
                     let t = tech(&q.tech);
-                    let months_left = match (t.cost, per_month) {
+                    let rate = per_month.map(|pm| pm * (1.0 + area_speed + cat_bonus(&q.tech)));
+                    let months_left = match (t.cost, rate) {
                         (Some(c), Some(pm)) if pm > 0.0 => {
                             Some((c - q.progress.unwrap_or(0.0)).max(0.0) / pm)
                         }
@@ -848,6 +882,7 @@ pub fn build(snap: &Snapshot, game: &GameData, cfg: &ExportConfig) -> Report {
                 ResearchAreaRow {
                     area: n.area(&a.area),
                     per_month,
+                    speed: area_speed,
                     queue_found: a.queue_found,
                     current,
                     queued_after: a.queue.iter().skip(1).map(|q| tech(&q.tech)).collect(),
@@ -861,6 +896,8 @@ pub fn build(snap: &Snapshot, game: &GameData, cfg: &ExportConfig) -> Report {
             cost_mult,
             empire_size: snap.economy.empire_size,
             cost_setting,
+            speed_sources,
+            category_speed: category_speed.clone(),
             areas,
             researched_count: r.researched.len(),
             repeatable_levels: r

@@ -150,11 +150,12 @@ pub fn render(r: &Report, cfg: &ExportConfig) -> String {
             };
             let _ = writeln!(
                 o,
-                "| Area | Research a month | Researching | Done | Cost for you | Time left |"
+                "| Area | Research a month | Speed bonus | Researching | Done | Cost for you | Time left |"
             );
-            let _ = writeln!(o, "|---|---:|---|---:|---:|---|");
+            let _ = writeln!(o, "|---|---:|---:|---|---:|---:|---|");
             for a in &rs.areas {
                 let pm = f.opt(a.per_month);
+                let sp = format!("{:+}%", (a.speed * 100.0).round());
                 match &a.current {
                     Some(c) => {
                         let name = match c.tech.tier {
@@ -172,9 +173,10 @@ pub fn render(r: &Report, cfg: &ExportConfig) -> String {
                         };
                         let _ = writeln!(
                             o,
-                            "| {} | {} | {} | {} | {} | {} |",
+                            "| {} | {} | {} | {} | {} | {} | {} |",
                             a.area.name,
                             pm,
+                            sp,
                             cell(&name),
                             progress_cell(c, &f),
                             c.tech
@@ -190,7 +192,11 @@ pub fn render(r: &Report, cfg: &ExportConfig) -> String {
                         } else {
                             "nothing being researched (no queue in save)"
                         };
-                        let _ = writeln!(o, "| {} | {} | {} | - | - | - |", a.area.name, pm, why);
+                        let _ = writeln!(
+                            o,
+                            "| {} | {} | {} | {} | - | - | - |",
+                            a.area.name, pm, sp, why
+                        );
                     }
                 }
             }
@@ -201,7 +207,7 @@ pub fn render(r: &Report, cfg: &ExportConfig) -> String {
                     let size_pct = ((m / setting - 1.0) * 100.0).round();
                     let _ = writeln!(
                         o,
-                        "_Cost for you = the game-file base cost × {}: {}empire size {} adds {}%. Time left is at this month's research income._",
+                        "_Cost for you = the game-file base cost × {}: {}empire size {} adds {}%. Time left is at this month's research income with your research speed bonus._",
                         format!("{:.2}", m).trim_end_matches('0').trim_end_matches('.'),
                         if (setting - 1.0).abs() > 1e-9 { format!("galaxy tech cost setting ×{}, ", f.n(setting)) } else { String::new() },
                         f.n(size),
@@ -211,6 +217,21 @@ pub fn render(r: &Report, cfg: &ExportConfig) -> String {
                 _ => {
                     let _ = writeln!(o, "_Cost is the game-file base cost: empire size is {NOT_FOUND}, so your real cost could not be worked out._");
                 }
+            }
+            if !rs.speed_sources.is_empty() {
+                let list: Vec<String> = rs
+                    .speed_sources
+                    .iter()
+                    .map(|(n, scope, v)| {
+                        let to = match scope.as_str() {
+                            "all" => String::new(),
+                            "physics" | "society" | "engineering" => format!(" ({scope})"),
+                            c => format!(" ({} techs)", c.replace('_', " ")),
+                        };
+                        format!("{n} {:+}%{to}", (v * 100.0).round())
+                    })
+                    .collect();
+                let _ = writeln!(o, "_Research speed: {}._", list.join(", "));
             }
             let _ = writeln!(o);
             // why each dangerous tech in play is dangerous, once each
@@ -940,11 +961,16 @@ fn render_economy(
                         .map(|x| format!(" by {x}"))
                         .unwrap_or_default()
                 );
-                match (b.progress, b.base_build_time) {
+                match (b.progress, b.build_time) {
                     (Some(p), Some(t)) => line.push_str(&format!(
-                        ": {} / {} days (base build time from game files)",
+                        ": {} / {} days{}",
                         f.n(p),
-                        f.n(t)
+                        f.n(t.round()),
+                        if b.base_build_time.is_some_and(|x| (x - t).abs() > 0.5) {
+                            " (build time with your build speed bonus)"
+                        } else {
+                            ""
+                        }
                     )),
                     (Some(p), None) => line.push_str(&format!(": {} days of progress", f.n(p))),
                     _ => line.push_str(": progress not found in save"),

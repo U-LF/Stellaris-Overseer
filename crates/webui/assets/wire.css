@@ -548,7 +548,10 @@ body[data-status=load] .press{height:6px;background:repeating-linear-gradient(-4
 .pips i{display:block;height:11px;width:4px;background:var(--red);transform:skewX(-14deg)}
 .pips.h0 i{background:transparent;box-shadow:inset 0 0 0 1.5px var(--red)}
 .pips.h2 i{width:6px}.pips.h3 i{width:8px}.pips.h4 i{width:11px}.pips.h5 i{width:14px}
-.pips em{font-style:normal;font-size:11.5px;color:var(--ink3);margin-left:5px}
+.pips em{font-style:normal;font-size:11.5px;color:var(--ink3);margin-left:5px;flex:none}
+/* the pips may be clipped in a narrow column; the "+N" count never is */
+.pips .pp{display:inline-flex;align-items:center;gap:2px;min-width:0;overflow:hidden}
+.epw .pips{display:flex;max-width:100%}
 .meta3{grid-column:2 / -1;display:flex;gap:24px;font-size:12.5px;color:var(--ink2);flex-wrap:wrap}
 .meta3 span::before{font:700 10.5px/1 var(--cond);color:var(--ink4);margin-right:7px;letter-spacing:.16em}
 .meta3 .loc::before{content:"LOC"}

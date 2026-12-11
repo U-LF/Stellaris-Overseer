@@ -2,15 +2,16 @@
 //! settings and the megastructure definitions: where to settle next, what to
 //! terraform, game settings, and what each megastructure costs and gives.
 //!
-//! Habitability, district slots, costs and outputs are base values from the
-//! game files applied to what the save records; the empire's own techs,
-//! traditions and other modifiers are not included, and the sections say so.
+//! Habitability, costs, times and outputs are worked out from the game files
+//! with the empire's own modifiers (techs, traditions, perks, civics, ethics,
+//! policies, edicts, council and empire modifiers, see `mods`); market values
+//! use today's prices from the save. Each section names the bonuses it used.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 use stellaris_gamedata::cond::{Cond, Evaluator, Facts, Tri};
-use stellaris_gamedata::world::{eval3, leaves, modifier_name, DepositDef};
+use stellaris_gamedata::world::{eval3, leaves, modifier_name, DepositDef, EmpireHab};
 use stellaris_gamedata::GameData;
 use stellaris_save::model::{Body, Snapshot};
 
@@ -312,6 +313,15 @@ pub struct Colonization {
     pub seen: Vec<SeenHab>,
     pub systems: usize,
     pub bodies: usize,
+    /// What your empire adds to every species' habitability (techs,
+    /// traditions, council...), and where it comes from.
+    pub empire_bonus: f64,
+    pub bonus_sources: Vec<(String, f64)>,
+    /// Your terraforming bonuses, already in every terraform cost and time:
+    /// `terraforming_cost_mult` and `terraform_speed_mult`, with their sources.
+    pub terraform_cost_bonus: f64,
+    pub terraform_speed_bonus: f64,
+    pub terraform_sources: Vec<(String, f64)>,
     /// Planets you can settle as they are.
     pub targets: Vec<ColonyTarget>,
     /// Planets you could terraform into a world you can settle.
@@ -348,10 +358,9 @@ pub struct ColonyTarget {
     pub size: Option<i64>,
     /// size + blockers and planet modifiers (`planet_max_districts_add/mult`).
     pub district_slots: i64,
-    /// Base habitability from the files (traits, class, planet modifiers).
-    pub base_habitability: f64,
-    /// Highest habitability your species has on your own colonies of this class.
-    pub seen_habitability: Option<f64>,
+    /// Your species' habitability there, worked out as the game does: traits,
+    /// world type, the planet's modifiers and your empire's bonuses.
+    pub habitability: f64,
     pub features: Vec<Named>,
     pub blockers: Vec<Named>,
     pub modifiers: Vec<Named>,
@@ -375,8 +384,8 @@ pub struct TerraformOption {
     pub to: Named,
     pub cost: BTreeMap<String, f64>,
     pub days: Option<f64>,
-    pub base_habitability: f64,
-    pub seen_habitability: Option<f64>,
+    /// Your species' habitability there once terraformed.
+    pub habitability: f64,
     /// "ready": you meet every requirement; "locked": something is missing;
     /// "unknown": depends on something the save does not show.
     pub status: String,
@@ -400,8 +409,6 @@ pub struct BestPick {
     pub from_class: Named,
     pub district_slots: i64,
     pub habitability: f64,
-    /// The habitability is what your species has on such worlds already.
-    pub habitability_seen: bool,
     pub route: String,
     pub ready: bool,
 }
@@ -418,6 +425,14 @@ fn body_name(n: &Names, b: &Body) -> String {
 pub fn colonization(snap: &Snapshot, game: &GameData) -> Colonization {
     let n = Names { game };
     let w = &game.world;
+    let em = crate::mods::empire_modifiers(snap, game);
+    let ehab = EmpireHab {
+        tolerance: em.get("pop_environment_tolerance"),
+        floor: em.get("habitability_floor_add"),
+        ceil: em.get("habitability_ceil_add"),
+    };
+    let tf_cost = em.get("terraforming_cost_mult");
+    let tf_speed = em.get("terraform_speed_mult");
     let species = snap
         .empire
         .founder_species
@@ -471,7 +486,6 @@ pub fn colonization(snap: &Snapshot, game: &GameData) -> Colonization {
             }
         }
     }
-    let seen_of = |class: &str| seen_map.get(class).map(|v| v.1);
     let techs: BTreeSet<&str> = snap
         .research
         .researched
@@ -554,7 +568,7 @@ pub fn colonization(snap: &Snapshot, game: &GameData) -> Colonization {
                 })
             })
         }));
-        let base = |to: &str| w.base_habitability(&traits, to, &b.modifiers, &b.deposits);
+        let base = |to: &str| w.habitability(&traits, to, &b.modifiers, &b.deposits, ehab);
         if def.colonizable {
             let pre_ftl = b.owner.is_some();
             let t = ColonyTarget {
@@ -564,15 +578,14 @@ pub fn colonization(snap: &Snapshot, game: &GameData) -> Colonization {
                 class: n.key(&class),
                 size: b.size,
                 district_slots: slots,
-                base_habitability: base(&class),
-                seen_habitability: seen_of(&class),
+                habitability: base(&class),
                 features: feats(false),
                 blockers: feats(true),
                 modifiers: mods.clone(),
                 pre_ftl,
             };
             if !pre_ftl {
-                let hab = t.seen_habitability.unwrap_or(t.base_habitability);
+                let hab = t.habitability;
                 best.push(BestPick {
                     planet_id: b.id.0,
                     name: t.name.clone(),
@@ -581,7 +594,6 @@ pub fn colonization(snap: &Snapshot, game: &GameData) -> Colonization {
                     from_class: t.class.clone(),
                     district_slots: slots,
                     habitability: hab,
-                    habitability_seen: t.seen_habitability.is_some(),
                     route: "Colonize as it is".into(),
                     ready: hab > 0.0,
                 });
@@ -652,21 +664,20 @@ pub fn colonization(snap: &Snapshot, game: &GameData) -> Colonization {
                 });
             }
             let hab_after = base(&l.to);
-            let seen_after = seen_of(&l.to);
-            let now = if def.colonizable {
-                seen_of(&class).unwrap_or(base(&class))
-            } else {
-                0.0
-            };
-            if seen_after.unwrap_or(hab_after) <= now {
+            let now = if def.colonizable { base(&class) } else { 0.0 };
+            if hab_after <= now {
                 continue; // no better for your species
             }
             options.push(TerraformOption {
                 to: n.key(&l.to),
-                cost: l.cost.clone(),
-                days: l.duration,
-                base_habitability: hab_after,
-                seen_habitability: seen_after,
+                // the empire's terraforming cost and speed modifiers
+                cost: l
+                    .cost
+                    .iter()
+                    .map(|(k, v)| (k.clone(), v * (1.0 + tf_cost).max(0.0)))
+                    .collect(),
+                days: l.duration.map(|d| d / (1.0 + tf_speed).max(0.01)),
+                habitability: hab_after,
                 status: status.into(),
                 requirements,
             });
@@ -677,15 +688,13 @@ pub fn colonization(snap: &Snapshot, game: &GameData) -> Colonization {
                 "unknown" => 1,
                 _ => 2,
             };
-            rank(&a.status).cmp(&rank(&b.status)).then(
-                b.seen_habitability
-                    .unwrap_or(b.base_habitability)
-                    .total_cmp(&a.seen_habitability.unwrap_or(a.base_habitability)),
-            )
+            rank(&a.status)
+                .cmp(&rank(&b.status))
+                .then(b.habitability.total_cmp(&a.habitability))
         });
         options.truncate(4);
         if let Some(o) = options.first() {
-            let hab = o.seen_habitability.unwrap_or(o.base_habitability);
+            let hab = o.habitability;
             best.push(BestPick {
                 planet_id: b.id.0,
                 name: body_name(&n, b),
@@ -694,7 +703,6 @@ pub fn colonization(snap: &Snapshot, game: &GameData) -> Colonization {
                 from_class: n.key(&class),
                 district_slots: slots,
                 habitability: hab,
-                habitability_seen: o.seen_habitability.is_some(),
                 route: format!("Terraform from {} to {}", n.key(&class).name, o.to.name),
                 ready: o.status == "ready",
             });
@@ -753,6 +761,19 @@ pub fn colonization(snap: &Snapshot, game: &GameData) -> Colonization {
             .collect(),
         systems: systems.len(),
         bodies: snap.territory.len(),
+        empire_bonus: ehab.tolerance,
+        bonus_sources: em
+            .sources_of("pop_environment_tolerance")
+            .into_iter()
+            .map(|(kind, key, v)| (crate::mods::source_name(game, kind, &key), v))
+            .collect(),
+        terraform_cost_bonus: tf_cost,
+        terraform_speed_bonus: tf_speed,
+        terraform_sources: ["terraforming_cost_mult", "terraform_speed_mult"]
+            .iter()
+            .flat_map(|k| em.sources_of(k))
+            .map(|(kind, key, v)| (crate::mods::source_name(game, kind, &key), v))
+            .collect(),
         targets,
         terraform,
         best,
@@ -777,6 +798,31 @@ pub struct Megastructures {
     /// mining income (recorded − deposits − bodies' own bonuses, over deposits).
     pub station_bonus: BTreeMap<String, f64>,
     pub year: i64,
+    /// Your megastructure modifiers, already applied to every time, cost and
+    /// upkeep here: (modifier, total, sources).
+    pub modifiers: Vec<MegaModifier>,
+    /// The prices every value here uses.
+    pub market: MarketView,
+}
+
+/// A megastructure modifier: its key, the total, and (source name, amount).
+pub type MegaModifier = (String, f64, Vec<(String, f64)>);
+
+/// Today's market prices used for every value, in trade (the market's currency).
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct MarketView {
+    /// "galactic market", "internal market" or "base prices" (no market in the save).
+    pub source: String,
+    pub prices: Vec<PriceRow>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct PriceRow {
+    pub resource: Named,
+    /// Trade for one unit today.
+    pub price: f64,
+    /// Trade for one unit at the base price.
+    pub base: f64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -799,14 +845,15 @@ pub struct OwnedMega {
     pub upkeep: BTreeMap<String, f64>,
     pub produces: BTreeMap<String, f64>,
     pub effects: Vec<Effect>,
-    /// Output it adds through deposits (Dyson Swarm, Arc Furnace), from base
-    /// deposit values; booked by the game under Mining/Research Deposits.
+    /// Output it adds through deposits (Dyson Swarm, Arc Furnace), with the
+    /// station bonuses that apply (they add together); booked by the game under
+    /// Mining/Research Deposits.
     pub deposit_output: BTreeMap<String, f64>,
     pub deposit_note: Option<String>,
     pub upgrade: Option<Upgrade>,
     pub next: Option<NextStage>,
     pub mode: Option<String>,
-    /// What it is worth: output against upkeep, at the galactic market's base prices.
+    /// What it is worth: output against upkeep, at today's market prices.
     pub value: MegaValue,
     /// Every stage of it here: what each makes, costs to keep and to build (`stage` is the one built).
     pub ladder: Vec<StageRow>,
@@ -827,7 +874,7 @@ pub struct StageRow {
     /// What it makes a month in all at this stage.
     pub makes: BTreeMap<String, f64>,
     pub upkeep: BTreeMap<String, f64>,
-    /// Output less upkeep a month, valued at the market's base prices (in energy).
+    /// Output less upkeep a month, valued at today's market prices (in trade).
     pub net_value: f64,
     /// Output value over upkeep value.
     pub multiple: Option<f64>,
@@ -853,7 +900,7 @@ pub struct MegaSite {
     pub stations: Option<usize>,
     /// Each stage built here (empty when it gives the same anywhere).
     pub ladder: Vec<StageRow>,
-    /// Fully built here: output less upkeep a month (base market value), and months to pay back
+    /// Fully built here: output less upkeep a month (in trade at today's prices), and months to pay back
     /// its whole cost.
     pub full_value: Option<f64>,
     pub payback_months: Option<f64>,
@@ -881,7 +928,7 @@ pub struct MegaValue {
     pub verdict: String,
     /// best | good | ok | waste | utility | unfinished
     pub cls: String,
-    /// Monthly output and upkeep in energy at base market prices (energy 1, minerals 1, alloys 4...).
+    /// Monthly output and upkeep in trade at today's market prices.
     pub output_value: f64,
     pub upkeep_value: f64,
     /// output_value / upkeep_value.
@@ -936,12 +983,12 @@ pub struct MegaFamily {
     /// What stops you building it now: a missing tech or no place for it.
     pub blocker: Option<String>,
     pub reasons: Vec<String>,
-    /// Monthly output at your best site when finished (base values).
+    /// Monthly output at your best site when finished, with the bonuses that apply there.
     pub potential: BTreeMap<String, f64>,
     pub potential_note: Option<String>,
-    /// Total cost at base market prices, in energy.
+    /// Total cost at today's market prices, in trade.
     pub cost_value: f64,
-    /// Months of its output (less upkeep) to earn back its cost, at base market prices.
+    /// Months of its output (less upkeep) to earn back its cost, at today's market prices.
     pub payback_months: Option<f64>,
     /// Bang-for-buck rank among what you can build now (1 = best); None when locked.
     pub rank: Option<usize>,
@@ -1048,16 +1095,52 @@ fn add_into(into: &mut BTreeMap<String, f64>, from: &BTreeMap<String, f64>, time
     }
 }
 
-/// Monthly amounts valued at the galactic market's base prices, in energy;
-/// also the resources that have no market price (research, unity...).
-fn market(game: &GameData, m: &BTreeMap<String, f64>) -> (f64, Vec<String>) {
+/// Today's price of one unit of each resource, in trade (the market's currency,
+/// `MARKET_RESOURCE`): its base price (`market_price` / `market_amount` in
+/// `common/strategic_resources`) × (1 + today's change / 100). The change is the
+/// galactic market's where you can trade a resource there, else your internal
+/// market's; before trade fees.
+pub fn market_prices(snap: &Snapshot, game: &GameData) -> BTreeMap<String, f64> {
+    let w = &game.world;
+    let mut out = BTreeMap::new();
+    for (i, r) in w.resource_order.iter().enumerate() {
+        let Some(base) = w.market_value.get(r) else {
+            continue;
+        };
+        let change = snap
+            .market
+            .as_ref()
+            .and_then(|m| {
+                let galactic = m.galactic_enabled
+                    && m.galactic_access
+                    && m.galactic_traded.get(i).copied().unwrap_or(false);
+                if galactic {
+                    m.galactic.get(i).copied()
+                } else {
+                    m.internal.get(r).copied()
+                }
+            })
+            .unwrap_or(0.0);
+        out.insert(r.clone(), base * (1.0 + change / 100.0));
+    }
+    // resources defined without a market list fall back to their base price
+    for (r, base) in &w.market_value {
+        out.entry(r.clone()).or_insert(*base);
+    }
+    out.insert("trade".to_string(), 1.0);
+    out
+}
+
+/// Monthly amounts valued at today's market prices, in trade; the second part
+/// lists resources that have no market price (they add nothing to the value).
+fn market(prices: &BTreeMap<String, f64>, m: &BTreeMap<String, f64>) -> (f64, Vec<String>) {
     let mut v = 0.0;
     let mut other = Vec::new();
     for (k, a) in m {
         if *a == 0.0 {
             continue;
         }
-        match game.world.market_value.get(k) {
+        match prices.get(k) {
             Some(p) => v += a * p,
             None => other.push(k.clone()),
         }
@@ -1191,7 +1274,38 @@ type StageMakes = (BTreeMap<String, f64>, Option<String>);
 type BestSite<'a> = (f64, &'a Body, Vec<StageRow>, Option<usize>, Option<usize>);
 pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
     let n = Names { game };
-    let defs = &game.defs.megastructures;
+    // the empire's megastructure modifiers (build speed, cost, upkeep), applied
+    // to every stage's definition so all times, costs and upkeep below are yours
+    let em = crate::mods::empire_modifiers(snap, game);
+    let build_speed = em.get("megastructure_build_speed_mult");
+    let cost_mult = em.get("megastructures_cost_mult");
+    let unity_cost_mult = em.get("megastructures_unity_cost_mult");
+    let upkeep_mult = em.get("megastructures_upkeep_mult");
+    let scaled: BTreeMap<String, stellaris_gamedata::defs::MegastructureDef> = game
+        .defs
+        .megastructures
+        .iter()
+        .map(|(k, d)| {
+            let mut d = d.clone();
+            d.build_time = d.build_time.map(|t| t / (1.0 + build_speed).max(0.01));
+            for (r, v) in d.cost.iter_mut() {
+                let extra = if r == "unity" { unity_cost_mult } else { 0.0 };
+                *v *= (1.0 + cost_mult + extra).max(0.0);
+            }
+            for v in d.upkeep.values_mut() {
+                *v *= (1.0 + upkeep_mult).max(0.0);
+            }
+            (k.clone(), d)
+        })
+        .collect();
+    let defs = &scaled;
+    let prices = market_prices(snap, game);
+    let mod_sources = |key: &str| -> Vec<(String, f64)> {
+        em.sources_of(key)
+            .into_iter()
+            .map(|(kind, k, v)| (crate::mods::source_name(game, kind, &k), v))
+            .collect()
+    };
     let w = &game.world;
     let e = &snap.economy;
     let income: BTreeMap<String, f64> = e.income.iter().map(|(k, v)| (k.clone(), *v)).collect();
@@ -1406,8 +1520,8 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
             })
             .map(|md| {
                 let oc = format!("overclock_arc_furnace_{lvl}_{md}");
-                let v = market(game, &out_of(Some(md))).0
-                    - market(game, &scaled(stage_upkeep(stage_key, Some(&oc)))).0;
+                let v = market(&prices, &out_of(Some(md))).0
+                    - market(&prices, &scaled(stage_upkeep(stage_key, Some(&oc)))).0;
                 (v, md.to_string())
             })
             .max_by(|a, b| a.0.total_cmp(&b.0))
@@ -1519,8 +1633,8 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
                         .map(|l| format!("overclock_arc_furnace_{l}_{m}"))
                 });
                 let upkeep = scaled(stage_upkeep(key, oc.as_deref()));
-                let (mv, _) = market(game, &out);
-                let (uv, _) = market(game, &upkeep);
+                let (mv, _) = market(&prices, &out);
+                let (uv, _) = market(&prices, &upkeep);
                 let net = mv - uv;
                 // a ring world builds four segments in its last stage
                 let times = if fam == "ring_world" && i + 1 == chain.len() {
@@ -1530,7 +1644,7 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
                 };
                 let mut cost = BTreeMap::new();
                 add_into(&mut cost, &d.cost, times);
-                let (cv, _) = market(game, &cost);
+                let (cv, _) = market(&prices, &cost);
                 let step = net - prev;
                 rows.push(StageRow {
                     stage: i + 1,
@@ -1823,9 +1937,9 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
         // ---- what it is worth
         let mut out_map = deposit_output.clone();
         add_into(&mut out_map, &def.produces, 1.0);
-        let (ov, untradable) = market(game, &out_map);
+        let (ov, untradable) = market(&prices, &out_map);
         let upkeep_now = scaled(stage_upkeep(&m.kind, mode.as_deref()));
-        let (uv, _) = market(game, &upkeep_now);
+        let (uv, _) = market(&prices, &upkeep_now);
         let mut reasons = Vec::new();
         let mut shares_out: Vec<(String, f64)> = Vec::new();
         let has_out = out_map.values().any(|v| *v > 0.0);
@@ -1866,12 +1980,12 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
                 let mult = if uv > 0.0 { Some(ov / uv) } else { None };
                 match mult {
                     Some(x) => reasons.push(format!(
-                        "At base market prices its output is worth {} energy a month against {} for its upkeep: {}× what it costs to run.",
+                        "At today's market prices its output is worth {} trade a month against {} for its upkeep: {}× what it costs to run.",
                         num_text(ov.round()),
                         num_text(uv.round()),
                         num_text((x * 10.0).round() / 10.0)
                     )),
-                    None => reasons.push(format!("Its output is worth {} energy a month at base market prices, and it costs nothing to run.", num_text(ov.round()))),
+                    None => reasons.push(format!("Its output is worth {} trade a month at today's market prices, and it costs nothing to run.", num_text(ov.round()))),
                 }
                 let (v, c) = match mult {
                     None => ("Best value", "best"),
@@ -1946,8 +2060,8 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
         };
         let next_payback_months = match &next_cost {
             Some(c) if !next_gain.is_empty() => {
-                let gv = market(game, &next_gain).0 - market(game, &next_upkeep_rise).0;
-                let (cv, _) = market(game, c);
+                let gv = market(&prices, &next_gain).0 - market(&prices, &next_upkeep_rise).0;
+                let (cv, _) = market(&prices, c);
                 (gv > 0.0 && cv > 0.0).then(|| cv / gv)
             }
             _ => None,
@@ -2390,7 +2504,7 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
                 _ => (Vec::new(), None, None),
             }
         };
-        let (cost_value, _) = market(game, &cost);
+        let (cost_value, _) = market(&prices, &cost);
         let places: Option<Places> = if *rule == "any" {
             None
         } else {
@@ -2512,8 +2626,8 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
                 *r = format!("Upkeep {} a month.", amounts_text(game, &potential_upkeep));
             }
         }
-        let (pot_value, _) = market(game, &potential);
-        let (up_value, _) = market(game, &potential_upkeep);
+        let (pot_value, _) = market(&prices, &potential);
+        let (up_value, _) = market(&prices, &potential_upkeep);
         let payback_months = (pot_value - up_value > 0.0 && cost_value > 0.0)
             .then(|| cost_value / (pot_value - up_value));
         let verdict = match payback_months {
@@ -2523,7 +2637,7 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
             None => verdict,
         };
         if let Some(m) = payback_months {
-            let (_, unpriced) = market(game, &cost);
+            let (_, unpriced) = market(&prices, &cost);
             let extra = if unpriced.is_empty() {
                 String::new()
             } else {
@@ -2540,7 +2654,7 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
             reasons.insert(
                 0,
                 format!(
-                    "At the market's base prices it costs {} energy in all{extra} and makes {} a month after upkeep: it pays for itself in {} once finished.",
+                    "At today's market prices it costs {} trade in all{extra} and makes {} a month after upkeep: it pays for itself in {} once finished.",
                     num_text(cost_value.round()),
                     num_text((pot_value - up_value).round()),
                     months_text(m)
@@ -2680,6 +2794,46 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
         mining_deposits_income,
         station_bonus: emp_g.clone(),
         year,
+        modifiers: [
+            "megastructure_build_speed_mult",
+            "megastructures_cost_mult",
+            "megastructures_unity_cost_mult",
+            "megastructures_upkeep_mult",
+        ]
+        .iter()
+        .map(|k| (k.to_string(), em.get(k), mod_sources(k)))
+        .filter(|(_, v, _)| *v != 0.0)
+        .collect(),
+        market: MarketView {
+            source: match &snap.market {
+                Some(m) if m.galactic_enabled && m.galactic_access => "galactic market",
+                Some(_) => "internal market",
+                None => "base prices",
+            }
+            .to_string(),
+            prices: [
+                "energy",
+                "minerals",
+                "food",
+                "consumer_goods",
+                "alloys",
+                "volatile_motes",
+                "exotic_gases",
+                "rare_crystals",
+                "sr_living_metal",
+                "sr_zro",
+                "sr_dark_matter",
+            ]
+            .iter()
+            .filter_map(|k| {
+                Some(PriceRow {
+                    resource: n.key(k),
+                    price: *prices.get(*k)?,
+                    base: *game.world.market_value.get(*k)?,
+                })
+            })
+            .collect(),
+        },
     }
 }
 

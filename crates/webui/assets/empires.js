@@ -29,7 +29,7 @@
     small_ship_fallen_empire: 2, large_ship_fallen_empire: 4, massive_ship_fallen_empire: 5,
     marauder_corvette: 1, marauder_destroyer: 2, marauder_cruiser: 3, marauder_galleon: 4};
   const hullW = k => HULL[k] != null ? HULL[k] : /_stage_3$/.test(k) ? 4 : /_stage_2$/.test(k) ? 3 : /_stage_1$/.test(k) ? 2 : 2;
-  const pips = (key, n, cap) => { const k = Math.min(n, cap || 24); return `<span class="pips h${hullW(key)}" aria-hidden="true">${'<i></i>'.repeat(k)}${n > k ? `<em>+${n - k}</em>` : ''}</span>`; };
+  const pips = (key, n, cap) => { const k = Math.min(n, cap || 24); return `<span class="pips h${hullW(key)}" aria-hidden="true"><span class="pp">${'<i></i>'.repeat(k)}</span>${n > k ? `<em>+${n - k}</em>` : ''}</span>`; };
   const pw = v => v == null ? H.na() : A.short(v);
   const ratioText = (a, b) => {
     if (!a && !b) return 'Even';
@@ -174,7 +174,7 @@
         </summary>
         <div class="sptr">${x.traits.map(t => `<span class="trt">${trait(t, 20)}<span>${esc(t.name)}</span></span>`).join('') || '<span class="faint">No other traits</span>'}</div></details>`;
       }).join('')}
-      <div class="wnote">Habitability from traits and world type alone, before technology, planet features and edicts.</div>
+      <div class="wnote">Habitability on each world type: the species' traits plus the empire's techs, traditions, perks and civics, before a planet's own features.</div>
     </section>`;
   }
   function planetBox(c) {

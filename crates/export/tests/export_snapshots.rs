@@ -328,3 +328,50 @@ fn no_internal_keys_leak_into_markdown() {
     }
     let _ = Path::new("");
 }
+
+/// Habitability worked out from the game files and the empire's modifiers
+/// matches what the game records on every pop group of the player's colonies.
+#[test]
+fn habitability_matches_the_save() {
+    let Some(g) = game() else {
+        eprintln!("skipping: no Stellaris install found (set STELLARIS_GAME_PATH)");
+        return;
+    };
+    for name in [MID, "early_2200_new_start.sav"] {
+        let s = snap(name);
+        let em = stellaris_export::mods::empire_modifiers(&s, g);
+        let ehab = stellaris_gamedata::world::EmpireHab {
+            tolerance: em.get("pop_environment_tolerance"),
+            floor: em.get("habitability_floor_add"),
+            ceil: em.get("habitability_ceil_add"),
+        };
+        let bodies: std::collections::BTreeMap<u64, &stellaris_save::model::Body> =
+            s.territory.iter().map(|b| (b.id.0, b)).collect();
+        let (mut checked, mut wrong) = (0, Vec::new());
+        for p in &s.planets {
+            let (Some(pid), Some(class)) = (p.planet_id, p.class.as_deref()) else {
+                continue;
+            };
+            let Some(b) = bodies.get(&pid.0) else {
+                continue;
+            };
+            for pg in &p.pop_groups {
+                let (Some(sp), Some(rec)) = (pg.species.as_ref(), pg.habitability) else {
+                    continue;
+                };
+                let Some(spec) = s.species.get(sp) else {
+                    continue;
+                };
+                let v = g
+                    .world
+                    .habitability(&spec.traits, class, &b.modifiers, &b.deposits, ehab);
+                checked += 1;
+                if (v - rec).abs() > 0.011 {
+                    wrong.push(format!("{class}: computed {v:.3}, recorded {rec:.3}"));
+                }
+            }
+        }
+        assert!(checked > 0, "{name}: no pop groups with habitability");
+        assert!(wrong.is_empty(), "{name}: {wrong:?}");
+    }
+}

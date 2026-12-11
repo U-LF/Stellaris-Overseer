@@ -124,7 +124,7 @@ _Values are as recorded in the save, rounded to 1 decimal(s), unless a line says
 
 ## Megastructures
 
-_Monthly amounts from the game files for your empire. "Worth" is output minus upkeep, both valued at the galactic market's base prices in energy (1 alloy = 4 energy, 1 mineral = 1 energy, and so on); "pays back" is how long the build cost takes to earn back from that._
+_Monthly amounts from the game files for your empire; you have no megastructure build speed, cost or upkeep bonuses. "Worth" is output minus upkeep, valued in trade (the market's currency) at today's prices on your internal market, before trade fees; trade per unit: energy credits 1, minerals 1, food 1, consumer goods 2, alloys 4. "Pays back" is how long the build cost takes to earn back from that._
 
 ### Yours (0)
 
@@ -154,13 +154,14 @@ Nothing you can build right now.
 
 ## Research & traditions
 
-| Area | Research a month | Researching | Done | Cost for you | Time left |
-|---|---:|---|---:|---:|---|
-| Physics | 15.6 | nothing being researched (no queue in save) | - | - | - |
-| Society | 12.6 | nothing being researched (no queue in save) | - | - | - |
-| Engineering | 12.6 | nothing being researched (no queue in save) | - | - | - |
+| Area | Research a month | Speed bonus | Researching | Done | Cost for you | Time left |
+|---|---:|---:|---|---:|---:|---|
+| Physics | 15.6 | +2% | nothing being researched (no queue in save) | - | - | - |
+| Society | 12.6 | +2% | nothing being researched (no queue in save) | - | - | - |
+| Engineering | 12.6 | +2% | nothing being researched (no queue in save) | - | - | - |
 
-_Cost for you = the game-file base cost × 1: empire size 50 adds 0%. Time left is at this month's research income._
+_Cost for you = the game-file base cost × 1: empire size 50 adds 0%. Time left is at this month's research income with your research speed bonus._
+_Research speed: Head of Research +2%._
 
 Current research options:
 
@@ -223,7 +224,7 @@ Current research options:
 
 - Main species: Human (Continental Preference, ideal world: Continental World)
 - Searched: 1 system you own, 13 planets and moons
-- Habitability is your species' base value for the world (traits, world type and the planet's own modifiers); "seen" is the best it already has on a colony of that type.
+- Habitability is your species' value there as the game works it out: traits, world type, the planet's own modifiers and your empire's bonuses. It matches what the game records on your colonies.
 
 ### You can settle now (0)
 

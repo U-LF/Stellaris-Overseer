@@ -105,6 +105,12 @@ pub struct EmpireRecord {
     pub their_view: Option<RelationFacts>,
     /// `intel_manager.intel` entry of the player for this country.
     pub intel: Option<i64>,
+    /// Its researched techs (with levels), traditions and ascension perks, for
+    /// working out its own modifiers (not written out).
+    #[serde(skip)]
+    pub research: Vec<crate::model::ResearchedTech>,
+    #[serde(skip)]
+    pub traditions: crate::model::Traditions,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -589,6 +595,8 @@ fn empire(
         .map(|r| relation_facts(r, truces));
     let is_player = id == player;
     Ok(EmpireRecord {
+        research: crate::extract::economy::research(c).researched,
+        traditions: crate::extract::economy::traditions(c),
         header: empire_header(id, c),
         country_type,
         military_power: c.f64("military_power"),

@@ -172,8 +172,8 @@
     const gsum = rows.filter(r => r.v > 0).reduce((s, r) => s + r.v, 0), usum = -rows.filter(r => r.v < 0).reduce((s, r) => s + r.v, 0);
     const mx = Math.max(1e-9, ...rows.map(r => Math.abs(r.v)));
     return `<section class="box meg">${H.ttl('Megastructures', '<a data-act="view:megastructures" href="#megastructures">ALL ▸</a>')}
-      ${rows.length ? `<div class="bars mgf">${rows.map(r => `<div class="row" title="${esc(named(r.o.kind))}: ${r.v > 0 ? 'about +' + A.num(r.v, 1) + ' a month at base deposit value' : A.num(-r.v, 1) + ' upkeep a month'}"><span class="nm">${esc(named(r.o.kind))}<small>${esc(r.o.system || '')}</small></span>${H.bar(Math.abs(r.v) / mx, '', r.v > 0 ? '█' : '▓')}<span class="v b1">${r.v > 0 ? '+' : '−'}${A.short(Math.abs(r.v))}</span></div>`).join('')}</div>
-        ${gsum ? `<div class="note">About +${A.short(gsum)}${mining ? ` of the ${A.short(mining)} under Mining Deposits` : ''} comes from your megastructures, at base deposit value.</div>` : ''}
+      ${rows.length ? `<div class="bars mgf">${rows.map(r => `<div class="row" title="${esc(named(r.o.kind))}: ${r.v > 0 ? '+' + A.num(r.v, 1) + ' a month through its deposits' : A.num(-r.v, 1) + ' upkeep a month'}"><span class="nm">${esc(named(r.o.kind))}<small>${esc(r.o.system || '')}</small></span>${H.bar(Math.abs(r.v) / mx, '', r.v > 0 ? '█' : '▓')}<span class="v b1">${r.v > 0 ? '+' : '−'}${A.short(Math.abs(r.v))}</span></div>`).join('')}</div>
+        ${gsum ? `<div class="note">+${A.short(gsum)}${mining ? ` of the ${A.short(mining)} under Mining Deposits` : ''} comes from your megastructures: the game books their output there.</div>` : ''}
         ${usum ? `<div class="note">Their upkeep, ${A.short(usum)} a month, is under Megastructures in Where it goes.</div>` : ''}`
       : `<div class="empty">Your megastructures make and cost no ${esc(x.name || 'of this')}</div>`}
     </section>`;

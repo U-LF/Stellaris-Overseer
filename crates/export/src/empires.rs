@@ -97,8 +97,8 @@ pub struct SpeciesCard {
     pub preference: Option<Named>,
     /// Every other trait.
     pub traits: Vec<Named>,
-    /// Base habitability on each settleable planet class (traits and class only,
-    /// before technology and planet modifiers).
+    /// Habitability on each settleable planet class: traits, class and the
+    /// empire's own bonuses (techs, traditions...), before a planet's own modifiers.
     pub hab: Vec<HabCell>,
 }
 
@@ -126,6 +126,17 @@ const HAB_CLASSES: [&str; 10] = [
 fn species_cards(snap: &Snapshot, game: &GameData, e: &EmpireRecord) -> Vec<SpeciesCard> {
     let n = Names { game };
     let w = &game.world;
+    // habitability with the empire's own bonuses (its techs, traditions, ...)
+    let em = if e.header.country == snap.empire.country {
+        crate::mods::empire_modifiers(snap, game)
+    } else {
+        crate::mods::country_modifiers(game, &e.header, &e.research, &e.traditions)
+    };
+    let ehab = stellaris_gamedata::world::EmpireHab {
+        tolerance: em.get("pop_environment_tolerance"),
+        floor: em.get("habitability_floor_add"),
+        ceil: em.get("habitability_ceil_add"),
+    };
     let founder = e.header.founder_species.map(|s| s.0);
     let total: f64 = e.species_pops.iter().map(|(_, p)| p).sum();
     let mut list: Vec<(u64, f64)> = e.species_pops.clone();
@@ -193,7 +204,7 @@ fn species_cards(snap: &Snapshot, game: &GameData, e: &EmpireRecord) -> Vec<Spec
                     .map(|c| HabCell {
                         class: n.key(c),
                         climate: w.planet_classes.get(c).and_then(|d| d.climate.clone()),
-                        value: w.base_habitability(&sp.traits, c, &[], &[]),
+                        value: w.habitability(&sp.traits, c, &[], &[], ehab),
                     })
                     .collect(),
             })

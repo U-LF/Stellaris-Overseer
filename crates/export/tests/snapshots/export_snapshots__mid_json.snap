@@ -15,8 +15,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
           "key": "pc_toxic",
           "name": "Toxic World"
         },
-        "habitability": 1.0,
-        "habitability_seen": true,
+        "habitability": 0.9,
         "name": "Nemozi IV",
         "planet_id": 6377,
         "ready": false,
@@ -33,8 +32,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
           "key": "pc_toxic",
           "name": "Toxic World"
         },
-        "habitability": 1.0,
-        "habitability_seen": true,
+        "habitability": 0.9,
         "name": "Hoeddim II",
         "planet_id": 6478,
         "ready": false,
@@ -43,6 +41,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
       }
     ],
     "bodies": 383,
+    "bonus_sources": [],
     "class_counts": [
       [
         {
@@ -101,6 +100,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         4
       ]
     ],
+    "empire_bonus": 0.0,
     "seen": [
       {
         "class": {
@@ -146,7 +146,6 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
     "systems": 35,
     "targets": [
       {
-        "base_habitability": 0.30000000000000004,
         "blockers": [
           {
             "key": "d_dangerous_wildlife_blocker",
@@ -212,11 +211,11 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
             "name": "Searing Desert"
           }
         ],
+        "habitability": 0.30000000000000004,
         "modifiers": [],
         "name": "Med Karash IV",
         "planet_id": 5302,
         "pre_ftl": true,
-        "seen_habitability": null,
         "size": 18,
         "system": "Med Karash"
       }
@@ -231,11 +230,11 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "name": "Nemozi IV",
         "options": [
           {
-            "base_habitability": 0.9,
             "cost": {
               "energy": 10000.0
             },
             "days": 7200.0,
+            "habitability": 0.9,
             "requirements": [
               {
                 "kind": "Planet",
@@ -253,7 +252,6 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
                 "name": "Climate Restoration"
               }
             ],
-            "seen_habitability": 1.0,
             "status": "locked",
             "to": {
               "key": "pc_continental",
@@ -261,11 +259,11 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
             }
           },
           {
-            "base_habitability": 0.7,
             "cost": {
               "energy": 10000.0
             },
             "days": 7200.0,
+            "habitability": 0.7,
             "requirements": [
               {
                 "kind": "Planet",
@@ -283,7 +281,6 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
                 "name": "Climate Restoration"
               }
             ],
-            "seen_habitability": null,
             "status": "locked",
             "to": {
               "key": "pc_tropical",
@@ -291,11 +288,11 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
             }
           },
           {
-            "base_habitability": 0.7,
             "cost": {
               "energy": 10000.0
             },
             "days": 7200.0,
+            "habitability": 0.7,
             "requirements": [
               {
                 "kind": "Planet",
@@ -313,7 +310,6 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
                 "name": "Climate Restoration"
               }
             ],
-            "seen_habitability": null,
             "status": "locked",
             "to": {
               "key": "pc_ocean",
@@ -321,11 +317,11 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
             }
           },
           {
-            "base_habitability": 0.30000000000000004,
             "cost": {
               "energy": 10000.0
             },
             "days": 7200.0,
+            "habitability": 0.30000000000000004,
             "requirements": [
               {
                 "kind": "Planet",
@@ -343,7 +339,6 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
                 "name": "Climate Restoration"
               }
             ],
-            "seen_habitability": null,
             "status": "locked",
             "to": {
               "key": "pc_desert",
@@ -364,11 +359,11 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "name": "Hoeddim II",
         "options": [
           {
-            "base_habitability": 0.9,
             "cost": {
               "energy": 10000.0
             },
             "days": 7200.0,
+            "habitability": 0.9,
             "requirements": [
               {
                 "kind": "Planet",
@@ -386,7 +381,6 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
                 "name": "Climate Restoration"
               }
             ],
-            "seen_habitability": 1.0,
             "status": "locked",
             "to": {
               "key": "pc_continental",
@@ -394,11 +388,11 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
             }
           },
           {
-            "base_habitability": 0.7,
             "cost": {
               "energy": 10000.0
             },
             "days": 7200.0,
+            "habitability": 0.7,
             "requirements": [
               {
                 "kind": "Planet",
@@ -416,7 +410,6 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
                 "name": "Climate Restoration"
               }
             ],
-            "seen_habitability": null,
             "status": "locked",
             "to": {
               "key": "pc_tropical",
@@ -424,11 +417,11 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
             }
           },
           {
-            "base_habitability": 0.7,
             "cost": {
               "energy": 10000.0
             },
             "days": 7200.0,
+            "habitability": 0.7,
             "requirements": [
               {
                 "kind": "Planet",
@@ -446,7 +439,6 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
                 "name": "Climate Restoration"
               }
             ],
-            "seen_habitability": null,
             "status": "locked",
             "to": {
               "key": "pc_ocean",
@@ -454,11 +446,11 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
             }
           },
           {
-            "base_habitability": 0.30000000000000004,
             "cost": {
               "energy": 10000.0
             },
             "days": 7200.0,
+            "habitability": 0.30000000000000004,
             "requirements": [
               {
                 "kind": "Planet",
@@ -476,7 +468,6 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
                 "name": "Climate Restoration"
               }
             ],
-            "seen_habitability": null,
             "status": "locked",
             "to": {
               "key": "pc_desert",
@@ -488,7 +479,10 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "size": 19,
         "system": "Hoeddim"
       }
-    ]
+    ],
+    "terraform_cost_bonus": 0.0,
+    "terraform_sources": [],
+    "terraform_speed_bonus": 0.0
   },
   "economy": {
     "budget_found": true,
@@ -1100,6 +1094,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
       "building": [
         {
           "base_build_time": 1080.0,
+          "build_time": 1080.0,
           "cost": {
             "alloys": 500.0,
             "unity": 1000.0
@@ -4447,10 +4442,10 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
               "minerals": 32.599999999999994,
               "trade": 1.75
             },
-            "multiple": 1.6549999999999998,
+            "multiple": 1.7424999999999995,
             "name": "Arc Furnace: Equatorial Band",
-            "net_value": 13.099999999999994,
-            "payback_months": 152.6717557251909,
+            "net_value": 14.849999999999994,
+            "payback_months": 134.68013468013473,
             "process": null,
             "stage": 1,
             "upkeep": {
@@ -4469,10 +4464,10 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
               "minerals": 74.2,
               "trade": 3.5
             },
-            "multiple": 1.88,
+            "multiple": 1.9675,
             "name": "Arc Furnace: Borehole Pumps",
-            "net_value": 35.2,
-            "payback_months": 180.9954751131221,
+            "net_value": 38.7,
+            "payback_months": 167.71488469601672,
             "process": null,
             "stage": 2,
             "upkeep": {
@@ -4492,10 +4487,10 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
               "minerals": 6.0,
               "trade": 5.25
             },
-            "multiple": 3.2430000000000003,
+            "multiple": 3.2955,
             "name": "Arc Furnace: Mohole Extractors",
-            "net_value": 224.3,
-            "payback_months": 31.72924378635642,
+            "net_value": 229.55,
+            "payback_months": 31.438302331674087,
             "process": "Alloy Forging",
             "stage": 3,
             "upkeep": {
@@ -4515,10 +4510,10 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
               "minerals": 8.0,
               "trade": 7.0
             },
-            "multiple": 4.313599999999998,
+            "multiple": 4.369599999999998,
             "name": "Arc Furnace",
-            "net_value": 414.1999999999998,
-            "payback_months": 42.12743549236445,
+            "net_value": 421.1999999999998,
+            "payback_months": 41.742760240020914,
             "process": "Alloy Forging",
             "stage": 4,
             "upkeep": {
@@ -4528,17 +4523,17 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         ],
         "name": "Arc Furnace",
         "owned": 1,
-        "payback_months": 48.28585224529215,
+        "payback_months": 47.483380816714174,
         "places": {
           "galaxy": {
             "sites": [
               {
                 "bodies": 23,
                 "body": "Xirak I",
-                "full_value": 566.1999999999997,
+                "full_value": 573.1999999999997,
                 "ladder": [],
                 "owner": "Tortoka Foundation",
-                "payback_months": 35.32320734722715,
+                "payback_months": 34.89183531053735,
                 "stations": null,
                 "system": "Xirak"
               },
@@ -4570,20 +4565,20 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
               {
                 "bodies": 21,
                 "body": "Lachium I",
-                "full_value": 511.39999999999975,
+                "full_value": 515.3999999999997,
                 "ladder": [],
                 "owner": "Xanid Suzerainty",
-                "payback_months": 39.10833007430585,
+                "payback_months": 38.8048117966628,
                 "stations": null,
                 "system": "Lachium"
               },
               {
                 "bodies": 21,
                 "body": "Ynessa I",
-                "full_value": 508.39999999999975,
+                "full_value": 515.3999999999997,
                 "ladder": [],
                 "owner": "Rukkari Consciousness",
-                "payback_months": 39.33910306845006,
+                "payback_months": 38.8048117966628,
                 "stations": null,
                 "system": "Ynessa"
               },
@@ -4605,20 +4600,20 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
               {
                 "bodies": 18,
                 "body": "Suyo I",
-                "full_value": 414.1999999999998,
+                "full_value": 421.1999999999998,
                 "ladder": [],
                 "owner": null,
-                "payback_months": 48.28585224529215,
+                "payback_months": 47.483380816714174,
                 "stations": 7,
                 "system": "Suyo"
               },
               {
                 "bodies": 15,
                 "body": "Sigma Draconis I",
-                "full_value": 329.9999999999999,
+                "full_value": 331.9999999999999,
                 "ladder": [],
                 "owner": null,
-                "payback_months": 60.60606060606063,
+                "payback_months": 60.240963855421704,
                 "stations": 7,
                 "system": "Sigma Draconis"
               },
@@ -4646,7 +4641,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "produces": {},
         "rank": 1,
         "reasons": [
-          "At the market's base prices it costs 20000 energy in all (plus 7500 Unity, which has no market price) and makes 414 a month after upkeep: it pays for itself in 4 years once finished.",
+          "At today's market prices it costs 20000 trade in all (plus 7500 Unity, which has no market price) and makes 421 a month after upkeep: it pays for itself in 4 years once finished.",
           "Costs 5000 alloys in total: 3.2 years of your net alloy income.",
           "All stages take 10 years at base speed; started now it would finish around 2274.",
           "Upkeep 125 Energy Credits a month.",
@@ -4865,7 +4860,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "produces": {},
         "rank": 2,
         "reasons": [
-          "At the market's base prices it costs 12000 energy in all (plus 8500 Unity, which has no market price) and makes 160 a month after upkeep: it pays for itself in 6 years once finished.",
+          "At today's market prices it costs 12000 trade in all (plus 8500 Unity, which has no market price) and makes 160 a month after upkeep: it pays for itself in 6 years once finished.",
           "Costs 3000 alloys in total: 23 months of your net alloy income.",
           "All stages take 9 years at base speed; started now it would finish around 2273.",
           "Cheapest per output: it multiplies the star's own deposit, so a big deposit gives the most.",
@@ -5069,7 +5064,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         },
         "rank": null,
         "reasons": [
-          "At the market's base prices it costs 290000 energy in all (plus 25000 Unity, which has no market price) and makes 1900 a month after upkeep: it pays for itself in 13 years once finished.",
+          "At today's market prices it costs 290000 trade in all (plus 25000 Unity, which has no market price) and makes 1900 a month after upkeep: it pays for itself in 13 years once finished.",
           "Costs 72500 alloys in total: 46.5 years of your net alloy income.",
           "All stages take 45 years at base speed; started now it would finish around 2309.",
           "Finished, it makes 2000 Minerals a month: +577% of your Minerals income.",
@@ -7208,12 +7203,106 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
       "trade": 280.85339,
       "unity": 129.2326
     },
+    "market": {
+      "prices": [
+        {
+          "base": 1.0,
+          "price": 1.0,
+          "resource": {
+            "key": "energy",
+            "name": "Energy Credits"
+          }
+        },
+        {
+          "base": 1.0,
+          "price": 1.0,
+          "resource": {
+            "key": "minerals",
+            "name": "Minerals"
+          }
+        },
+        {
+          "base": 1.0,
+          "price": 1.0,
+          "resource": {
+            "key": "food",
+            "name": "Food"
+          }
+        },
+        {
+          "base": 2.0,
+          "price": 2.5720018,
+          "resource": {
+            "key": "consumer_goods",
+            "name": "Consumer Goods"
+          }
+        },
+        {
+          "base": 4.0,
+          "price": 4.0,
+          "resource": {
+            "key": "alloys",
+            "name": "Alloys"
+          }
+        },
+        {
+          "base": 10.0,
+          "price": 10.0,
+          "resource": {
+            "key": "volatile_motes",
+            "name": "Volatile Motes"
+          }
+        },
+        {
+          "base": 10.0,
+          "price": 10.0,
+          "resource": {
+            "key": "exotic_gases",
+            "name": "Exotic Gases"
+          }
+        },
+        {
+          "base": 10.0,
+          "price": 10.0,
+          "resource": {
+            "key": "rare_crystals",
+            "name": "Rare Crystals"
+          }
+        },
+        {
+          "base": 20.0,
+          "price": 20.0,
+          "resource": {
+            "key": "sr_living_metal",
+            "name": "Living Metal"
+          }
+        },
+        {
+          "base": 20.0,
+          "price": 20.0,
+          "resource": {
+            "key": "sr_zro",
+            "name": "Zro"
+          }
+        },
+        {
+          "base": 20.0,
+          "price": 20.0,
+          "resource": {
+            "key": "sr_dark_matter",
+            "name": "Dark Matter"
+          }
+        }
+      ],
+      "source": "internal market"
+    },
     "mining_deposits_income": {
       "alloys": 5.8,
       "energy": 227.65,
       "minerals": 259.35,
       "trade": 40.6
     },
+    "modifiers": [],
     "owned": [
       {
         "bodies": 19,
@@ -7354,7 +7443,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
           "reasons": [
             "Gives 36.1 Minerals a month for 20 Energy Credits upkeep.",
             "That is 10% of your Minerals income.",
-            "At base market prices its output is worth 36 energy a month against 20 for its upkeep: 1.8× what it costs to run.",
+            "At today's market prices its output is worth 36 trade a month against 20 for its upkeep: 1.8× what it costs to run.",
             "The next stage adds 45.6 Minerals a month, with 20 Energy Credits more upkeep, for 1000 Alloys, 1000 Unity: it pays for itself in 13 years."
           ],
           "upkeep_value": 20.0,
@@ -9431,7 +9520,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         },
         "auto_research": false,
         "current": {
-          "months_left": 25.322252664460414,
+          "months_left": 18.619303429750307,
           "progress": 1650.82958,
           "started": "2262.11.15",
           "stored_points": null,
@@ -9488,7 +9577,8 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         ],
         "per_month": 63.94259,
         "queue_found": true,
-        "queued_after": []
+        "queued_after": [],
+        "speed": 0.36
       },
       {
         "area": {
@@ -9497,7 +9587,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         },
         "auto_research": false,
         "current": {
-          "months_left": 96.77826297075973,
+          "months_left": 71.1604874784998,
           "progress": null,
           "started": "2264.06.07",
           "stored_points": 1569.6,
@@ -9578,7 +9668,8 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         ],
         "per_month": 81.09259,
         "queue_found": true,
-        "queued_after": []
+        "queued_after": [],
+        "speed": 0.36
       },
       {
         "area": {
@@ -9587,7 +9678,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         },
         "auto_research": false,
         "current": {
-          "months_left": 54.20612239823254,
+          "months_left": 39.85744293987687,
           "progress": 3073.92014,
           "started": "2261.08.01",
           "stored_points": null,
@@ -9660,15 +9751,54 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         ],
         "per_month": 63.94259,
         "queue_found": true,
-        "queued_after": []
+        "queued_after": [],
+        "speed": 0.36
       }
     ],
+    "category_speed": {},
     "cost_mult": 1.308,
     "cost_setting": 1.0,
     "empire_size": 254.0,
     "found": true,
     "repeatable_levels": [],
     "researched_count": 83,
+    "speed_sources": [
+      [
+        "Discovery Traditions Finished",
+        "all",
+        0.1
+      ],
+      [
+        "Head of Research",
+        "all",
+        0.06
+      ],
+      [
+        "Administrative AI",
+        "all",
+        0.05
+      ],
+      [
+        "Ruler: Statistician",
+        "all",
+        0.05
+      ],
+      [
+        "Engineering Research Focus: General Studies",
+        "engineering",
+        0.1
+      ],
+      [
+        "Physics Research Focus: General Studies",
+        "physics",
+        0.1
+      ],
+      [
+        "Society Research Focus: General Studies",
+        "society",
+        0.1
+      ]
+    ],
     "stored_points": [
       [
         {

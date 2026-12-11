@@ -514,6 +514,12 @@ science, constructor, ...). It is localised by its key (e.g. `corvette` →
 }
 ```
 
+`bonus_skill_level` (when present) adds to `level` for the leader's skill.
+The council is in `council_positions.council_positions.<id>`: `type` is the
+position (`common/governments/councilors`; its `modifier` is × the skill),
+`leader` the seated leader, `country` the owner. `country.<id>.ruler` is the
+ruler's **LeaderId**.
+
 ## starbase_mgr.starbases.&lt;StarbaseId&gt;
 
 ```
@@ -860,9 +866,56 @@ game-file `cost` × the galaxy's `technology` cost setting × (1 +
 `EMPIRE_SIZE_TECH_COST_PENALTY` × (empire size − `EMPIRE_SIZE_BASE`)), with
 both defines read from `common/defines` (0.002 and 100 in 4.6.2). Empire size
 765 gives × 2.33. Repeatable techs add `cost_per_level` for each level.
-"Time left" is the cost still to pay divided by this month's research income
-for that area (`budget.current_month`). Other cost modifiers (traditions,
-edicts, research agreements) are not applied, and the brief says so.
+"Time left" is the cost still to pay divided by the progress a month: this
+month's research income for that area (`budget.current_month`) × (1 +
+`all_technology_research_speed` + `country_<area>_tech_research_speed` +
+`category_<category>_research_speed_mult` for each of the tech's categories),
+with the speeds summed from your empire's modifiers (see "Empire modifiers").
+Checked on a 2302–2303 campaign: progress between the autosaves of 2302.07.01,
+2303.01.01 and 2303.07.01 was 1.420–1.425 × the research income in each area,
+and the modifiers sum to 0.42 (Discovery finisher +10%, the head of research's
+seat +10% at skill 5, Administrative AI +5%, a scientist councillor's subclass
++5%, the ruler's subclass +5%, Inquisitive +2%, Paranoid −5%, and the
+no-focus research policy +10% in each area). Research cost modifiers other
+than empire size and the galaxy setting were not found in 4.6.2's files.
+
+## Empire modifiers (game files and save)
+
+Many numbers apply the empire's own bonuses, summed the way the game adds
+them (each source's numeric `modifier` fields add together):
+
+- researched techs (`tech_status`), × the level for repeatables
+  (`common/technology`, `modifier`);
+- traditions and ascension perks (`common/traditions`, `common/ascension_perks`);
+- civics and origin, ethics and authority (`modifier` / `country_modifier`);
+- policies (`common/policies`, the chosen `option`'s `modifier`) and edicts;
+- modifiers on the empire (`country.<id>.timed_modifier.items[].modifier`,
+  looked up in `common/static_modifiers`);
+- the council (`council_positions.council_positions`, entries whose `country`
+  is the player): each seat's `modifier` × its leader's skill (`level` +
+  `bonus_skill_level`), and the `councilor_modifier` of every trait of each
+  seated leader and of the ruler (`country.<id>.ruler`), who sits on the council.
+
+`triggered_*modifier` blocks count only when their `potential` holds for the
+empire (conditions on a leader's `owner` are read as the empire). Planet, pop
+and species triggered blocks are left to the planet they belong to. Other
+empires get the same sum from their techs, traditions, perks, civics, ethics
+and authority (their policies, edicts and council are not read).
+
+## Habitability (game files and save)
+
+A species' habitability on a planet is the planet class's base value for its
+climate preference (`common/species_classes` / `planet_classes`), plus
+`pop_environment_tolerance` from the empire, plus the species traits'
+`pc_<class>_habitability` and tolerance, plus each trait's
+`triggered_planet_growth_habitability_modifier` whose condition holds there
+(`is_planet_class`, `has_climate`, `has_modifier`), plus the planet's own
+modifiers and deposits. It is clamped between `HABITABILITY_FLOOR` plus any
+`habitability_floor_add` and 1 plus any `habitability_ceil_add`. Checked on
+the 2303.02.14 save: 52 of 55 recorded pop group values match
+(`pop_groups.<id>.habitability`); the 3 that differ are pops on worlds
+conquered days earlier, which the game had not updated yet. Each autosave
+before it matched 13 of 13.
 
 ## Megastructure value (game files, not the save)
 
@@ -878,17 +931,37 @@ megastructures, in `budget.current_month`. Arc Furnace processes come from
 `common/megastructure_overclock_types` (from stage III one of them makes
 alloys).
 
-"Worth" is output minus upkeep, each valued at its galactic market base price
-in energy (`common/strategic_resources`: `market_price` / `market_amount`;
-energy = 1). "Pays back" is the build cost at those prices divided by worth.
-Effects that are not resources (research speed, naval capacity, fleet speed)
-are named but not priced.
+Build time, cost and upkeep apply the empire's
+`megastructure_build_speed_mult` (time ÷ (1 + bonus)), `megastructures_cost_mult`
+(and `megastructures_unity_cost_mult` for unity) and `megastructures_upkeep_mult`.
+Upkeep checked on the 2303.02.14 save: the eight megastructures' upkeep sums to
+exactly the budget's Megastructures line (50 alloys, 140 energy).
+
+"Worth" is output minus upkeep, valued in trade, the market's currency
+(`MARKET_RESOURCE = "trade"` in `common/defines`). One unit's price is its
+base price (`common/strategic_resources`: `market_price` / `market_amount`) ×
+(1 + today's change / 100). The change is the galactic market's
+(`market.fluctuations`) when it is founded and you have access, else your
+internal market's (`market.internal_market_fluctuations`); before trade fees.
+"Pays back" is the build cost at those prices divided by worth. Effects that
+are not resources (research speed, naval capacity, fleet speed) are named but
+not priced.
 
 Caps: some megastructures may only be built a set number of times. The game's
 check is `counter <= limit`, where the limit is a script value that adds
 `<name>_limit_add` modifiers from civics, origins and perks. At counter =
 limit the game still lets one more start (its AI stops there), and the UI and
 brief say so.
+
+## market: today's prices
+
+| Field | Meaning |
+|---|---|
+| `market.fluctuations` | One number per resource, in the order resources are defined in `common/strategic_resources` (27 in 4.6.2; the save does not name them). Percent change from the base price, bounded by `MARKET_MIN/MAX_FLUCTUATION_FROM_BASE_PRICE` (−80 to 400). |
+| `market.galactic_market_resources` | Same order: 1 where the resource is traded on the galactic market. |
+| `market.id`, `market.galactic_market_access` | Country ids, and at the same place 1 when that country can trade on the galactic market. |
+| `market.internal_market_fluctuations` | Repeated `country = <id>` then `resources = { <resource> = <change> }`: each empire's internal market. |
+| `market.enabled` | `yes` once the galactic market is founded. |
 
 ## Who would fight a war (game files and save)
 

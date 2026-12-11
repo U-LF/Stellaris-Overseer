@@ -5,6 +5,7 @@ expression: out
 Cold Fusion Power (tech_cold_fusion_power)
   Area: Physics | Tier 2 | Category: Particles
   Base cost: 2500 (game files, before modifiers)
+  Cost for you: 3270 (tech cost setting and empire size); research speed +36%
   Base weight: 75 (base weight from game files, actual draw chance depends on modifiers); has weight modifiers
   Status: researching now (1650.8 points so far)
   Availability: no special conditions
@@ -19,6 +20,7 @@ Cold Fusion Power (tech_cold_fusion_power)
 Gene Tailoring (tech_gene_tailoring)
   Area: Society | Tier 3 | Category: Biology
   Base cost: 4000 (game files, before modifiers)
+  Cost for you: 5232 (tech cost setting and empire size); research speed +36%
   Base weight: 65 (base weight from game files, actual draw chance depends on modifiers); has weight modifiers
   Status: current research option (1228 stored points)
   Availability: conditions met for this empire
@@ -34,6 +36,7 @@ Gene Tailoring (tech_gene_tailoring)
 Mega-Engineering (tech_mega_engineering)
   Area: Engineering | Tier 5 | Category: Voidcraft
   Base cost: 24000 (game files, before modifiers)
+  Cost for you: 31392 (tech cost setting and empire size); research speed +36%
   Base weight: 20 (base weight from game files, actual draw chance depends on modifiers); has weight modifiers
   Flags: rare
   Status: locked: needs Zero Point Power; tier 5 not unlocked yet (0 of 6 tier 4 engineering techs researched)
@@ -48,6 +51,7 @@ Mega-Engineering (tech_mega_engineering)
 Destroyers (tech_destroyers)
   Area: Engineering | Tier 2 | Category: Voidcraft
   Base cost: 2000 (game files, before modifiers)
+  Cost for you: 2616 (tech cost setting and empire size); research speed +36%
   Base weight: 85 (base weight from game files, actual draw chance depends on modifiers); has weight modifiers
   Status: researched
   Availability: conditions met for this empire

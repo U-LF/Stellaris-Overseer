@@ -22,7 +22,7 @@ pub use header::{
 
 use crate::gamestate::{Database, Gamestate};
 use crate::loader::LoadedSave;
-use crate::model::{Leader, SaveSummary, Snapshot, Species};
+use crate::model::{CouncilSeat, Leader, SaveSummary, Snapshot, Species};
 use planets::block_of;
 
 /// Indexed database blocks shared by the extractors.
@@ -109,6 +109,40 @@ pub fn snapshot(save: &LoadedSave, player_override: Option<u64>) -> Result<Snaps
                 .collect()
         })
         .unwrap_or_default();
+    // `country.<id>.timed_modifier.items`: modifiers on the empire itself (static_modifiers).
+    let country_modifiers: Vec<String> = country
+        .path_block(&["timed_modifier", "items"])
+        .map(|items| {
+            items
+                .items
+                .iter()
+                .filter_map(|n| n.as_block())
+                .chain(items.fields.iter().filter_map(|f| f.value.as_block()))
+                .filter_map(|b| b.string("modifier"))
+                .collect()
+        })
+        .unwrap_or_default();
+    let market = market_prices(gs, player.country.0);
+    // `council_positions.council_positions`: the player's council seats and who holds them.
+    let mut council = Vec::new();
+    match gs.database(&["council_positions", "council_positions"]) {
+        Ok(db) => {
+            for k in db.keys() {
+                let Ok(Some(n)) = db.get(k) else { continue };
+                let Some(b) = n.as_block() else { continue };
+                if b.u64("country") != Some(player.country.0) {
+                    continue;
+                }
+                if let Some(position) = b.string("type") {
+                    council.push(CouncilSeat {
+                        position,
+                        leader: b.u64("leader").map(LeaderId),
+                    });
+                }
+            }
+        }
+        Err(e) => ctx.note(format!("council positions could not be read: {e}")),
+    }
     let diplomacy = match empires::diplomacy(gs, &ctx, player.country) {
         Ok(d) => d,
         Err(e) => {
@@ -173,6 +207,9 @@ pub fn snapshot(save: &LoadedSave, player_override: Option<u64>) -> Result<Snaps
     let mut leader_ids: BTreeSet<LeaderId> = BTreeSet::new();
     leader_ids.extend(planets.iter().filter_map(|p| p.governor));
     leader_ids.extend(fr.fleets.iter().filter_map(|f| f.admiral));
+    leader_ids.extend(council.iter().filter_map(|c| c.leader));
+    let ruler = country.u64("ruler").map(LeaderId);
+    leader_ids.extend(ruler);
 
     let mut species = BTreeMap::new();
     for id in species_ids {
@@ -191,6 +228,7 @@ pub fn snapshot(save: &LoadedSave, player_override: Option<u64>) -> Result<Snaps
                     name: b.get("name").and_then(NameTemplate::from_node),
                     class: b.string("class"),
                     level: b.i64("level"),
+                    bonus_skill: b.i64("bonus_skill_level"),
                     traits: b
                         .get_all("traits")
                         .filter_map(Node::as_str)
@@ -224,6 +262,10 @@ pub fn snapshot(save: &LoadedSave, player_override: Option<u64>) -> Result<Snaps
         galaxy,
         megastructure_state,
         country_variables,
+        country_modifiers,
+        market,
+        council,
+        ruler,
         diplomacy,
         megastructures,
         megastructures_building,
@@ -251,4 +293,49 @@ pub(crate) fn species_record(b: &Block) -> Species {
             })
             .unwrap_or_default(),
     }
+}
+
+/// `market`: the galactic market's price changes (one per resource, in
+/// `common/strategic_resources` order), whether the player can trade there, and
+/// the player's own internal market price changes (`resource = change`).
+fn market_prices(gs: &crate::Gamestate, player: u64) -> Option<crate::model::MarketPrices> {
+    let m = gs.parse_path(&["market"]).ok()??;
+    let m = m.as_block()?;
+    let nums = |k: &str| m.block(k).map(|b| b.items_f64()).unwrap_or_default();
+    let ids = nums("id");
+    let access = nums("galactic_market_access");
+    let galactic_access = ids
+        .iter()
+        .position(|i| *i as u64 == player)
+        .and_then(|i| access.get(i))
+        .is_some_and(|a| *a > 0.0);
+    let mut internal = std::collections::BTreeMap::new();
+    if let Some(b) = m.block("internal_market_fluctuations") {
+        let mut cur: Option<u64> = None;
+        for f in &b.fields {
+            match f.key.as_str() {
+                "country" => cur = f.value.as_f64().map(|v| v as u64),
+                "resources" if cur == Some(player) => {
+                    if let Some(r) = f.value.as_block() {
+                        for x in &r.fields {
+                            if let Some(v) = x.value.as_f64() {
+                                internal.insert(x.key.clone(), v);
+                            }
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    Some(crate::model::MarketPrices {
+        galactic_enabled: m.str("enabled") == Some("yes"),
+        galactic_access,
+        galactic: nums("fluctuations"),
+        galactic_traded: nums("galactic_market_resources")
+            .iter()
+            .map(|v| *v > 0.0)
+            .collect(),
+        internal,
+    })
 }

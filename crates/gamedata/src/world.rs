@@ -27,6 +27,10 @@ pub struct WorldDefs {
     /// (`common/strategic_resources`: market_price / market_amount; energy = 1).
     #[serde(default)]
     pub market_value: BTreeMap<String, f64>,
+    /// Every resource in `common/strategic_resources` order (the save's market
+    /// arrays follow it).
+    #[serde(default)]
+    pub resource_order: Vec<String>,
     /// `common/megastructure_overclock_types`: numeric `megastructure_modifier`
     /// fields of each mode (Arc Furnace smelting processes change energy upkeep).
     #[serde(default)]
@@ -61,6 +65,24 @@ pub struct HabTrait {
     pub tolerance: f64,
     /// `habitability_floor_add`.
     pub floor: f64,
+    /// `habitability_ceil_add`.
+    #[serde(default)]
+    pub ceil: f64,
+    /// `triggered_planet_growth_habitability_modifier` blocks: a planet
+    /// condition and the habitability fields it adds there.
+    #[serde(default)]
+    pub triggered: Vec<(Cond, Vec<(String, f64)>)>,
+}
+
+/// Empire-wide habitability modifiers (techs, traditions, civics...).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct EmpireHab {
+    /// `pop_environment_tolerance`
+    pub tolerance: f64,
+    /// `habitability_floor_add`
+    pub floor: f64,
+    /// `habitability_ceil_add`
+    pub ceil: f64,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -137,10 +159,32 @@ impl WorldDefs {
         for (_, doc) in load_dir(&common.join("traits"), warnings) {
             let local = vars.with_local(&doc);
             for (key, b) in definitions(&doc) {
-                let Some(m) = b.block("modifier") else {
-                    continue;
-                };
                 let mut t = HabTrait::default();
+                for tb in b
+                    .fields
+                    .iter()
+                    .filter(|f| f.key == "triggered_planet_growth_habitability_modifier")
+                    .filter_map(|f| f.value.as_block())
+                {
+                    let fields: Vec<(String, f64)> = numbers(tb, &local)
+                        .into_iter()
+                        .filter(|(k, _)| {
+                            k == "pop_environment_tolerance"
+                                || k == "habitability_floor_add"
+                                || k == "habitability_ceil_add"
+                                || (k.starts_with("pc_") && k.ends_with("_habitability"))
+                        })
+                        .collect();
+                    if !fields.is_empty() {
+                        let c = tb
+                            .block("potential")
+                            .map(Cond::from_block)
+                            .unwrap_or(Cond::All(Vec::new()));
+                        t.triggered.push((c, fields));
+                    }
+                }
+                let empty = Block::default();
+                let m = b.block("modifier").unwrap_or(&empty);
                 for f in &m.fields {
                     let Some(v) = f.value.as_str().and_then(|x| local.number(x)) else {
                         continue;
@@ -155,9 +199,16 @@ impl WorldDefs {
                         t.tolerance += v;
                     } else if f.key == "habitability_floor_add" {
                         t.floor += v;
+                    } else if f.key == "habitability_ceil_add" {
+                        t.ceil += v;
                     }
                 }
-                if !t.classes.is_empty() || t.tolerance != 0.0 || t.floor != 0.0 {
+                if !t.classes.is_empty()
+                    || t.tolerance != 0.0
+                    || t.floor != 0.0
+                    || t.ceil != 0.0
+                    || !t.triggered.is_empty()
+                {
                     w.hab_traits.insert(key.to_string(), t);
                 }
             }
@@ -263,6 +314,9 @@ impl WorldDefs {
         for (_, doc) in load_dir(&common.join("strategic_resources"), warnings) {
             let local = vars.with_local(&doc);
             for (key, b) in definitions(&doc) {
+                if !w.resource_order.iter().any(|k| k == key) {
+                    w.resource_order.push(key.to_string());
+                }
                 let num = |k: &str| {
                     b.get(k)
                         .and_then(|n| n.as_str())
@@ -404,23 +458,65 @@ impl WorldDefs {
         modifiers: &[String],
         deposits: &[String],
     ) -> f64 {
+        self.habitability(traits, class, modifiers, deposits, EmpireHab::default())
+    }
+
+    /// A species' habitability on a planet, as the game works it out: the
+    /// planet class's tolerance, the species traits (including their
+    /// planet-dependent blocks), the planet's modifiers and deposits and the
+    /// empire's own modifiers, held between the floor and the ceiling.
+    pub fn habitability(
+        &self,
+        traits: &[String],
+        class: &str,
+        modifiers: &[String],
+        deposits: &[String],
+        empire: EmpireHab,
+    ) -> f64 {
         let pc = self.planet_classes.get(class);
-        let mut v = pc.map_or(0.0, |c| c.tolerance);
+        let climate = pc.and_then(|c| c.climate.clone());
+        let mut v = pc.map_or(0.0, |c| c.tolerance) + empire.tolerance;
         let mut floor = self
             .defines
             .get("HABITABILITY_FLOOR")
             .copied()
-            .unwrap_or(0.0);
-        for t in traits.iter().filter_map(|t| self.hab_traits.get(t)) {
-            v += t.classes.get(class).copied().unwrap_or(0.0) + t.tolerance;
-            floor += t.floor;
-        }
-        v += self.tolerance_from(modifiers, deposits);
-        let ceil = self
+            .unwrap_or(0.0)
+            + empire.floor;
+        let mut ceil = self
             .defines
             .get("HABITABILITY_CEIL")
             .copied()
-            .unwrap_or(1.0);
+            .unwrap_or(1.0)
+            + empire.ceil;
+        let here = |key: &str, value: &str| -> Option<bool> {
+            match key {
+                "is_planet_class" => Some(value == class),
+                "has_climate" => climate.as_deref().map(|c| c == value),
+                "has_modifier" => Some(modifiers.iter().any(|m| m == value)),
+                "exists" if value == "planet" => Some(true),
+                _ => None,
+            }
+        };
+        for t in traits.iter().filter_map(|t| self.hab_traits.get(t)) {
+            v += t.classes.get(class).copied().unwrap_or(0.0) + t.tolerance;
+            floor += t.floor;
+            ceil += t.ceil;
+            for (c, fields) in &t.triggered {
+                if eval3(c, &here) != Some(true) {
+                    continue;
+                }
+                for (k, x) in fields {
+                    match k.as_str() {
+                        "pop_environment_tolerance" => v += x,
+                        "habitability_floor_add" => floor += x,
+                        "habitability_ceil_add" => ceil += x,
+                        _ if k.strip_suffix("_habitability") == Some(class) => v += x,
+                        _ => {}
+                    }
+                }
+            }
+        }
+        v += self.tolerance_from(modifiers, deposits);
         v.min(ceil).max(floor)
     }
 

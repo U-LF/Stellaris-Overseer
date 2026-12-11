@@ -1,283 +1,175 @@
-# Stellaris Advisor (Stage 1)
+<div align="center">
 
-A local, **read-only** tool for Stellaris (tested with 4.6.1 and 4.6.2 on Windows/Steam):
+# Stellaris Overseer
 
-* **Status export**: your empire's state (economy, research, planets, fleets,
-  starbases) as clean Markdown or JSON, ready to paste into an LLM chat.
-* **Tech tree**: every technology with its state for your empire (researched,
-  researching, current option, available, locked, may not be available), as an
-  offline HTML page, a text view, or one tech at a time.
-* **Web UI**: a local page with all of the above that refreshes when the game
-  writes a new save.
+**A read-only companion for Stellaris. It reads your saves and the game files and shows your whole empire on one local dashboard.**
 
-## What it never does
+Plan megastructures, find worlds to settle, check who would fight a war, and browse a tech tree that knows your save.
+It also builds a status brief you can paste into any AI chat.
 
-* It never opens your original save. Each save is copied to a temp folder and
-  read from there. A save that is still being written is retried.
-* It never writes to the game folder or the save folders, never reads game
-  memory, never sends input to the game, and never reads event/story files.
-* It has no LLM integration and needs no network. The web UI listens on
-  127.0.0.1 only.
-* It does not invent numbers. Values come straight from the save. Names, costs,
-  tiers and prerequisites come from your installed game files. Anything missing
-  is shown as "not found in save". Field-by-field notes are in
-  [docs/save-format.md](docs/save-format.md).
+[![Stellaris 4.6.2](https://img.shields.io/badge/Stellaris-4.6.2%20Corona%20Borealis-8b1a1a)](#compatibility)
+[![Platform: Windows](https://img.shields.io/badge/platform-Windows%20%C2%B7%20Steam-1f1f1f)](#compatibility)
+[![Rust 1.80+](https://img.shields.io/badge/rust-1.80%2B-b7410e?logo=rust)](https://www.rust-lang.org)
+[![License: MIT](https://img.shields.io/badge/license-MIT-c9a227)](LICENSE)
+[![Read-only](https://img.shields.io/badge/saves-read--only-2d6a4f)](#safety)
 
-## Setup
+![Overview: alerts, resources, research, fleets and colonies at a glance](docs/screenshots/overview.png)
 
-1. Install Rust (stable, 1.80 or newer) from rustup.rs.
-2. Build:
+</div>
+
+> **Unofficial fan project.** Not affiliated with, endorsed by or sponsored by Paradox Interactive.
+> Stellaris is a trademark of Paradox Interactive AB. This tool ships no game files: names, icons and art are read
+> from **your own** installed copy of the game at run time.
+
+## Contents
+
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Compatibility](#compatibility)
+- [Safety](#safety)
+- [Getting started](#getting-started)
+- [Usage](#usage)
+- [The status brief](#the-status-brief)
+- [Where the numbers come from](#where-the-numbers-come-from)
+- [Configuration](#configuration)
+- [Development](#development)
+- [Known limitations and roadmap](#known-limitations-and-roadmap)
+- [Contributing](#contributing)
+- [License](#license)
+
+## Features
+
+| | |
+|---|---|
+| **Live dashboard** | Follows your newest save and autosave and refreshes within seconds of the game writing one. Eight views, keyboard driven (keys 1 to 8). |
+| **Needs attention** | Alerts that follow the game's own thresholds: resources about to run out, war exhaustion in your wars, unstable or crime-ridden colonies, housing and amenity shortages, idle research, capacity over the limit, and pops idle while jobs stay open. Repeated problems collapse into one line. |
+| **Economy** | Every resource's income and spending by source, which colonies make or use it, and your policies and edicts. |
+| **Planets and new worlds** | Each colony's stability, housing, amenities, jobs, pops and districts. Worlds in your borders to settle now, to terraform first and into what, and the strongest worlds you could have. |
+| **Megastructures** | Yours, stage by stage, with output, upkeep, value and payback. What to build next, ranked by value, with the best sites in your borders, your neighbours' and the rest of the galaxy, plus what's still locked and what unlocks it. |
+| **Military** | Fleet power per fleet, hull mix, stations, civilian fleets, starbases and outposts. |
+| **Empires and war check** | Every empire grouped as normal, fallen or marauder, with fleet power, hulls, ship designs and their loadouts, species and habitability, planets and resources. **War check** shows who would fight on each side if you declared war on one of them, following the game's own rules for federations, defensive pacts, guarantees, overlords and subjects. |
+| **Research and tech tree** | What each tech costs *your* empire and how long it will take at your research income and speed bonuses. A left-to-right tech tree with real icons, which techs you can get, why some may be unavailable, what each tech does and unlocks, and for dangerous techs what the danger is. |
+| **Status brief** | One click copies your empire's state as Markdown or JSON, ready to paste into any AI chat. Pick the sections; `export.toml` controls the detail. |
+| **Offline tech tree page** | `techtree.html` is a single self-contained file that works without the app. |
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Economy view](docs/screenshots/economy.png) **Economy**: pick a resource to see where it comes from and goes. | ![New worlds](docs/screenshots/new-worlds.png) **New worlds**: what to settle, what to terraform, what's strongest. |
+| ![Megastructures](docs/screenshots/megastructures.png) **Megastructures**: value stage by stage and the best place to build next. | ![Military](docs/screenshots/military.png) **Military**: your order of battle. |
+| ![War check](docs/screenshots/war-check.png) **War check**: who joins each side, and why. | ![Research](docs/screenshots/research.png) **Research**: real cost and time left, per area. |
+| ![Tech tree](docs/screenshots/tech-tree.png) **Tech tree**: a tech's cost, effects and dangers. | ![Copy brief](docs/screenshots/copy-brief.png) **Copy brief**: Markdown or JSON for any AI chat. |
+
+## Compatibility
+
+| | |
+|---|---|
+| **Game version** | Stellaris **4.6.2 "Corona Borealis"** (also tested with 4.6.1). Other versions load, and the header shows a warning when the save and the installed game differ. Each game patch can change the save format, so expect to update the tool after major patches. |
+| **Platform** | Windows 10/11 with the Steam version of the game. The game folder and save folders (Documents and Steam Cloud) are found automatically. |
+| **DLC** | Uses the DLC the save records. List DLC you don't own in the config so locked techs are marked correctly. |
+| **Mods** | **Not supported yet.** Definitions come from the base game only, so a modded game can show missing techs, raw names or wrong values. |
+| **Saves** | Regular single-player saves and autosaves. Tested on a 2200 start, a 2264 mid-game and a 2303 late-game save, all regular (non-gestalt) empires. |
+
+## Safety
+
+- **Your saves are never touched.** Each save is copied to a temp folder and read from there; a save still being written is retried.
+- It never writes to the game folder or the save folders, never reads game memory, never sends input to the game, and never reads event or story files.
+- **No network, no account, no AI built in.** The web UI listens on `127.0.0.1` only. Nothing leaves your PC unless you paste it somewhere.
+- **No made-up numbers.** Values come from the save or from your installed game files. Anything missing shows as "not found in save". Field-by-field notes are in [docs/save-format.md](docs/save-format.md).
+
+## Getting started
+
+There are no prebuilt downloads yet, so you build it with Rust:
+
+1. Install Rust (stable, 1.80 or newer) from [rustup.rs](https://rustup.rs).
+2. Build the app:
 
    ```powershell
+   git clone https://github.com/U-LF/Stellaris-Overseer.git
+   cd Stellaris-Overseer
    cargo build --release
    ```
 
-   The program is `target\release\stellaris-advisor.exe`. You can copy it anywhere.
-3. Optional: create a config file with your paths filled in:
+3. Start the dashboard. It opens in your browser and follows your newest save:
 
    ```powershell
-   .\target\release\stellaris-advisor.exe config init
+   .\target\release\stellaris-advisor.exe ui
    ```
 
-   This writes `stellaris-advisor.toml` to the current folder. The game folder
-   (Steam libraries) and save folders (Documents and Steam Cloud) are detected
-   automatically, so the file is only needed to override something.
-   `stellaris-advisor.example.toml` shows every setting.
+The program is `target\release\stellaris-advisor.exe` and can be copied anywhere. No config file is needed. To override a path, run `stellaris-advisor config init` and edit the `stellaris-advisor.toml` it writes (see [stellaris-advisor.example.toml](stellaris-advisor.example.toml)).
 
-The config file is looked up in this order: `--config <path>`, then
-`.\stellaris-advisor.toml`, then next to the exe, then
-`%APPDATA%\stellaris-advisor\`.
+## Usage
 
-## Commands
-
-The examples use `stellaris-advisor` for the exe. Every command uses the newest
-save unless you pass `--save <file.sav>`.
+Every command uses the newest save unless you pass `--save <file.sav>`. Add `-v` for more logging.
 
 | Command | What it does |
 |---|---|
-| `ui` | Opens the web UI in your browser (port 7878, change with `--port` or `[ui] port`). |
+| `ui` | Opens the dashboard in your browser (port 7878; change with `--port` or `[ui] port`). |
 | `export [sections]` | Prints the status brief. Sections: `all` (default), or a comma-separated list of `economy`, `megastructures`, `research`, `planets`, `colonization`, `fleets`, `starbases`, `empires`. Options: `--format json`, `--copy` (to the clipboard), `--out file.md`. |
 | `watch` | Waits for new saves and autosaves, then rewrites `output\empire_status.md` and `output\techtree.html`. Options: `--copy`, `--format json`, `--once`. |
-| `tech <name>` | One technology: area, tier, base cost, base weight, prerequisites (researched or not), what it leads to, what it unlocks, its conditions and whether your empire meets them. Accepts part of the English name or the `tech_` key. `--json`, `--no-save`. |
-| `techtree` | Writes `output\techtree.html` (self-contained, works offline). `--open` opens it, `--text` prints a text version instead (`--hide-researched` shortens it), `--out` picks the file, `--no-save` shows game data only. |
+| `tech <name>` | One technology: area, tier, cost, weight, prerequisites, what it leads to and unlocks, and whether your empire meets its conditions. Accepts part of the English name or the `tech_` key. `--json`, `--no-save`. |
+| `techtree` | Writes the offline `output\techtree.html`. `--open` opens it, `--text` prints a text version (`--hide-researched` shortens it), `--out` picks the file, `--no-save` shows game data only. |
 | `info` | Shows the save, game version, empire and player country. |
 | `saves` | Lists the saves found, newest first. |
 | `config` | Prints the resolved configuration. `config init` writes a config file. |
-| `bench` | Times loading and parsing. |
-
-Add `-v` to any command for more logging.
-
-Examples:
+| `bench` | Times loading and parsing. A late-game save (76 MB of game state) loads in about 0.2 s. |
 
 ```powershell
-stellaris-advisor export economy --copy
-```
-
-```powershell
+stellaris-advisor export economy,megastructures --copy
 stellaris-advisor tech "cold fusion"
-```
-
-```powershell
 stellaris-advisor techtree --open
 ```
 
-### The web UI
+### Dashboard tips
 
-`stellaris-advisor ui` serves a page with eight views (keys 1 to 8 switch them):
+- **Keys:** `1`–`8` switch views, `/` searches, `Esc` closes, `?` shows every shortcut.
+- Click anything for its details: a colony, a megastructure, an empire, a tech.
+- The save box in the top bar pins an older save or goes back to following the newest.
+- **Tech tree:** click a tech to light its path back to the start in gold and its next steps in blue. The round button on a card folds the branch after it. Drag to move, `Ctrl` + wheel to zoom, **Hide researched** shows only what you can still get.
 
-* **Overview**: **Needs attention**, then resource stockpiles with their
-  monthly change, current research, fleet power and colonies. The empire panel
-  has a **Game setup** button with every galaxy setting and the DLC the save
-  uses. Click anything to open its details.
-* **Economy**: pick a resource to see where it comes from, where it goes and
-  which colonies make or use it; policies and edicts below.
-* **Planets**: one row per colony with stability, housing, amenities and jobs.
-  Click one for jobs, pops, species, districts and construction. **New
-  worlds** lists the worlds inside your borders you can settle now, the ones
-  to terraform first (and into what), and the strongest worlds you could have,
-  by size and habitability for your species.
-* **Megastructures**: yours, with what each one makes and costs now and at
-  every stage up to fully built; **What to build next**, best value first,
-  with the best places in your borders, your neighbours' and the rest of the
-  galaxy; and the ones still locked, with what unlocks them. Each is rated
-  (strong, good value, situational, low value) with a plain reason.
-* **Military**: fleet power per fleet, stations, civilian fleets, starbases
-  and outposts.
-* **Empires**: every empire, grouped into normal empires, fallen empires and
-  marauders, with fleet power, hulls, ship designs and what they carry,
-  species and their habitability, planets and resources. **War check** shows
-  who would fight on each side if you declared war on one of them, and why.
-* **Research**: current research with what it costs your empire and how long
-  it will take, offered techs and what opens up next per area, traditions and
-  ascension perks. Click a tech to open it in the tree.
-* **Tech tree**: the tech tree, inside the app. Click a tech for what it does
-  (its effects, named as in the game, and what it unlocks), what it costs you
-  and how long it would take, what it needs, and for dangerous techs what the
-  danger is and whether your empire is exposed to it.
+## The status brief
 
-**Needs attention** follows the game's own alert thresholds and leaves out
-noise: a resource shows only when it runs out within two years, war exhaustion
-only for wars you are in, stability under 50 (serious under 25), high crime,
-housing and amenity shortages, idle research, capacity over the limit, and
-pops sitting idle while paying jobs stay open. Three or more colonies with the
-same problem become one line; hover it for the full list.
+**Copy brief** (or `export`) produces one document you can paste into any AI chat or keep for yourself. In order:
 
-The page shows game art from your own install: your empire's flag, resource,
-job, building, district, ethic, civic, trait, tradition, megastructure and
-planet icons, planet scenes and tech icons. Nothing is bundled with the tool
-or downloaded.
+1. **Header and game setup**: empire, date, every galaxy setting and the DLC in use (always included).
+2. **Economy**: stockpiles, monthly income and spending by source, net production per colony, policies and edicts.
+3. **Megastructures**: yours with output, upkeep, value and the next stage's gain; what to build next with caps and best sites; what's still locked.
+4. **Research**: research per month per area, current research with its cost for you and time left, offered techs, dangerous techs and why, traditions.
+5. **Planets**: every colony, including pops being purged.
+6. **New worlds**: what to settle, what to terraform first, the strongest worlds you could have.
+7. **Fleets** and **Starbases**.
+8. **Empires**: everyone you've met, federations, wars, who would fight on each side if you declared war on each one, species.
 
-**Copy brief** opens a dialog: tick the sections to include (Economy,
-Megastructures, Research, Planets, New worlds, Fleets, Starbases, Empires;
-keys 1 to 8 toggle them), pick Markdown or JSON, then copy. The text is the
-same as `export` with those sections, and follows `export.toml`. The views
-themselves always show everything.
+Markdown is the compact choice for chats (about 80,000 characters for a late-game empire). JSON holds the same content, compact on one line, for tools.
 
-The page follows the newest save and updates within a couple of seconds of
-the game saving. Click the save box in the top bar to pin an older save, or to
-switch back to following the newest. Editing `export.toml` while the UI runs takes
-effect on the next copy.
+## Where the numbers come from
 
-Values are shown as recorded in the save. Where the save lacks something, the
-page works it out from the game files for your empire (for example a tech's
-cost from your empire size and the galaxy's tech cost setting) and says so. It
-never shows a guessed value as if the save had it.
+- **Recorded:** stockpiles, income and spending, colony stats, jobs, pops, fleet power, research progress, diplomacy, wars and megastructure stages are read straight from the save.
+- **From the game files:** names, icons, tech prerequisites, costs, effects, megastructure stages and placement rules come from your installed game, read once per game version and cached.
+- **Worked out for your empire:** a tech's cost and research time for you, habitability of worlds you haven't settled, megastructure output, cost, upkeep, build time and value, terraforming cost and time, and the war check. Each starts from the game's own files and rules and then applies your empire's modifiers, the way the game adds them up: researched techs (with repeatable levels), traditions, ascension perks, civics and origin, ethics, authority, policies, edicts, modifiers on your empire, and your council (each seat's bonus × its leader's skill, plus every councillor's and the ruler's traits). Where a number uses bonuses, the view or brief lists them by name.
+- **Checked against the save:** computed habitability matches what the game records on your own colonies; research speed matches the progress between consecutive autosaves; megastructure upkeep matches the budget's Megastructures line; station output is calibrated from the save's own mining income.
+- **Market value:** megastructure worth and payback are in trade, the market's currency, at today's prices from the save (the galactic market where you can trade, otherwise your internal market), before trade fees.
 
-### The tech tree page
+[docs/save-format.md](docs/save-format.md) documents every formula and threshold, with the game file or save field it comes from.
 
-One research area at a time, drawn as a tree that reads left to right. Every
-tech shows its icon from the game files, with a small badge for its state
-(researched, researching, offered now, locked or may not be available).
-Each tech hangs off the requirement it builds on most directly (its
-highest-tier requirement in that area), so a line always goes from a tech to
-what it unlocks. Lines run only in the gaps between columns, with square
-corners, and never cross a card. When a tech has more requirements than the
-one its line comes from, a link badge on the card shows how many are still
-missing, and its details list all of them. Techs that have no requirements in
-the area and lead to nothing in it sit in a **Stand-alone techs** grid below
-the tree.
+## Known limitations and roadmap
 
-Click a tech to see what it needs, what it leads to and what it unlocks. The
-path back to its root lights up in gold, the next steps in blue, and other
-requirements get a dashed gold outline. The round button at the end of a card
-folds the techs after it into a "+N" pill. **Hide researched** leaves only
-what you can still get. Drag the board to move around; zoom with the buttons
-or Ctrl + mouse wheel. Search with `/`, close details with Esc. Techs your
-empire may not be able to get are hidden unless you turn on **Show
-unavailable**.
+- **Mods:** not supported yet. Planned: read the active playset, or at least warn when mods are enabled.
+- **Prebuilt releases:** planned, built by GitHub Actions for each release.
+- **More saves:** gestalt, megacorp and other playstyles need testing as the player's own empire. Bug reports with a save attached are very welcome.
+- **Game patches:** each patch can change save fields and rules; the tool is checked against 4.6.2.
+- **Other empires' bonuses:** their species habitability uses their techs, traditions, perks, civics and ethics; their policies, edicts and council are not read.
+- **Freshly conquered worlds:** the game can keep a pop group's old habitability for a while after a planet changes hands, so the app's value can differ there until the game updates it.
 
-The icons are read from the game's `.dds` files once per game version, packed
-into one image in the game-data cache, and embedded in the page, so the
-exported `techtree.html` still works offline on its own.
+## Contributing
 
-## Choosing what the export includes: export.toml
+Issues and pull requests are welcome.
 
-`export.toml` (next to your config file, or wherever `export_config` in the config points; without one the built-in defaults apply) has
-one switch per section and per detail, with a comment on each line. For example:
+- **Bug reports:** include the game version, what you expected and what you saw, and attach the save if you can (a single-player save holds only game data, with the player recorded as "unknown").
+- **Pull requests:** run `cargo test --workspace` and `cargo clippy --workspace --all-targets` first, and keep the read-only rules in [Safety](#safety).
+- **New save fields:** document them in [docs/save-format.md](docs/save-format.md) with an example from a real save. Never guess a field's meaning.
 
-```toml
-[sections]
-fleets = false              # leave fleets out entirely
+## License
 
-[economy]
-show_colony_production = false
-
-[research]
-show_researched_list = true # add the full list of researched techs
-```
-
-Save the file. The next `export`, `watch` refresh or UI refresh uses it, with
-no rebuild needed. Removed settings keep their default. A misspelled key is
-reported as an error. `export <sections>` and the UI's copy dialog include just
-the chosen sections and keep your detail switches.
-
-What the brief holds, in order:
-
-* **Header and game setup**: your empire, the date, and every galaxy setting
-  and DLC (always included).
-* **Economy**: stockpiles, income and expenses per month, **by source** (jobs,
-  mining and research stations, trade, megastructure upkeep, ...), net
-  production per colony, and policies and edicts. The game books Dyson Swarm
-  and Arc Furnace output under "Mining Deposits"; the brief says so.
-* **Megastructures** (`[megastructures]`): yours with output, upkeep, worth
-  and the gain from each next stage; what to build next, best value first,
-  with caps and the best places per zone; and what is still locked.
-* **Research**: each area's research a month, current research with its cost
-  for your empire and time left, offered techs with costs, dangerous techs
-  and why, and traditions.
-* **Planets**: every colony, including pops being purged.
-* **New worlds** (`[colonization]`): worlds to settle now, to terraform first,
-  and the strongest you could have.
-* **Fleets** and **Starbases**.
-* **Empires** (`[empires]`): every empire you have met, federations, wars,
-  who would fight on each side if you declared war on each one, and species.
-  Ship designs (`show_designs`), their economies (`show_economy`) and empires
-  you have not met (`include_unmet`) are off by default to keep it short.
-
-The JSON brief applies the same switches, so both formats hold the same
-things. It is written compact, on one line, to keep it short for pasting; the
-Markdown is still the shorter of the two, since JSON repeats every field name.
-
-## How tech availability is worked out
-
-* **Prerequisites** come from `common/technology`.
-* **Tier rule** (from `common/technology/tier`): tiers 2 to 5 need 6 techs of
-  the previous tier researched. The tool counts per research area, which fits
-  every tech the game offered in the test saves.
-* **Conditions** (a tech's `potential` block) are checked against what the save
-  records: ethics, civics, origin, authority, government, traditions, ascension
-  perks, researched techs, country and galaxy flags, policy flags, country type,
-  and DLCs. A tech that fails is marked **"may not be available to this
-  empire"** with the reasons. When a condition cannot be decided from the save,
-  the tech is marked the same way and the tool says it could not check.
-* **DLCs**: the save lists only the DLCs that game uses, not everything you own.
-  List the DLCs you do **not** own in the config:
-
-  ```toml
-  [dlc]
-  not_owned = ['Nomads', 'Willpower']
-  assume_others_owned = true
-  ```
-
-* **Weights**: costs and weights are base values from the game files, shown as
-  "base weight from game files, actual draw chance depends on modifiers". The
-  tool does not recompute the game's modifier math.
-* "Unlocks" lists the buildings, components, ships, edicts and so on that name
-  the tech as a prerequisite in the game files. Items added through inline
-  scripts may be missing.
-
-## Game data cache
-
-Parsed game files (localisation, technologies, scripted triggers, definitions)
-are cached in `%LOCALAPPDATA%\stellaris-advisor\cache` (or `cache_dir` in the
-config). The cache is rebuilt automatically when:
-
-* the installed game files change (a patch or a DLC install), or
-* a save from a different game version is loaded, or
-* the tool itself changes its cache format.
-
-Deleting the folder is always safe. A rebuild takes about 0.3 s.
-
-## Development
-
-```powershell
-cargo test --workspace
-```
-
-The tests use the two fixture saves in `tests/fixtures` and your installed game.
-Tests that need the game are skipped when it cannot be found (set
-`STELLARIS_GAME_PATH` to point at it). Snapshot tests use
-[insta](https://insta.rs). After an intended output change, review and accept
-the new snapshots with `cargo insta review` (or set `INSTA_UPDATE=always` once).
-
-Workspace layout:
-
-| Crate | Purpose |
-|---|---|
-| `crates/core` | Config, path detection, Clausewitz text parsing, typed IDs |
-| `crates/save` | Safe save loading (temp copy, retry) and extraction into a snapshot |
-| `crates/gamedata` | Game files: localisation, technologies, conditions, unlocks, cache |
-| `crates/export` | Report building and Markdown/JSON rendering, `export.toml` |
-| `crates/techtree` | Tech states for an empire, text view, offline HTML page |
-| `crates/webui` | Local web server and page |
-| `crates/cli` | The `stellaris-advisor` command |
+[MIT](LICENSE). Stellaris and its art, names and data belong to Paradox Interactive AB; this project contains none of them and reads them from your own installation.

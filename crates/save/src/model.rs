@@ -52,6 +52,18 @@ pub struct Snapshot {
     /// `country.<player>.variables`: the game's script counters (dyson_swarm_counter...).
     #[serde(default)]
     pub country_variables: BTreeMap<String, f64>,
+    /// `country.<player>.timed_modifier`: modifiers on the empire itself, by static modifier key.
+    #[serde(default)]
+    pub country_modifiers: Vec<String>,
+    /// `market`: today's price changes on the market the player trades on.
+    #[serde(default)]
+    pub market: Option<MarketPrices>,
+    /// `council_positions`: the player's council seats.
+    #[serde(default)]
+    pub council: Vec<CouncilSeat>,
+    /// `country.<player>.ruler`: the ruler, who also sits on the council.
+    #[serde(default)]
+    pub ruler: Option<LeaderId>,
     /// Every empire, federations, subject terms, pacts and wars.
     pub diplomacy: crate::extract::empires::Diplomacy,
     /// Things that could not be read, for the user to know.
@@ -358,11 +370,21 @@ pub struct Species {
     pub traits: Vec<String>,
 }
 
+/// One council seat: its `councilor_*` position and the leader in it.
+#[derive(Debug, Clone, Serialize)]
+pub struct CouncilSeat {
+    pub position: String,
+    pub leader: Option<LeaderId>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Leader {
     pub name: Option<NameTemplate>,
     pub class: Option<String>,
     pub level: Option<i64>,
+    /// `bonus_skill_level`: skill on top of the level.
+    #[serde(default)]
+    pub bonus_skill: Option<i64>,
     pub traits: Vec<String>,
 }
 
@@ -419,4 +441,21 @@ pub struct GatingFacts {
     pub country_type: Option<String>,
     /// meta `required_dlcs`: DLCs active in this save.
     pub required_dlcs: Vec<String>,
+}
+
+/// Today's market prices, as change from each resource's base price in percent
+/// (`market.fluctuations`, MARKET_MIN/MAX_FLUCTUATION_FROM_BASE_PRICE bound it).
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct MarketPrices {
+    /// `market.enabled`: the galactic market has been founded.
+    pub galactic_enabled: bool,
+    /// `market.galactic_market_access` at the player's place in `market.id`.
+    pub galactic_access: bool,
+    /// `market.fluctuations`, one per resource in the order of
+    /// `common/strategic_resources` (the save does not name them).
+    pub galactic: Vec<f64>,
+    /// `market.galactic_market_resources`: 1 where the resource is on the galactic market.
+    pub galactic_traded: Vec<bool>,
+    /// `market.internal_market_fluctuations` entry of the player: resource → change.
+    pub internal: BTreeMap<String, f64>,
 }
