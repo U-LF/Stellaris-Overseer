@@ -124,6 +124,8 @@ fn planet(ctx: &Ctx, colony_id: ColonyId, col: &Block) -> Result<Planet> {
     let mut jobs = Vec::new();
     let mut assigned_by_group: BTreeMap<u64, f64> = BTreeMap::new();
     let mut civilians = 0.0;
+    let mut purging = 0.0;
+    let mut in_unemployment = 0.0;
     for jid in col
         .block("pop_jobs")
         .map(|b| b.items_u64())
@@ -147,12 +149,17 @@ fn planet(ctx: &Ctx, colony_id: ColonyId, col: &Block) -> Result<Planet> {
                 }
             }
         }
-        if unlimited {
+        let key = j.string("type").unwrap_or_default();
+        if key == "purge" {
+            purging += assigned;
+        } else if key.ends_with("_unemployment") {
+            in_unemployment += assigned;
+        } else if unlimited {
             civilians += assigned;
         }
         jobs.push(Job {
             id: jid,
-            job: j.string("type").unwrap_or_default(),
+            job: key,
             workforce: neg(workforce_raw),
             max_workforce: neg(j.f64("max_workforce")),
             workforce_limit: neg(j.f64("workforce_limit")),
@@ -166,7 +173,7 @@ fn planet(ctx: &Ctx, colony_id: ColonyId, col: &Block) -> Result<Planet> {
         .iter()
         .map(|g| assigned_by_group.get(&g.id.0).copied().unwrap_or(0.0))
         .sum();
-    let unemployed = (total_size - total_assigned).max(0.0);
+    let unemployed = (total_size - total_assigned).max(0.0) + in_unemployment;
 
     // Districts → zone slots → zones → buildings
     let mut districts = Vec::new();
@@ -257,6 +264,7 @@ fn planet(ctx: &Ctx, colony_id: ColonyId, col: &Block) -> Result<Planet> {
         jobs,
         civilians,
         unemployed,
+        purging,
         districts,
         buildings,
         construction,

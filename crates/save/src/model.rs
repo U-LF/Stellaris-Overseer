@@ -40,8 +40,68 @@ pub struct Snapshot {
     pub gating: GatingFacts,
     pub species: BTreeMap<SpeciesRef, Species>,
     pub leaders: BTreeMap<LeaderId, Leader>,
+    /// Every planet and star in the systems the player holds.
+    pub territory: Vec<Body>,
+    /// The bodies of every other system in the galaxy, with their system's owner.
+    #[serde(default, skip_serializing)]
+    pub galaxy_bodies: Vec<Body>,
+    /// Galaxy settings chosen at game setup (`galaxy` block): key → value as written.
+    pub galaxy: Vec<(String, String)>,
+    /// Upgrade and smelting-mode state of the player's megastructures, by id.
+    pub megastructure_state: BTreeMap<u64, MegastructureState>,
+    /// `country.<player>.variables`: the game's script counters (dyson_swarm_counter...).
+    #[serde(default)]
+    pub country_variables: BTreeMap<String, f64>,
+    /// Every empire, federations, subject terms, pacts and wars.
+    pub diplomacy: crate::extract::empires::Diplomacy,
     /// Things that could not be read, for the user to know.
     pub notes: Vec<String>,
+}
+
+/// A planet, moon, asteroid or star in one of the player's systems.
+#[derive(Debug, Clone, Serialize)]
+pub struct Body {
+    pub id: PlanetId,
+    pub name: Option<NameTemplate>,
+    pub class: Option<String>,
+    pub size: Option<i64>,
+    pub system: Option<SystemRef>,
+    /// `owner`: only colonies (and pre-FTL worlds) have one.
+    pub owner: Option<u64>,
+    pub owned_by_player: bool,
+    /// Deposit types (`deposit.<id>.type` for each id in `deposits`).
+    pub deposits: Vec<String>,
+    /// `planet_modifier` keys and `timed_modifier.items[].modifier`.
+    pub modifiers: Vec<String>,
+    /// Keys of `flags`.
+    pub flags: Vec<String>,
+    /// `shipclass_orbital_station` is set: a mining or research station orbits it.
+    /// `planets.planet.<id>.controller`: who works its station (and gets its output).
+    #[serde(default)]
+    pub controller: Option<u64>,
+    pub has_station: bool,
+    /// A megastructure is built at it (`megastructures` is not empty).
+    pub megastructure: bool,
+    /// Types of the megastructures on it (`megastructures.<id>.type`).
+    #[serde(default)]
+    pub mega_kinds: Vec<String>,
+    /// Owner of its system (`sectors.<id>.owner`); None when unclaimed.
+    #[serde(default)]
+    pub system_owner: Option<u64>,
+    /// `terraformed_by`: the country that terraformed it.
+    pub terraformed_by: Option<u64>,
+    pub moon_of: Option<PlanetId>,
+}
+
+/// `megastructures.<id>.upgrade` and `.overclock_type`.
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct MegastructureState {
+    pub upgrade_to: Option<String>,
+    /// Days of work done on the upgrade.
+    pub upgrade_progress: Option<f64>,
+    pub upgrade_halted: Option<bool>,
+    /// Smelting mode of an Arc Furnace (`overclock_arc_furnace_3_balanced`).
+    pub overclock: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -153,10 +213,15 @@ pub struct Planet {
     pub species: Vec<SpeciesOnPlanet>,
     pub pop_groups: Vec<PopGroup>,
     pub jobs: Vec<Job>,
-    /// Σ amount assigned to unlimited jobs (civilian, servant, ...).
+    /// Σ amount assigned to unlimited working jobs (civilian, servant, ...):
+    /// not the purge job and not the `*_unemployment` jobs.
     pub civilians: f64,
-    /// Σ pop group size − Σ amount assigned to any job.
+    /// Σ amount in the `*_unemployment` jobs (unemployed slaves, bio-trophies,
+    /// cruise passengers) plus pop group size never assigned to any job.
     pub unemployed: f64,
+    /// Σ amount in the `purge` job: pops being purged.
+    #[serde(default)]
+    pub purging: f64,
     pub districts: Vec<District>,
     pub buildings: Vec<String>,
     pub construction: Vec<ConstructionItem>,

@@ -2,8 +2,12 @@
 //! and the tech tree for the newest save, and reloads when a new save appears.
 //! Read-only like the rest of the tool: it reads saves (through a temp copy)
 //! and game files, nothing else.
+//!
+//! The page ("State Wire") is plain HTML, CSS and JavaScript in `assets/`,
+//! built into the binary. Game art (icons, planet pictures, the flag) is read
+//! from the game install on request and sent as PNG (see `stellaris_gamedata::art`).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex};
@@ -13,14 +17,68 @@ use anyhow::{bail, Context as _, Result};
 use serde_json::{json, Value};
 use stellaris_core::ResolvedConfig;
 use stellaris_export::{ExportConfig, Format};
-use stellaris_gamedata::GameData;
+use stellaris_gamedata::{art, GameData};
+use stellaris_save::extract::EmpireFlag;
 use stellaris_save::{find_saves, load_save, newest_save, SaveFileInfo, Snapshot};
 use stellaris_techtree::TechTree;
 
 const INDEX: &str = include_str!("../assets/index.html");
 
+/// The page's other files, served under `/assets/`.
+const ASSETS: &[(&str, &str, &str)] = &[
+    (
+        "wire.css",
+        "text/css; charset=utf-8",
+        include_str!("../assets/wire.css"),
+    ),
+    (
+        "advisor.js",
+        "text/javascript; charset=utf-8",
+        include_str!("../assets/advisor.js"),
+    ),
+    (
+        "techtree.js",
+        "text/javascript; charset=utf-8",
+        include_str!("../assets/techtree.js"),
+    ),
+    (
+        "core.js",
+        "text/javascript; charset=utf-8",
+        include_str!("../assets/core.js"),
+    ),
+    (
+        "views.js",
+        "text/javascript; charset=utf-8",
+        include_str!("../assets/views.js"),
+    ),
+    (
+        "tree.js",
+        "text/javascript; charset=utf-8",
+        include_str!("../assets/tree.js"),
+    ),
+    (
+        "world.js",
+        "text/javascript; charset=utf-8",
+        include_str!("../assets/world.js"),
+    ),
+    (
+        "empires.js",
+        "text/javascript; charset=utf-8",
+        include_str!("../assets/empires.js"),
+    ),
+];
+
 /// Export sections the copy dialog offers.
-pub const SECTIONS: [&str; 5] = ["economy", "research", "planets", "fleets", "starbases"];
+pub const SECTIONS: [&str; 8] = [
+    "economy",
+    "megastructures",
+    "research",
+    "planets",
+    "colonization",
+    "fleets",
+    "starbases",
+    "empires",
+];
 
 pub struct Options {
     pub port: u16,
@@ -36,6 +94,13 @@ struct Bundle {
     export_cfg: ExportConfig,
     state_json: String,
     tree_html: String,
+    /// The tech tree as JSON, for the page's tree view.
+    tree_json: String,
+    /// The empire flag (256 px) and its emblem alone, as PNG.
+    flag_png: Option<Vec<u8>>,
+    emblem_png: Option<Vec<u8>>,
+    /// Goes into art URLs, so a different game version gets fresh images.
+    art_version: String,
 }
 
 #[derive(Default)]
@@ -52,6 +117,8 @@ struct App {
     cfg: ResolvedConfig,
     shared: Mutex<Shared>,
     cv: Condvar,
+    /// Rendered art by URL path and version.
+    art: Mutex<HashMap<String, Arc<Vec<u8>>>>,
 }
 
 impl App {
@@ -95,6 +162,7 @@ pub fn serve(cfg: ResolvedConfig, opts: Options) -> Result<()> {
             ..Default::default()
         }),
         cv: Condvar::new(),
+        art: Mutex::new(HashMap::new()),
     });
     {
         let app = app.clone();
@@ -215,6 +283,26 @@ fn build(cfg: &ResolvedConfig, info: &SaveFileInfo) -> Result<Bundle> {
     let overview = stellaris_export::build(&snap, &game, &ExportConfig::default());
     let tree = stellaris_techtree::analyse(Some(&snap), &game, &cfg.raw.dlc);
     let tree_html = stellaris_techtree::html::render(&tree);
+    let tree_json = serde_json::to_string(&tree).context("tech tree as JSON")?;
+
+    let art_version: String = format!(
+        "{}-{}-r{}",
+        game.installed_version.as_deref().unwrap_or("x"),
+        env!("CARGO_PKG_VERSION"),
+        art::ART_REV
+    )
+    .chars()
+    .map(|c| {
+        if c.is_ascii_alphanumeric() || c == '.' {
+            c
+        } else {
+            '_'
+        }
+    })
+    .collect();
+    let report_json = serde_json::to_value(&overview).context("report as JSON")?;
+    let index = art_index(&game, &report_json);
+    let (flag_png, emblem_png, flag_colors) = flag_art(&game, snap.empire.flag.as_ref());
 
     let state = json!({
         "save": {
@@ -224,10 +312,17 @@ fn build(cfg: &ResolvedConfig, info: &SaveFileInfo) -> Result<Bundle> {
             "size": info.size,
         },
         "loaded_at": fmt_time(SystemTime::now()),
-        "report": overview,
+        "report": report_json,
         "sections": SECTIONS,
         "next": next_summary(&tree),
         "export_toml": cfg.export_config.as_ref().map(|p| p.display().to_string()),
+        "art": {
+            "v": art_version,
+            "index": index,
+            "flag": flag_png.is_some(),
+            "emblem": emblem_png.is_some(),
+            "flag_colors": flag_colors,
+        },
     });
     Ok(Bundle {
         snap,
@@ -235,7 +330,246 @@ fn build(cfg: &ResolvedConfig, info: &SaveFileInfo) -> Result<Bundle> {
         export_cfg,
         state_json: state.to_string(),
         tree_html,
+        tree_json,
+        flag_png,
+        emblem_png,
+        art_version,
     })
+}
+
+/// The art keys the report mentions, by kind (the page only asks for these).
+fn art_keys(r: &Value) -> BTreeMap<&'static str, BTreeSet<String>> {
+    let mut k: BTreeMap<&'static str, BTreeSet<String>> = BTreeMap::new();
+    let key = |v: &Value| v.get("key").and_then(Value::as_str).map(String::from);
+    let arr = |v: &Value| v.as_array().cloned().unwrap_or_default();
+    let mut add = |cat: &'static str, v: Option<String>| {
+        if let Some(v) = v {
+            k.entry(cat).or_default().insert(v);
+        }
+    };
+    let h = &r["header"];
+    for x in arr(&h["ethics"]) {
+        add("ethics", key(&x));
+    }
+    for x in arr(&h["civics"]) {
+        add("civics", key(&x));
+    }
+    add("authority", key(&h["authority"]));
+    add("origin", key(&h["origin"]));
+    let e = &r["economy"];
+    for x in arr(&e["resources"]) {
+        add("resources", key(&x));
+    }
+    for part in ["owned", "building"] {
+        for m in arr(&e["megastructures"][part]) {
+            add("megastructures", key(&m["kind"]));
+            if let Some(u) = m["base_upkeep"].as_object() {
+                for r in u.keys() {
+                    add("resources", Some(r.clone()));
+                }
+            }
+        }
+    }
+    for p in arr(&r["planets"]) {
+        add("planets", key(&p["class"]));
+        add("planet_scenes", key(&p["class"]));
+        for x in arr(&p["production"]) {
+            add("resources", key(&x));
+        }
+        for j in arr(&p["jobs"]) {
+            add("jobs", key(&j["job"]));
+        }
+        for b in arr(&p["buildings"]) {
+            add("buildings", key(&b));
+        }
+        for d in arr(&p["districts"]) {
+            add("districts", key(&d["district"]));
+            for z in arr(&d["zones"]) {
+                add("zones", key(&z["zone"]));
+                for b in arr(&z["buildings"]) {
+                    add("buildings", key(&b));
+                }
+            }
+        }
+    }
+    // new worlds: every planet class shown, today's and after terraforming
+    let c = &r["colonization"];
+    for t in arr(&c["targets"]) {
+        add("globes", key(&t["class"]));
+    }
+    for t in arr(&c["terraform"]) {
+        add("globes", key(&t["class"]));
+        for o in arr(&t["options"]) {
+            add("globes", key(&o["to"]));
+            for k in o["cost"]
+                .as_object()
+                .map(|m| m.keys().cloned().collect::<Vec<_>>())
+                .unwrap_or_default()
+            {
+                add("resources", Some(k));
+            }
+        }
+    }
+    for b in arr(&c["best"]) {
+        add("globes", key(&b["class"]));
+        add("globes", key(&b["from_class"]));
+    }
+    for s in arr(&c["seen"]) {
+        add("globes", key(&s["class"]));
+    }
+    add("globes", key(&c["species"]["ideal_class"]));
+    // megastructures: yours, and the picture of each type you could build
+    let m = &r["megastructures"];
+    let res_of = |v: &Value| {
+        v.as_object()
+            .map(|m| m.keys().cloned().collect::<Vec<_>>())
+            .unwrap_or_default()
+    };
+    let mut res_keys = Vec::new();
+    for o in arr(&m["owned"]) {
+        add("megastructures", key(&o["kind"]));
+        for f in ["upkeep", "produces", "deposit_output"] {
+            res_keys.extend(res_of(&o[f]));
+        }
+        res_keys.extend(res_of(&o["next"]["cost"]));
+    }
+    for f in arr(&m["catalog"]) {
+        add("megastructures", f["icon_key"].as_str().map(String::from));
+        for g in ["cost", "upkeep", "produces"] {
+            res_keys.extend(res_of(&f[g]));
+        }
+    }
+    res_keys.extend(res_of(&m["recorded_upkeep"]));
+    for k in res_keys {
+        add("resources", Some(k));
+    }
+    // empires: ethics, planet classes and resources on each card
+    let em = &r["empires"];
+    let mut cards = vec![em["you"].clone()];
+    for g in arr(&em["groups"]) {
+        cards.extend(arr(&g["empires"]));
+    }
+    for c in &cards {
+        for x in arr(&c["ethics"]) {
+            add("ethics", key(&x));
+        }
+        add("authority", key(&c["authority"]));
+        for x in arr(&c["classes"]) {
+            add("globes", key(&x));
+        }
+        for x in arr(&c["top_colonies"]) {
+            add("globes", key(&x["class"]));
+        }
+        for x in arr(&c["stock"]).iter().chain(arr(&c["net"]).iter()) {
+            add("resources", key(x));
+        }
+        for sp in arr(&c["species"]) {
+            add("traits", key(&sp["preference"]));
+            for t in arr(&sp["traits"]) {
+                add("traits", key(&t));
+            }
+            for h in arr(&sp["hab"]) {
+                add("globes", key(&h["class"]));
+            }
+        }
+    }
+    let t = &r["traditions"];
+    for tree in arr(&t["trees"]) {
+        add("traditions", key(&tree["category"]));
+        for p in arr(&tree["picks"]) {
+            add("traditions", key(&p));
+        }
+    }
+    for p in arr(&t["other_picks"]) {
+        add("traditions", key(&p));
+    }
+    for p in arr(&t["ascension_perks"]) {
+        add("perks", key(&p));
+    }
+    for s in arr(&r["starbases"]["starbases"]) {
+        for m in arr(&s["modules"]) {
+            add("starbase_modules", key(&m));
+        }
+        for b in arr(&s["buildings"]) {
+            add("starbase_buildings", key(&b));
+        }
+    }
+    k
+}
+
+/// Kind → the keys that have art in the game files (UI glyphs always listed).
+fn art_index(game: &GameData, report: &Value) -> Value {
+    let mut keys = art_keys(report);
+    keys.entry("ui").or_default().extend(
+        [
+            "species",
+            "planets",
+            "fleets",
+            "traditions",
+            "housing",
+            "amenities",
+        ]
+        .map(String::from),
+    );
+    let out: serde_json::Map<String, Value> = keys
+        .into_iter()
+        .map(|(cat, ks)| {
+            let found: Vec<String> = ks
+                .into_iter()
+                .filter(|k| art::source(&game.game_path, &game.sprites, cat, k).is_some())
+                .collect();
+            (cat.to_string(), json!(found))
+        })
+        .collect();
+    Value::Object(out)
+}
+
+fn id_key(v: &str, cat: &str, key: &str) -> String {
+    format!("{v}|{cat}|{key}")
+}
+
+/// A flag as PNG at the given size.
+fn flag_png(game: &GameData, f: &EmpireFlag, size: u32) -> Option<Vec<u8>> {
+    let layer = |l: &Option<stellaris_save::extract::FlagLayer>| {
+        l.as_ref()
+            .and_then(|l| art::flag_layer(&game.game_path, &l.category, &l.file))
+    };
+    let colors: Vec<Option<[u8; 3]>> = f
+        .colors
+        .iter()
+        .map(|c| game.flag_colors.get(c).copied())
+        .collect();
+    art::compose_flag(
+        layer(&f.background).as_ref(),
+        layer(&f.emblem).as_ref(),
+        &colors,
+        size,
+    )
+    .and_then(|i| art::encode_png(&i))
+}
+
+/// The flag as PNG, the emblem alone (enlarged for big display) and the flag colours.
+fn flag_art(
+    game: &GameData,
+    flag: Option<&EmpireFlag>,
+) -> (Option<Vec<u8>>, Option<Vec<u8>>, Value) {
+    let Some(f) = flag else {
+        return (None, None, json!([]));
+    };
+    let layer = |l: &Option<stellaris_save::extract::FlagLayer>| {
+        l.as_ref()
+            .and_then(|l| art::flag_layer(&game.game_path, &l.category, &l.file))
+    };
+    let (bg, em) = (layer(&f.background), layer(&f.emblem));
+    let colors: Vec<Option<[u8; 3]>> = f
+        .colors
+        .iter()
+        .map(|c| game.flag_colors.get(c).copied())
+        .collect();
+    let flag =
+        art::compose_flag(bg.as_ref(), em.as_ref(), &colors, 256).and_then(|i| art::encode_png(&i));
+    let emblem = em.and_then(|e| art::encode_png(&art::enlarge(e, art::min_side("emblem"))));
+    (flag, emblem, json!(colors))
 }
 
 /// Adds the generation and load time to the prepared state JSON.
@@ -304,6 +638,68 @@ fn send(req: tiny_http::Request, status: u16, ctype: &str, body: impl Into<Vec<u
     req.respond(r).context("sending response")
 }
 
+/// An image whose URL carries a version (`?v=`), so the browser may keep it.
+fn send_image(req: tiny_http::Request, png: &[u8], keep: bool) -> Result<()> {
+    let r = tiny_http::Response::from_data(png.to_vec())
+        .with_status_code(200)
+        .with_header(header("Content-Type", "image/png"))
+        .with_header(header(
+            "Cache-Control",
+            if keep { "max-age=86400" } else { "no-store" },
+        ))
+        .with_header(header("X-Content-Type-Options", "nosniff"))
+        .with_header(header("Referrer-Policy", "no-referrer"));
+    req.respond(r).context("sending response")
+}
+
+/// Game art for `/gfx/<kind>/<key>.png` (`tech` for tech icons), rendered once.
+fn game_art(app: &App, b: &Bundle, cat: &str, key: &str) -> Option<Arc<Vec<u8>>> {
+    if !art::safe_name(key) {
+        return None;
+    }
+    let id = id_key(&b.art_version, cat, key);
+    if let Some(png) = app.art.lock().unwrap_or_else(|e| e.into_inner()).get(&id) {
+        return Some(png.clone());
+    }
+    let game = &b.game;
+    if cat == "flags" {
+        // another empire's flag, drawn from its `flag` block like the player's
+        let id: u64 = key.parse().ok()?;
+        let e = b
+            .snap
+            .diplomacy
+            .empires
+            .iter()
+            .find(|e| e.header.country.0 == id)?;
+        let png = Arc::new(flag_png(game, e.header.flag.as_ref()?, 160)?);
+        let mut cache = app.art.lock().unwrap_or_else(|e| e.into_inner());
+        cache.insert(id_key(&b.art_version, cat, key), png.clone());
+        return Some(png);
+    }
+    let (src, min) = if cat == "tech" {
+        let t = game.techs.techs.get(key)?;
+        (
+            art::Source::File(stellaris_gamedata::icons::icon_path(&game.game_path, t)?),
+            art::min_side("tech"),
+        )
+    } else {
+        if !art::CATEGORIES.contains(&cat) {
+            return None;
+        }
+        (
+            art::source(&game.game_path, &game.sprites, cat, key)?,
+            art::min_side(cat),
+        )
+    };
+    let png = Arc::new(art::render_source(&src, min)?);
+    let mut cache = app.art.lock().unwrap_or_else(|e| e.into_inner());
+    if cache.len() > 4000 {
+        cache.clear();
+    }
+    cache.insert(id, png.clone());
+    Some(png)
+}
+
 fn send_json(req: tiny_http::Request, status: u16, v: &Value) -> Result<()> {
     send(
         req,
@@ -357,6 +753,42 @@ fn handle(app: &App, mut req: tiny_http::Request, port: u16) -> Result<()> {
 
     match (method, path.as_str()) {
         (Get, "/") | (Get, "/index.html") => send(req, 200, "text/html; charset=utf-8", INDEX),
+        (Get, p) if p.starts_with("/assets/") => {
+            match ASSETS.iter().find(|(n, _, _)| p == format!("/assets/{n}")) {
+                Some((_, ctype, body)) => send(req, 200, ctype, *body),
+                None => send(req, 404, "text/plain; charset=utf-8", "not found"),
+            }
+        }
+        (Get, "/api/techtree") => {
+            let b = app.lock().bundle.clone();
+            match b {
+                Some(b) => send(
+                    req,
+                    200,
+                    "application/json; charset=utf-8",
+                    b.tree_json.clone(),
+                ),
+                None => send_json(req, 503, &json!({ "error": "no save loaded yet" })),
+            }
+        }
+        (Get, p) if p.starts_with("/gfx/") => {
+            let Some(b) = app.lock().bundle.clone() else {
+                return send(req, 503, "text/plain; charset=utf-8", "no save loaded yet");
+            };
+            let rest = &p["/gfx/".len()..];
+            let png = match rest {
+                "flag.png" => b.flag_png.clone().map(Arc::new),
+                "emblem.png" => b.emblem_png.clone().map(Arc::new),
+                _ => rest
+                    .strip_suffix(".png")
+                    .and_then(|r| r.split_once('/'))
+                    .and_then(|(cat, key)| game_art(app, &b, cat, key)),
+            };
+            match png {
+                Some(png) => send_image(req, &png, rest.contains('/')),
+                None => send(req, 404, "text/plain; charset=utf-8", "no such art"),
+            }
+        }
         (Get, "/api/poll") => {
             let s = app.lock();
             let v = json!({ "gen": s.gen, "loading": s.loading, "error": s.error, "pinned": s.pinned.as_ref().map(|p| p.display().to_string()) });
@@ -521,28 +953,98 @@ mod tests {
         assert!(b
             .tree_html
             .contains("Commonwealth of Man (2264.06.07) - Tech tree"));
+
+        // game art: the index only lists keys the game has art for, and the flag is drawn
+        let art = &v["art"];
+        let listed = |cat: &str, key: &str| {
+            art["index"][cat]
+                .as_array()
+                .is_some_and(|a| a.iter().any(|k| k == key))
+        };
+        assert!(listed("resources", "energy"));
+        assert!(listed("ethics", "ethic_xenophobe"));
+        assert!(listed("authority", "auth_dictatorial"));
+        assert!(listed("ui", "species"));
+        assert_eq!(art["flag"], true);
+        assert_eq!(art["flag_colors"][0], json!([158, 22, 22]));
+        let flag = b.flag_png.as_deref().unwrap();
+        assert_eq!(&flag[1..4], b"PNG");
+
+        // the tree view's data: effects named as in the game, and the danger rules
+        let tree: Value = serde_json::from_str(&b.tree_json).unwrap();
+        let tech = |k: &str| {
+            tree["techs"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|t| t["key"] == k)
+                .cloned()
+                .unwrap()
+        };
+        assert_eq!(tech("tech_jump_drive_1")["is_dangerous"], true);
+        assert!(tree["techs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|t| t["effects"].as_array().is_some_and(|e| !e.is_empty())));
+        let rules = tree["danger_rules"].as_array().unwrap();
+        assert!(rules.iter().any(
+            |r| r["key"] == "research_restriction_dangerous_forbidden" && r["kind"] == "Policy"
+        ));
+    }
+
+    /// The page and all its files, as served.
+    fn page() -> String {
+        let mut all = INDEX.to_string();
+        for (_, _, body) in ASSETS {
+            all.push_str(body);
+        }
+        all
     }
 
     #[test]
-    fn index_has_the_views_and_copy_dialog() {
+    fn page_has_the_views_and_copy_dialog() {
+        let all = page();
         for needle in [
             "Needs attention",
-            "Copy for AI chat",
+            "Copy brief",
+            "COPY BRIEF",
             "/api/export?sections=",
-            "'overview','Overview'",
-            "'military','Military'",
-            "/techtree?embed=1",
+            "/api/techtree",
+            "['overview', 'OVERVIEW']",
+            "['military', 'MILITARY']",
+            "['techtree', 'TECH TREE']",
+            "WHAT IT DOES",
+            "DANGEROUS TECH",
         ] {
-            assert!(INDEX.contains(needle), "missing {needle}");
+            assert!(all.contains(needle), "missing {needle}");
         }
+        // the old name is gone, and the format choice is just the format
+        assert!(!all.contains("Copy for AI chat") && !all.contains("COPY FOR AI CHAT"));
+        assert!(!all.contains("BEST FOR CHAT"));
         // views are drawn from the JSON report, not from rendered Markdown
-        assert!(!INDEX.contains("mdToHtml"));
+        assert!(!all.contains("mdToHtml"));
     }
 
     #[test]
-    fn index_is_offline() {
+    fn index_loads_exactly_the_served_assets() {
+        for (name, _, _) in ASSETS {
+            let tag = if name.ends_with(".css") {
+                format!("href=\"/assets/{name}\"")
+            } else {
+                format!("src=\"/assets/{name}\"")
+            };
+            assert!(INDEX.contains(&tag), "index.html does not load {name}");
+        }
+        assert_eq!(INDEX.matches("/assets/").count(), ASSETS.len());
+    }
+
+    #[test]
+    fn page_is_offline() {
+        // the SVG namespace in inline data URLs is a name, not a download
+        let all = page().replace("http://www.w3.org/2000/svg", "");
         assert!(
-            !INDEX.contains("https://") && !INDEX.contains("http://"),
+            !all.contains("https://") && !all.contains("http://"),
             "UI must not load anything from the network"
         );
     }

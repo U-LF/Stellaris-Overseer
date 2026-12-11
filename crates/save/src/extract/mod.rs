@@ -1,20 +1,24 @@
 //! Typed extractors. Every field read here is documented in docs/save-format.md.
 
 pub mod economy;
+pub mod empires;
 pub mod fleets;
 pub mod header;
 pub mod megastructures;
 pub mod planets;
+pub mod territory;
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
-use stellaris_core::clausewitz::Node;
+use stellaris_core::clausewitz::{Block, Node};
 use stellaris_core::ids::{LeaderId, SpeciesRef};
 use stellaris_core::name::NameTemplate;
 use stellaris_core::Result;
 
-pub use header::{country_block, detect_player, empire_header, EmpireHeader, PlayerInfo};
+pub use header::{
+    country_block, detect_player, empire_header, EmpireFlag, EmpireHeader, FlagLayer, PlayerInfo,
+};
 
 use crate::gamestate::{Database, Gamestate};
 use crate::loader::LoadedSave;
@@ -87,6 +91,31 @@ pub fn snapshot(save: &LoadedSave, player_override: Option<u64>) -> Result<Snaps
     let fr = fleets::fleets_and_starbases(&ctx, &country)?;
     let megastructures = megastructures::owned(gs, &ctx, player.country.0)?;
     let megastructures_building = megastructures::being_built(&ctx, &country)?;
+    let (territory, galaxy_bodies) = territory::bodies(gs, &ctx, player.country.0, &fr.starbases)?;
+    let mega_ids: Vec<u64> = megastructures.iter().map(|m| m.id.0).collect();
+    let megastructure_state = territory::megastructure_state(gs, &mega_ids)?;
+    // `country.<id>.variables`: script counters such as dyson_swarm_counter
+    let country_variables = country
+        .block("variables")
+        .map(|b| {
+            b.fields
+                .iter()
+                .filter_map(|f| {
+                    f.value
+                        .as_str()
+                        .and_then(|v| v.parse::<f64>().ok())
+                        .map(|v| (f.key.clone(), v))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let diplomacy = match empires::diplomacy(gs, &ctx, player.country) {
+        Ok(d) => d,
+        Err(e) => {
+            ctx.note(format!("empires and diplomacy could not be read: {e}"));
+            empires::Diplomacy::default()
+        }
+    };
     let policies = economy::policies(&country);
     let edicts = economy::edicts(&country);
     let keys_of = |b: Option<&stellaris_core::clausewitz::Block>| -> Vec<String> {
@@ -96,6 +125,18 @@ pub fn snapshot(save: &LoadedSave, player_override: Option<u64>) -> Result<Snaps
     let global_flags = match gs.parse_top("flags")? {
         Some(Node::Block(b)) => keys_of(Some(&b)),
         _ => Vec::new(),
+    };
+    // galaxy = { template="huge" difficulty=captain crises=0.75 ... }
+    let galaxy: Vec<(String, String)> = match gs.parse_top("galaxy")? {
+        Some(Node::Block(b)) => b
+            .fields
+            .iter()
+            .filter_map(|f| f.value.as_str().map(|v| (f.key.clone(), v.to_string())))
+            .collect(),
+        _ => {
+            ctx.note("galaxy settings not found in save");
+            Vec::new()
+        }
     };
     let gating = crate::model::GatingFacts {
         country_flags: keys_of(country.block("flags")),
@@ -136,22 +177,7 @@ pub fn snapshot(save: &LoadedSave, player_override: Option<u64>) -> Result<Snaps
     let mut species = BTreeMap::new();
     for id in species_ids {
         if let Some(b) = block_of(ctx.species.get(id)?) {
-            species.insert(
-                id,
-                Species {
-                    name: b.get("name").and_then(NameTemplate::from_node),
-                    plural: b.get("plural").and_then(NameTemplate::from_node),
-                    class: b.string("class"),
-                    traits: b
-                        .block("traits")
-                        .map(|t| {
-                            t.get_all("trait")
-                                .filter_map(|n| n.as_str().map(String::from))
-                                .collect()
-                        })
-                        .unwrap_or_default(),
-                },
-            );
+            species.insert(id, species_record(&b));
         } else {
             ctx.note(format!("species {id} not found in species_db"));
         }
@@ -193,6 +219,12 @@ pub fn snapshot(save: &LoadedSave, player_override: Option<u64>) -> Result<Snaps
         fleets: fr.fleets,
         stations: fr.stations,
         starbases: fr.starbases,
+        territory,
+        galaxy_bodies,
+        galaxy,
+        megastructure_state,
+        country_variables,
+        diplomacy,
         megastructures,
         megastructures_building,
         policies,
@@ -202,4 +234,21 @@ pub fn snapshot(save: &LoadedSave, player_override: Option<u64>) -> Result<Snaps
         leaders,
         notes,
     })
+}
+
+/// One `species_db` entry: names, class and traits.
+pub(crate) fn species_record(b: &Block) -> Species {
+    Species {
+        name: b.get("name").and_then(NameTemplate::from_node),
+        plural: b.get("plural").and_then(NameTemplate::from_node),
+        class: b.string("class"),
+        traits: b
+            .block("traits")
+            .map(|t| {
+                t.get_all("trait")
+                    .filter_map(|n| n.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default(),
+    }
 }

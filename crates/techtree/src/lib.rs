@@ -2,6 +2,7 @@
 //! self-contained offline HTML page.
 
 pub mod analysis;
+pub mod danger;
 pub mod html;
 pub mod text;
 

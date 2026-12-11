@@ -47,6 +47,10 @@ pub struct Tech {
     /// `icon`: another icon name, or a path under the game folder (default: the key).
     pub icon: Option<String>,
     pub feature_flags: Vec<String>,
+    /// `modifier = { key = value }`: what researching the tech changes (values
+    /// as written, `@vars` resolved).
+    #[serde(default)]
+    pub modifiers: Vec<(String, f64)>,
     /// `technology_swap` alternatives (key, display name).
     pub swaps: Vec<(String, String)>,
     /// Things this tech unlocks (kind, key, display name), from other game files.
@@ -264,11 +268,102 @@ fn parse_tech(key: &str, b: &Block, vars: &ScriptVars, loc: &Localisation, file:
         gateway: b.string("gateway"),
         icon: b.string("icon"),
         feature_flags: str_list(b, "feature_flags"),
+        modifiers: b
+            .get_all("modifier")
+            .filter_map(|n| n.as_block())
+            .flat_map(|m| m.fields.iter())
+            .filter_map(|f| {
+                f.value
+                    .as_str()
+                    .and_then(|s| vars.number(s))
+                    .map(|v| (f.key.clone(), v))
+            })
+            .collect(),
         swaps,
         unlocks: Vec::new(),
         unlock_notes,
         source_file: file.to_string(),
     }
+}
+
+/// A game rule that reacts to the "dangerous" tech flag: a policy option,
+/// ethic, civic, tradition or perk whose modifier names dangerous techs.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct DangerRule {
+    /// "Policy", "Ethic", "Civic", "Tradition", "Ascension perk"
+    pub kind: String,
+    pub key: String,
+    pub name: String,
+    /// The modifier, e.g. `dangerous_tech_draw_chance_mult`.
+    pub modifier: String,
+    pub value: f64,
+}
+
+/// Folders searched for [`DangerRule`]s, with the kind of thing each defines.
+const DANGER_DIRS: &[(&str, &str)] = &[
+    ("policies", "Policy"),
+    ("ethics", "Ethic"),
+    ("governments/civics", "Civic"),
+    ("traditions", "Tradition"),
+    ("ascension_perks", "Ascension perk"),
+];
+
+/// Every policy option, ethic, civic, tradition and ascension perk whose
+/// modifiers mention dangerous techs.
+pub fn load_danger_rules(
+    game: &Path,
+    vars: &ScriptVars,
+    loc: &Localisation,
+    warnings: &mut Vec<String>,
+) -> Vec<DangerRule> {
+    fn visit(
+        b: &Block,
+        owner: &str,
+        kind: &str,
+        vars: &ScriptVars,
+        loc: &Localisation,
+        out: &mut Vec<DangerRule>,
+    ) {
+        // a policy option names itself (`option = { name = ... }`)
+        let owner = b.string("name").unwrap_or_else(|| owner.to_string());
+        for f in &b.fields {
+            let Some(inner) = f.value.as_block() else {
+                continue;
+            };
+            if f.key == "modifier" || f.key == "country_modifier" {
+                for m in &inner.fields {
+                    if !m.key.contains("dangerous_tech") {
+                        continue;
+                    }
+                    if let Some(v) = m.value.as_str().and_then(|s| vars.number(s)) {
+                        out.push(DangerRule {
+                            kind: kind.to_string(),
+                            key: owner.clone(),
+                            name: loc.display(&owner),
+                            modifier: m.key.clone(),
+                            value: v,
+                        });
+                    }
+                }
+            } else if !matches!(
+                f.key.as_str(),
+                "potential" | "allow" | "possible" | "ai_weight" | "weight"
+            ) {
+                visit(inner, &owner, kind, vars, loc, out);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    for (dir, kind) in DANGER_DIRS {
+        for (_, doc) in load_dir(&game.join("common").join(dir), warnings) {
+            let vars = vars.with_local(&doc);
+            for (key, b) in definitions(&doc) {
+                visit(b, key, kind, &vars, loc, &mut out);
+            }
+        }
+    }
+    out.dedup();
+    out
 }
 
 /// Renders a script block compactly: `is_gestalt = no, NOT { has_origin = x }`.

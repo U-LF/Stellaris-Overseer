@@ -13,7 +13,16 @@ expression: md
 - Origin: Lost Colony
 - Save: fixtures/early_2200_new_start.sav
 
-_Values are as recorded in the save, rounded to 1 decimal(s). "not found in save" means the save does not contain that value._
+_Values are as recorded in the save, rounded to 1 decimal(s), unless a line says it is worked out from the game files. "not found in save" means the save does not contain that value._
+
+### Game setup
+
+- Galaxy: Galaxy size Huge; Shape Spiral (4 Arms); AI empires 20; Advanced AI starts 0; Fallen empires 6; Marauder empires 3; Nomad empires 3; Caravaneers On; Habitable worlds 0.75×; Guaranteed habitable worlds 2; Pre-FTL civilizations 1.5×; Resource abundance 2×; Hyperlane density 0.75×; Wormhole pairs 1.5×; Gateways 1.5×; L-Gates On; Player start locations Normal; Advanced starts near players Off; Clustered starts Off
+- Difficulty: Difficulty Captain; Difficulty scaling Mid-game; Tech difficulty scaling Off; Difficulty-adjusted AI modifiers On; AI aggressiveness Normal; Fallen empire strength 1×; Ironman Off
+- Timeline and crises: Mid-game starts 2300 (year 100); Endgame starts 2425 (year 225); Victory year 3250 (year 1050); Crisis strength 0.75×; Crisis type All; Voidworm strength 1×; Cutholoid strength 1×
+- Economy and rules: Tech cost 1×; Tradition cost 1×; Pop growth 0.25×; Naval capacity 1×; Command limit 1×; Logistic ceiling 5; Fleet logistics upkeep 1×; Planet deficit costs 1×; Ideologies On; Ideology reach 1×
+- Cosmic storms: Storm devastation 0.5×; Early-game storm chance 0.2×; Mid-game storm chance 0.7×; Late-game storm chance 1×; Early-game storm cap 2; Mid-game storm cap 5; Late-game storm cap 8; Storm cooldown 2.5×
+- DLC the save uses: Ancient Relics Story Pack, Apocalypse, Aquatics Species Pack, Astral Planes, BioGenesis, Cosmic Storms, Distant Stars Story Pack, Federations, First Contact Story Pack, Galactic Paragons, Grand Archive, Horizon Signal, Infernals Species Pack, Leviathans Story Pack, Lithoids Species Pack, Megacorp, Necroids Species Pack, Nemesis, Overlord, Plantoids Species Pack, Rick The Cube Species Portrait, Shadows of the Shroud, Stargazer Species Portrait, The Machine Age, Toxoids Species Pack
 
 ## Economy
 
@@ -102,12 +111,6 @@ _Values are as recorded in the save, rounded to 1 decimal(s). "not found in save
 | Civilian Living Standards |  |  |  | 5.2 |  |  |  |
 | **Total** | 36.6 | 33 | 48 | 32.8 | 3.5 | 13 | 39.1 |
 
-### Megastructures (0 owned, 0 being built)
-
-No megastructures owned.
-
-- Megastructure upkeep recorded this month: none
-
 ### Colony production (net per month, as recorded)
 
 | Colony | Designation | Pops |  |
@@ -119,21 +122,51 @@ No megastructures owned.
 - Policies: Diplomatic Stance: Expansionist; War Philosophy: Unrestricted Wars; Subjugation War Terms: Oppressive Vassalage; Orbital Bombardment: Indiscriminate; Orbital Surrender Acceptance: Allowed; Resettlement: Allowed; First Contact Protocol: Aggressive; Initial Border Status: Closed; Research Restrictions: No Restrictions; Economic Policy: Mixed Economy; Trade Policy: Wealth Creation; Robotic Workers: Allowed; Population Controls: Allowed; Slavery: Allowed; Purge: Allowed; Fleet Doctrine: Ambush Doctrine; Defense Platform Protocols: Standard Doctrine; Weapon Preferences (Fleets): Energy Weapons; Defense Preferences (Fleets): Armor Priority; Weapon Preferences (Starbases): Energy Weapons; Defense Preferences (Starbases): Armor Priority; Weapon Preferences (Defense Platforms): Energy Weapons; Defense Preferences (Defense Platforms): Armor Priority
 - Edicts: none active
 
+## Megastructures
+
+_Monthly amounts from the game files for your empire. "Worth" is output minus upkeep, both valued at the galactic market's base prices in energy (1 alloy = 4 energy, 1 mineral = 1 energy, and so on); "pays back" is how long the build cost takes to earn back from that._
+
+### Yours (0)
+
+None.
+
+### What to build next (0 you can build now, best value first)
+
+Nothing you can build right now.
+
+### Not available yet (15)
+
+- **Matter Decompressor** (Good value): Needs Galactic Wonders (ascension perk), Matter Decompressor (tech). Enormous minerals, but only at a black hole. It pays for itself in about 13 years.
+- **Dyson Swarm** (Good value): Needs Dyson Swarm (tech). It multiplies a star's own deposit, so it is only as good as that star. It pays for itself in about 14 years.
+- **Arc Furnace** (Good value): Needs Arc Furnace (tech). Every planet, moon and asteroid in its system becomes a bigger mine. It pays for itself in about 15 years.
+- **Science Nexus** (Strong): Needs Science Nexus (tech). A big, steady research boost in all three fields.
+- **Strategic Coordination Center** (Strong for war): Needs Strategic Coordination Center (tech). More ships and starbases allowed, and faster fleets: worth it when you are gearing up for war.
+- **Interstellar Assembly** (Situational): Needs Interstellar Assembly (tech). Mainly diplomacy; your empire is too small for its empire-size cut to matter.
+- **Mega Shipyard** (Situational): Needs Mega Shipyard (tech). Builds ships much faster, so it only pays off if you plan to build a lot of ships.
+- **Ring World** (Situational): Needs Galactic Wonders (ascension perk), Ring Segment (tech). Four huge habitable worlds, but the slowest and most expensive build, and it removes the system's other planets.
+- **Habitat** (Situational): Needs Orbital Habitats (or the Diadochus or Great Khan's Legacy civic). A new colony in orbit: worth it once you run out of good planets to settle.
+- **Gateway** (Mobility only): Needs Gateway Construction (tech). Moves your fleets faster; it makes no resources.
+- **Hyper Relay** (Mobility only): Needs Hyper Relays (tech). Moves your fleets faster; it makes no resources.
+- **Quantum Catapult** (Niche): Needs Quantum Catapult (tech). A weapon of war that needs a neutron star or pulsar.
+- **Stellar Cannon** (Niche): Needs Stellar Cannon (tech). A weapon of war that needs a neutron star or pulsar.
+- **Mega Art Installation** (Low value): Needs Mega Art Installation (tech). Mostly unity and happier pops, for a very large alloy bill.
+- **Sentry Array** (Low value): Needs Sentry Array (tech). Only spy intel and a little combat speed; it makes no resources.
+
 ## Research & traditions
 
-| Area | Researching | Progress (points) | Base cost (game files) |
-|---|---|---:|---:|
-| Physics | nothing being researched (no queue in save) | - | - |
-| Society | nothing being researched (no queue in save) | - | - |
-| Engineering | nothing being researched (no queue in save) | - | - |
+| Area | Research a month | Researching | Done | Cost for you | Time left |
+|---|---:|---|---:|---:|---|
+| Physics | 15.6 | nothing being researched (no queue in save) | - | - | - |
+| Society | 12.6 | nothing being researched (no queue in save) | - | - | - |
+| Engineering | 12.6 | nothing being researched (no queue in save) | - | - | - |
 
-_Base cost is the game-file value before modifiers; the actual cost in your game is not stored in the save._
+_Cost for you = the game-file base cost × 1: empire size 50 adds 0%. Time left is at this month's research income._
 
 Current research options:
 
-- Physics: Blue Lasers (T1), Quantum Computing (T1), Field Modulation (T1)
-- Society: Doctrine: Fleet Support (T1), Doctrine: Space Combat (T1), Genome Mapping (T1)
-- Engineering: Ceramo-Metal Materials (T1), Nanomechanics (T1), Afterburners (T1)
+- Physics: Blue Lasers (T1, 1250 points), Quantum Computing (T1, 1500 points), Field Modulation (T1, 1000 points)
+- Society: Doctrine: Fleet Support (T1, 1250 points), Doctrine: Space Combat (T1, 1000 points), Genome Mapping (T1, 1000 points)
+- Engineering: Ceramo-Metal Materials (T1, 1250 points), Nanomechanics (T1, 1500 points), Afterburners (T1, 1250 points)
 
 - Researched techs: 31
 
@@ -186,6 +219,16 @@ Current research options:
 
 - Planet production/upkeep: not found in save
 
+## New worlds in your borders
+
+- Main species: Human (Continental Preference, ideal world: Continental World)
+- Searched: 1 system you own, 13 planets and moons
+- Habitability is your species' base value for the world (traits, world type and the planet's own modifiers); "seen" is the best it already has on a colony of that type.
+
+### You can settle now (0)
+
+None.
+
 ## Fleets
 
 ### Military fleets (1, total fleet power 209)
@@ -208,6 +251,15 @@ Stations (not fleets): Mining Station x4, Research Station x1, Starbase x1
 | System | Level | Modules | Buildings | Defense platforms |
 |---|---|---|---|---:|
 | Deneb | Starport | Shipyard, Solar Panel Network | Crew Quarters | 0 |
+
+## Empires
+
+- You: fleet power 209 (#22 in the galaxy), 1 colony. Met 0 of 35 empires.
+- Fleet power counts warships only, as the game does; starbases and defence platforms are not in it.
+
+### Species and climate preference
+
+- Commonwealth of Man: Human (founder, 100%, Continental Preference)
 
 ## Notes
 

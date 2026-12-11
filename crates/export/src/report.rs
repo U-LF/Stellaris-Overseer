@@ -1,6 +1,6 @@
 //! Builds the resolved report (display names + internal keys) from a snapshot.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 use stellaris_core::name::NameTemplate;
@@ -33,6 +33,21 @@ pub struct Report {
     pub fleets: Option<FleetsSection>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub starbases: Option<StarbasesSection>,
+    /// Game settings chosen at setup.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub galaxy: Option<crate::world::GalaxySettings>,
+    /// Planets to settle or terraform inside the borders.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub colonization: Option<crate::world::Colonization>,
+    /// Owned megastructures in detail, and what each type costs and gives.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub megastructures: Option<crate::world::Megastructures>,
+    /// Display names of every resource key (for text; not in the JSON).
+    #[serde(skip)]
+    pub res_names: BTreeMap<String, String>,
+    /// Every empire, federations, wars, and who would fight if you declared war.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub empires: Option<crate::empires::EmpiresSection>,
     pub notes: Vec<String>,
 }
 
@@ -171,7 +186,17 @@ pub struct TechRef {
     pub name: String,
     /// Base cost from game files (before any modifiers).
     pub base_cost: Option<f64>,
+    /// What it costs this empire: base cost × [`ResearchSection::cost_mult`].
+    pub cost: Option<f64>,
+    /// Repeatables: what each further level adds to the cost (for this empire).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cost_per_level: Option<f64>,
     pub tier: Option<i64>,
+    /// The game flags it as dangerous (`is_dangerous`).
+    pub dangerous: bool,
+    /// Why it is dangerous, for this game (checked against the game files).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub danger: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -182,11 +207,15 @@ pub struct CurrentResearch {
     /// `stored_techpoints_for_tech` for this tech, if any (kept separately; not added to progress).
     pub stored_points: Option<f64>,
     pub started: Option<String>,
+    /// Months left at this area's research income this month.
+    pub months_left: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize)]
 pub struct ResearchAreaRow {
     pub area: Named,
+    /// Research points this area gets a month (budget net).
+    pub per_month: Option<f64>,
     pub queue_found: bool,
     pub current: Option<CurrentResearch>,
     pub queued_after: Vec<TechRef>,
@@ -197,6 +226,12 @@ pub struct ResearchAreaRow {
 #[derive(Debug, Clone, Serialize)]
 pub struct ResearchSection {
     pub found: bool,
+    /// Tech cost for this empire over base cost: the galaxy's tech cost setting ×
+    /// (1 + EMPIRE_SIZE_TECH_COST_PENALTY × (empire size − EMPIRE_SIZE_BASE)).
+    pub cost_mult: Option<f64>,
+    pub empire_size: Option<f64>,
+    /// The galaxy setting `technology` (tech cost slider).
+    pub cost_setting: Option<f64>,
     pub areas: Vec<ResearchAreaRow>,
     pub researched_count: usize,
     pub repeatable_levels: Vec<(Named, i64)>,
@@ -311,6 +346,8 @@ pub struct PlanetSection {
     pub jobs: Vec<JobRow>,
     pub civilians: f64,
     pub unemployed: f64,
+    /// Pops being purged.
+    pub purging: f64,
     pub production: Option<Vec<ProductionRow>>,
     pub governor: Option<String>,
 }
@@ -422,7 +459,11 @@ impl<'a> Names<'a> {
                 .map(|t| t.name.clone())
                 .unwrap_or_else(|| self.game.loc.display(k)),
             base_cost: info.and_then(|t| t.cost),
+            cost: None,
+            cost_per_level: info.and_then(|t| t.cost_per_level),
             tier: info.and_then(|t| t.tier),
+            dangerous: info.is_some_and(|t| t.is_dangerous),
+            danger: None,
         }
     }
     /// Names a construction item by its kind.
@@ -746,28 +787,80 @@ pub fn build(snap: &Snapshot, game: &GameData, cfg: &ExportConfig) -> Report {
     // Research
     let research = cfg.sections.research.then(|| {
         let r = &snap.research;
+        let cost_setting = snap
+            .galaxy
+            .iter()
+            .find(|(k, _)| k == "technology")
+            .and_then(|(_, v)| v.parse::<f64>().ok());
+        let cost_mult = snap.economy.empire_size.map(|size| {
+            let d = &game.world.defines;
+            let pen = d
+                .get("EMPIRE_SIZE_TECH_COST_PENALTY")
+                .copied()
+                .unwrap_or(0.002);
+            let base = d.get("EMPIRE_SIZE_BASE").copied().unwrap_or(100.0);
+            cost_setting.unwrap_or(1.0) * (1.0 + pen * (size - base).max(0.0))
+        });
+        let tech = |k: &str| {
+            let mut t = n.tech(k);
+            t.cost = t.base_cost.map(|c| c * cost_mult.unwrap_or(1.0));
+            t.cost_per_level = t.cost_per_level.map(|c| c * cost_mult.unwrap_or(1.0));
+            if t.dangerous {
+                t.danger = stellaris_techtree::danger::danger_info(k, Some(snap), game).map(|d| {
+                    let mut s = d.risk;
+                    for y in d.yours {
+                        s.push_str(&format!(" {y}"));
+                    }
+                    s
+                });
+            }
+            t
+        };
         let areas = r
             .areas
             .iter()
             .map(|a| {
-                let current = a.queue.first().map(|q| CurrentResearch {
-                    tech: n.tech(&q.tech),
-                    progress: q.progress,
-                    stored_points: r.stored_points_for_tech.get(&q.tech).copied(),
-                    started: q.date.clone(),
+                let rkey = if a.area.ends_with("_research") {
+                    a.area.clone()
+                } else {
+                    format!("{}_research", a.area)
+                };
+                let per_month = snap
+                    .economy
+                    .budget_found
+                    .then(|| snap.economy.net.get(&rkey).copied().unwrap_or(0.0));
+                let current = a.queue.first().map(|q| {
+                    let t = tech(&q.tech);
+                    let months_left = match (t.cost, per_month) {
+                        (Some(c), Some(pm)) if pm > 0.0 => {
+                            Some((c - q.progress.unwrap_or(0.0)).max(0.0) / pm)
+                        }
+                        _ => None,
+                    };
+                    CurrentResearch {
+                        tech: t,
+                        progress: q.progress,
+                        stored_points: r.stored_points_for_tech.get(&q.tech).copied(),
+                        started: q.date.clone(),
+                        months_left,
+                    }
                 });
                 ResearchAreaRow {
                     area: n.area(&a.area),
+                    per_month,
                     queue_found: a.queue_found,
                     current,
-                    queued_after: a.queue.iter().skip(1).map(|q| n.tech(&q.tech)).collect(),
-                    options: a.options.iter().map(|t| n.tech(t)).collect(),
+                    queued_after: a.queue.iter().skip(1).map(|q| tech(&q.tech)).collect(),
+                    options: a.options.iter().map(|t| tech(t)).collect(),
                     auto_research: a.auto_research,
                 }
             })
             .collect();
         ResearchSection {
             found: r.tech_status_found,
+            cost_mult,
+            empire_size: snap.economy.empire_size,
+            cost_setting,
             areas,
             researched_count: r.researched.len(),
             repeatable_levels: r
@@ -955,6 +1048,7 @@ pub fn build(snap: &Snapshot, game: &GameData, cfg: &ExportConfig) -> Report {
                     jobs,
                     civilians: p.civilians,
                     unemployed: p.unemployed,
+                    purging: p.purging,
                     production,
                     governor: leader_name(p.governor),
                 }
@@ -993,7 +1087,16 @@ pub fn build(snap: &Snapshot, game: &GameData, cfg: &ExportConfig) -> Report {
             .map(row)
             .collect();
         FleetsSection {
-            total_military_power: military.iter().filter_map(|f| f.power).sum(),
+            // warships only (the game leaves army transports out of fleet power)
+            total_military_power: snap
+                .fleets
+                .iter()
+                .filter(|f| {
+                    f.kind == FleetKind::Military
+                        && f.ship_class.as_deref() == Some("shipclass_military")
+                })
+                .filter_map(|f| f.military_power)
+                .sum(),
             military,
             civilian,
             stations: snap.stations.iter().map(|(k, v)| (n.key(k), *v)).collect(),
@@ -1048,8 +1151,44 @@ pub fn build(snap: &Snapshot, game: &GameData, cfg: &ExportConfig) -> Report {
         planets,
         fleets,
         starbases,
+        galaxy: if cfg.sections.game_setup {
+            crate::world::galaxy_settings(snap, game)
+        } else {
+            None
+        },
+        colonization: cfg
+            .sections
+            .colonization
+            .then(|| crate::world::colonization(snap, game)),
+        megastructures: cfg
+            .sections
+            .megastructures
+            .then(|| crate::world::megastructures(snap, game)),
+        empires: if cfg.sections.empires {
+            crate::empires::empires(snap, game)
+        } else {
+            None
+        },
+        res_names: res_names(snap, game),
         notes,
     }
+}
+
+/// Names for every resource key the game defines or the save mentions.
+fn res_names(snap: &Snapshot, game: &GameData) -> BTreeMap<String, String> {
+    let e = &snap.economy;
+    let mut keys: BTreeSet<String> = RESOURCE_ORDER.iter().map(|s| s.to_string()).collect();
+    if let Some(st) = &e.stockpile {
+        keys.extend(st.keys().cloned());
+    }
+    keys.extend(e.income.keys().cloned());
+    keys.extend(game.world.market_value.keys().cloned());
+    keys.into_iter()
+        .map(|k| {
+            let v = game.loc.display(&k);
+            (k, v)
+        })
+        .collect()
 }
 
 fn construction_row(n: &Names, c: &ConstructionItem) -> ConstructionRow {

@@ -10,6 +10,7 @@ serde_json.workspace = true
 bincode.workspace = true
 tracing.workspace = true
 jpeg-encoder = "0.7"
+png = "0.18"
 
 [dev-dependencies]
 tempfile.workspace = true

@@ -1,168 +1,324 @@
 ---
 source: crates/export/tests/export_snapshots.rs
-expression: js
+expression: "serde_json::to_string_pretty(&v).unwrap()"
 ---
 {
-  "generated_by": "stellaris-advisor 0.1.0",
-  "header": {
-    "save_file": "fixtures/early_2200_new_start.sav",
-    "save_name": "Commonwealth of Man 35",
-    "game_version": "Corona Borealis v4.6.1",
-    "installed_game_version": "v4.6.2",
-    "version_mismatch": true,
-    "date": "2200.01.01",
-    "empire_name": "Commonwealth of Man",
-    "empire_adjective": "Human",
-    "player_country": 0,
-    "ethics": [
+  "colonization": {
+    "best": [],
+    "bodies": 13,
+    "class_counts": [
+      [
+        {
+          "key": "pc_asteroid",
+          "name": "Asteroid"
+        },
+        3
+      ],
+      [
+        {
+          "key": "pc_frozen",
+          "name": "Frozen World"
+        },
+        3
+      ],
+      [
+        {
+          "key": "pc_barren",
+          "name": "Barren World"
+        },
+        2
+      ],
+      [
+        {
+          "key": "pc_gas_giant",
+          "name": "Gas Giant"
+        },
+        2
+      ],
+      [
+        {
+          "key": "pc_molten",
+          "name": "Molten World"
+        },
+        1
+      ]
+    ],
+    "seen": [
       {
-        "key": "ethic_xenophobe",
-        "name": "Xenophobe"
-      },
-      {
-        "key": "ethic_fanatic_militarist",
-        "name": "Fanatic Militarist"
+        "class": {
+          "key": "pc_continental",
+          "name": "Continental World"
+        },
+        "colonies": 1,
+        "max": 1.0,
+        "min": 1.0
       }
     ],
-    "civics": [
-      {
-        "key": "civic_nationalistic_zeal",
-        "name": "Nationalistic Zeal"
+    "species": {
+      "climate": "wet",
+      "ideal_class": {
+        "key": "pc_continental",
+        "name": "Continental World"
       },
-      {
-        "key": "civic_distinguished_admiralty",
-        "name": "Distinguished Admiralty"
-      }
-    ],
-    "origin": {
-      "key": "origin_lost_colony",
-      "name": "Lost Colony"
+      "name": "Human",
+      "preference": {
+        "key": "trait_pc_continental_preference",
+        "name": "Continental Preference"
+      },
+      "traits": [
+        {
+          "key": "trait_adaptive",
+          "name": "Adaptive"
+        },
+        {
+          "key": "trait_pc_continental_preference",
+          "name": "Continental Preference"
+        }
+      ]
     },
-    "government": {
-      "key": "gov_military_dictatorship",
-      "name": "Military Dictatorship"
-    },
-    "authority": {
-      "key": "auth_dictatorial",
-      "name": "Dictatorial"
-    },
-    "founder_species": "Human"
+    "systems": 1,
+    "targets": [],
+    "terraform": []
   },
   "economy": {
-    "resources": [
+    "budget_found": true,
+    "colonies": 1,
+    "colony_production": [
       {
-        "key": "energy",
-        "name": "Energy Credits",
-        "stockpile": 200.0,
-        "income": 90.4996,
-        "expense": 36.56825,
-        "net": 53.931349999999995,
-        "net_last_month": 0.0
-      },
-      {
-        "key": "minerals",
-        "name": "Minerals",
-        "stockpile": 200.0,
-        "income": 53.29008,
-        "expense": 33.0,
-        "net": 20.290080000000003,
-        "net_last_month": 0.0
-      },
-      {
-        "key": "food",
-        "name": "Food",
-        "stockpile": 200.0,
-        "income": 72.40268,
-        "expense": 48.0,
-        "net": 24.402680000000004,
-        "net_last_month": 0.0
-      },
-      {
-        "key": "consumer_goods",
-        "name": "Consumer Goods",
-        "stockpile": 100.0,
-        "income": 45.56823,
-        "expense": 32.835,
-        "net": 12.733229999999997,
-        "net_last_month": 0.0
-      },
-      {
-        "key": "alloys",
-        "name": "Alloys",
-        "stockpile": 200.0,
-        "income": 11.550329999999999,
-        "expense": 3.4690000000000003,
-        "net": 8.081330000000001,
-        "net_last_month": 0.0
-      },
-      {
-        "key": "influence",
-        "name": "Influence",
-        "stockpile": 100.0,
-        "income": 3.2,
-        "expense": 0.0,
-        "net": 3.2,
-        "net_last_month": 0.0
-      },
-      {
-        "key": "unity",
+        "designation": {
+          "key": "col_capital",
+          "name": "Empire Capital"
+        },
         "name": "Unity",
-        "stockpile": 50.0,
-        "income": 29.49736,
-        "expense": 13.0,
-        "net": 16.49736,
-        "net_last_month": 0.0
-      },
-      {
-        "key": "trade",
-        "name": "Trade",
-        "stockpile": 200.0,
-        "income": 58.69344999999999,
-        "expense": 39.12897,
-        "net": 19.56448,
-        "net_last_month": 0.0
-      },
-      {
-        "key": "physics_research",
-        "name": "Physics Research",
-        "stockpile": null,
-        "income": 15.58053,
-        "expense": 0.0,
-        "net": 15.58053,
-        "net_last_month": 0.0
-      },
-      {
-        "key": "society_research",
-        "name": "Society Research",
-        "stockpile": null,
-        "income": 12.58053,
-        "expense": 0.0,
-        "net": 12.58053,
-        "net_last_month": 0.0
-      },
-      {
-        "key": "engineering_research",
-        "name": "Engineering Research",
-        "stockpile": null,
-        "income": 12.58053,
-        "expense": 0.0,
-        "net": 12.58053,
-        "net_last_month": 0.0
+        "net": null,
+        "pops": 4800.0
       }
     ],
-    "budget_found": true,
+    "edicts": [],
     "empire_size": 50.0,
-    "colonies": 1,
-    "total_pops": null,
-    "pops_sum_of_planets": 4800.0,
-    "naval_capacity_used": 15.0,
-    "naval_capacity_max": null,
-    "starbase_capacity_used": 1.0,
-    "starbase_capacity_max": 3.0,
+    "expense_sources": [
+      {
+        "amounts": {
+          "alloys": 1.0575,
+          "energy": 3.525
+        },
+        "key": "ships",
+        "name": "Ships"
+      },
+      {
+        "amounts": {
+          "alloys": 0.2115,
+          "energy": 1.16325
+        },
+        "key": "ship_components",
+        "name": "Components"
+      },
+      {
+        "amounts": {
+          "energy": 4.0
+        },
+        "key": "station_gatherers",
+        "name": "Mining Stations"
+      },
+      {
+        "amounts": {
+          "energy": 1.0
+        },
+        "key": "station_researchers",
+        "name": "Research Stations"
+      },
+      {
+        "amounts": {
+          "energy": 2.0
+        },
+        "key": "starbases",
+        "name": "Starbases"
+      },
+      {
+        "amounts": {
+          "energy": 0.94
+        },
+        "key": "starbase_buildings",
+        "name": "Station Buildings"
+      },
+      {
+        "amounts": {
+          "energy": 0.94
+        },
+        "key": "starbase_modules",
+        "name": "Station Modules"
+      },
+      {
+        "amounts": {
+          "energy": 9.0
+        },
+        "key": "planet_buildings",
+        "name": "Buildings"
+      },
+      {
+        "amounts": {
+          "energy": 1.0
+        },
+        "key": "planet_buildings_strongholds",
+        "name": "Fortresses"
+      },
+      {
+        "amounts": {
+          "energy": 3.0
+        },
+        "key": "planet_districts_farming",
+        "name": "Agriculture District"
+      },
+      {
+        "amounts": {
+          "energy": 2.0
+        },
+        "key": "planet_districts_mining",
+        "name": "Mining District"
+      },
+      {
+        "amounts": {
+          "energy": 2.0
+        },
+        "key": "planet_districts_generator",
+        "name": "Generator District"
+      },
+      {
+        "amounts": {
+          "energy": 6.0
+        },
+        "key": "planet_districts_cities",
+        "name": "City Districts"
+      },
+      {
+        "amounts": {
+          "unity": 9.0
+        },
+        "key": "leader_commanders",
+        "name": "Commanders"
+      },
+      {
+        "amounts": {
+          "unity": 2.0
+        },
+        "key": "leader_scientists",
+        "name": "Scientists"
+      },
+      {
+        "amounts": {
+          "unity": 2.0
+        },
+        "key": "leader_officials",
+        "name": "Officials"
+      },
+      {
+        "amounts": {
+          "trade": 39.12897
+        },
+        "key": "trade_policy",
+        "name": "Trade Policy"
+      },
+      {
+        "amounts": {
+          "consumer_goods": 6.6
+        },
+        "key": "planet_politicians",
+        "name": "Politician Jobs"
+      },
+      {
+        "amounts": {
+          "consumer_goods": 2.64
+        },
+        "key": "planet_bureaucrats",
+        "name": "Bureaucrat Jobs"
+      },
+      {
+        "amounts": {
+          "minerals": 9.9
+        },
+        "key": "planet_metallurgists",
+        "name": "Metallurgist Jobs"
+      },
+      {
+        "amounts": {
+          "alloys": 2.2
+        },
+        "key": "planet_soldiers",
+        "name": "Soldier Jobs"
+      },
+      {
+        "amounts": {
+          "consumer_goods": 2.2
+        },
+        "key": "planet_doctors",
+        "name": "Healthcare Jobs"
+      },
+      {
+        "amounts": {
+          "minerals": 23.1
+        },
+        "key": "planet_artisans",
+        "name": "Artisan Jobs"
+      },
+      {
+        "amounts": {
+          "consumer_goods": 0.99
+        },
+        "key": "planet_physicists",
+        "name": "Physicist Jobs"
+      },
+      {
+        "amounts": {
+          "consumer_goods": 0.99
+        },
+        "key": "planet_biologists",
+        "name": "Biologist Jobs"
+      },
+      {
+        "amounts": {
+          "consumer_goods": 0.99
+        },
+        "key": "planet_engineers",
+        "name": "Engineer Jobs"
+      },
+      {
+        "amounts": {
+          "food": 48.0
+        },
+        "key": "planet_pops_traits",
+        "name": "Pops"
+      },
+      {
+        "amounts": {
+          "consumer_goods": 3.85
+        },
+        "key": "pop_category_workers",
+        "name": "Worker Living Standards"
+      },
+      {
+        "amounts": {
+          "consumer_goods": 7.15
+        },
+        "key": "pop_category_specialists",
+        "name": "Specialist Living Standards"
+      },
+      {
+        "amounts": {
+          "consumer_goods": 2.2
+        },
+        "key": "pop_category_rulers",
+        "name": "Elite Living Standards"
+      },
+      {
+        "amounts": {
+          "consumer_goods": 5.225
+        },
+        "key": "pop_category_civilians",
+        "name": "Civilian Living Standards"
+      }
+    ],
     "income_sources": [
       {
-        "key": "country_base",
-        "name": "Base",
         "amounts": {
           "alloys": 5.0,
           "consumer_goods": 15.0,
@@ -174,377 +330,160 @@ expression: js
           "physics_research": 10.0,
           "society_research": 10.0,
           "unity": 10.0
-        }
+        },
+        "key": "country_base",
+        "name": "Base"
       },
       {
-        "key": "starbase_modules",
-        "name": "Station Modules",
         "amounts": {
           "energy": 6.0
-        }
+        },
+        "key": "starbase_modules",
+        "name": "Station Modules"
       },
       {
-        "key": "orbital_mining_deposits",
-        "name": "Mining Deposits",
         "amounts": {
           "energy": 10.0,
           "minerals": 10.0
-        }
+        },
+        "key": "orbital_mining_deposits",
+        "name": "Mining Deposits"
       },
       {
-        "key": "orbital_research_deposits",
-        "name": "Research Deposits",
         "amounts": {
           "physics_research": 3.0
-        }
+        },
+        "key": "orbital_research_deposits",
+        "name": "Research Deposits"
       },
       {
-        "key": "country_power_projection",
-        "name": "Power Projection",
         "amounts": {
           "influence": 0.2
-        }
+        },
+        "key": "country_power_projection",
+        "name": "Power Projection"
       },
       {
-        "key": "trade_policy",
-        "name": "Trade Policy",
         "amounts": {
           "energy": 19.56448,
           "trade": 19.56448
-        }
+        },
+        "key": "trade_policy",
+        "name": "Trade Policy"
       },
       {
-        "key": "planet_farmers",
-        "name": "Farming Jobs",
         "amounts": {
           "food": 52.40268
-        }
+        },
+        "key": "planet_farmers",
+        "name": "Farming Jobs"
       },
       {
-        "key": "planet_miners",
-        "name": "Mining Jobs",
         "amounts": {
           "minerals": 23.29008
-        }
+        },
+        "key": "planet_miners",
+        "name": "Mining Jobs"
       },
       {
-        "key": "planet_technician",
-        "name": "Technician Jobs",
         "amounts": {
           "energy": 34.93512
-        }
+        },
+        "key": "planet_technician",
+        "name": "Technician Jobs"
       },
       {
-        "key": "planet_politicians",
-        "name": "Politician Jobs",
         "amounts": {
           "unity": 14.3363
-        }
+        },
+        "key": "planet_politicians",
+        "name": "Politician Jobs"
       },
       {
-        "key": "planet_bureaucrats",
-        "name": "Bureaucrat Jobs",
         "amounts": {
           "unity": 5.16106
-        }
+        },
+        "key": "planet_bureaucrats",
+        "name": "Bureaucrat Jobs"
       },
       {
-        "key": "planet_metallurgists",
-        "name": "Metallurgist Jobs",
         "amounts": {
           "alloys": 6.55033
-        }
+        },
+        "key": "planet_metallurgists",
+        "name": "Metallurgist Jobs"
       },
       {
-        "key": "planet_artisans",
-        "name": "Artisan Jobs",
         "amounts": {
           "consumer_goods": 30.56823
-        }
+        },
+        "key": "planet_artisans",
+        "name": "Artisan Jobs"
       },
       {
-        "key": "planet_civilians",
-        "name": "Civilian Jobs",
         "amounts": {
           "trade": 27.23897
-        }
+        },
+        "key": "planet_civilians",
+        "name": "Civilian Jobs"
       },
       {
-        "key": "planet_physicists",
-        "name": "Physicist Jobs",
         "amounts": {
           "physics_research": 2.58053
-        }
+        },
+        "key": "planet_physicists",
+        "name": "Physicist Jobs"
       },
       {
-        "key": "planet_biologists",
-        "name": "Biologist Jobs",
         "amounts": {
           "society_research": 2.58053
-        }
+        },
+        "key": "planet_biologists",
+        "name": "Biologist Jobs"
       },
       {
-        "key": "planet_engineers",
-        "name": "Engineer Jobs",
         "amounts": {
           "engineering_research": 2.58053
-        }
+        },
+        "key": "planet_engineers",
+        "name": "Engineer Jobs"
       },
       {
-        "key": "pop_category_workers",
-        "name": "Worker Living Standards",
         "amounts": {
           "trade": 2.8
-        }
+        },
+        "key": "pop_category_workers",
+        "name": "Worker Living Standards"
       },
       {
-        "key": "pop_category_specialists",
-        "name": "Specialist Living Standards",
         "amounts": {
           "trade": 4.29
-        }
+        },
+        "key": "pop_category_specialists",
+        "name": "Specialist Living Standards"
       },
       {
-        "key": "pop_category_rulers",
-        "name": "Elite Living Standards",
         "amounts": {
           "trade": 1.0
-        }
+        },
+        "key": "pop_category_rulers",
+        "name": "Elite Living Standards"
       },
       {
-        "key": "pop_category_civilians",
-        "name": "Civilian Living Standards",
         "amounts": {
           "trade": 3.8
-        }
-      }
-    ],
-    "expense_sources": [
-      {
-        "key": "ships",
-        "name": "Ships",
-        "amounts": {
-          "alloys": 1.0575,
-          "energy": 3.525
-        }
-      },
-      {
-        "key": "ship_components",
-        "name": "Components",
-        "amounts": {
-          "alloys": 0.2115,
-          "energy": 1.16325
-        }
-      },
-      {
-        "key": "station_gatherers",
-        "name": "Mining Stations",
-        "amounts": {
-          "energy": 4.0
-        }
-      },
-      {
-        "key": "station_researchers",
-        "name": "Research Stations",
-        "amounts": {
-          "energy": 1.0
-        }
-      },
-      {
-        "key": "starbases",
-        "name": "Starbases",
-        "amounts": {
-          "energy": 2.0
-        }
-      },
-      {
-        "key": "starbase_buildings",
-        "name": "Station Buildings",
-        "amounts": {
-          "energy": 0.94
-        }
-      },
-      {
-        "key": "starbase_modules",
-        "name": "Station Modules",
-        "amounts": {
-          "energy": 0.94
-        }
-      },
-      {
-        "key": "planet_buildings",
-        "name": "Buildings",
-        "amounts": {
-          "energy": 9.0
-        }
-      },
-      {
-        "key": "planet_buildings_strongholds",
-        "name": "Fortresses",
-        "amounts": {
-          "energy": 1.0
-        }
-      },
-      {
-        "key": "planet_districts_farming",
-        "name": "Agriculture District",
-        "amounts": {
-          "energy": 3.0
-        }
-      },
-      {
-        "key": "planet_districts_mining",
-        "name": "Mining District",
-        "amounts": {
-          "energy": 2.0
-        }
-      },
-      {
-        "key": "planet_districts_generator",
-        "name": "Generator District",
-        "amounts": {
-          "energy": 2.0
-        }
-      },
-      {
-        "key": "planet_districts_cities",
-        "name": "City Districts",
-        "amounts": {
-          "energy": 6.0
-        }
-      },
-      {
-        "key": "leader_commanders",
-        "name": "Commanders",
-        "amounts": {
-          "unity": 9.0
-        }
-      },
-      {
-        "key": "leader_scientists",
-        "name": "Scientists",
-        "amounts": {
-          "unity": 2.0
-        }
-      },
-      {
-        "key": "leader_officials",
-        "name": "Officials",
-        "amounts": {
-          "unity": 2.0
-        }
-      },
-      {
-        "key": "trade_policy",
-        "name": "Trade Policy",
-        "amounts": {
-          "trade": 39.12897
-        }
-      },
-      {
-        "key": "planet_politicians",
-        "name": "Politician Jobs",
-        "amounts": {
-          "consumer_goods": 6.6
-        }
-      },
-      {
-        "key": "planet_bureaucrats",
-        "name": "Bureaucrat Jobs",
-        "amounts": {
-          "consumer_goods": 2.64
-        }
-      },
-      {
-        "key": "planet_metallurgists",
-        "name": "Metallurgist Jobs",
-        "amounts": {
-          "minerals": 9.9
-        }
-      },
-      {
-        "key": "planet_soldiers",
-        "name": "Soldier Jobs",
-        "amounts": {
-          "alloys": 2.2
-        }
-      },
-      {
-        "key": "planet_doctors",
-        "name": "Healthcare Jobs",
-        "amounts": {
-          "consumer_goods": 2.2
-        }
-      },
-      {
-        "key": "planet_artisans",
-        "name": "Artisan Jobs",
-        "amounts": {
-          "minerals": 23.1
-        }
-      },
-      {
-        "key": "planet_physicists",
-        "name": "Physicist Jobs",
-        "amounts": {
-          "consumer_goods": 0.99
-        }
-      },
-      {
-        "key": "planet_biologists",
-        "name": "Biologist Jobs",
-        "amounts": {
-          "consumer_goods": 0.99
-        }
-      },
-      {
-        "key": "planet_engineers",
-        "name": "Engineer Jobs",
-        "amounts": {
-          "consumer_goods": 0.99
-        }
-      },
-      {
-        "key": "planet_pops_traits",
-        "name": "Pops",
-        "amounts": {
-          "food": 48.0
-        }
-      },
-      {
-        "key": "pop_category_workers",
-        "name": "Worker Living Standards",
-        "amounts": {
-          "consumer_goods": 3.85
-        }
-      },
-      {
-        "key": "pop_category_specialists",
-        "name": "Specialist Living Standards",
-        "amounts": {
-          "consumer_goods": 7.15
-        }
-      },
-      {
-        "key": "pop_category_rulers",
-        "name": "Elite Living Standards",
-        "amounts": {
-          "consumer_goods": 2.2
-        }
-      },
-      {
+        },
         "key": "pop_category_civilians",
-        "name": "Civilian Living Standards",
-        "amounts": {
-          "consumer_goods": 5.225
-        }
+        "name": "Civilian Living Standards"
       }
     ],
     "megastructures": {
-      "owned": [],
       "building": [],
+      "owned": [],
       "recorded_upkeep": {}
     },
+    "naval_capacity_max": null,
+    "naval_capacity_used": 15.0,
     "orbital_stations": [
       [
         {
@@ -560,17 +499,6 @@ expression: js
         },
         1
       ]
-    ],
-    "colony_production": [
-      {
-        "name": "Unity",
-        "designation": {
-          "key": "col_capital",
-          "name": "Empire Capital"
-        },
-        "pops": 4800.0,
-        "net": null
-      }
     ],
     "policies": [
       {
@@ -804,503 +732,365 @@ expression: js
         }
       }
     ],
-    "edicts": []
-  },
-  "research": {
-    "found": true,
-    "areas": [
+    "pops_sum_of_planets": 4800.0,
+    "resources": [
       {
-        "area": {
-          "key": "physics",
-          "name": "Physics"
-        },
-        "queue_found": false,
-        "current": null,
-        "queued_after": [],
-        "options": [
-          {
-            "key": "tech_lasers_2",
-            "name": "Blue Lasers",
-            "base_cost": 1250.0,
-            "tier": 1
-          },
-          {
-            "key": "tech_physics_1",
-            "name": "Quantum Computing",
-            "base_cost": 1500.0,
-            "tier": 1
-          },
-          {
-            "key": "tech_power_plant_2",
-            "name": "Field Modulation",
-            "base_cost": 1000.0,
-            "tier": 1
-          }
-        ],
-        "auto_research": false
+        "expense": 36.56825,
+        "income": 90.4996,
+        "key": "energy",
+        "name": "Energy Credits",
+        "net": 53.931349999999995,
+        "net_last_month": 0.0,
+        "stockpile": 200.0
       },
       {
-        "area": {
-          "key": "society",
-          "name": "Society"
-        },
-        "queue_found": false,
-        "current": null,
-        "queued_after": [],
-        "options": [
-          {
-            "key": "tech_doctrine_navy_size_1",
-            "name": "Doctrine: Fleet Support",
-            "base_cost": 1250.0,
-            "tier": 1
-          },
-          {
-            "key": "tech_doctrine_fleet_size_1",
-            "name": "Doctrine: Space Combat",
-            "base_cost": 1000.0,
-            "tier": 1
-          },
-          {
-            "key": "tech_genome_mapping",
-            "name": "Genome Mapping",
-            "base_cost": 1000.0,
-            "tier": 1
-          }
-        ],
-        "auto_research": false
+        "expense": 33.0,
+        "income": 53.29008,
+        "key": "minerals",
+        "name": "Minerals",
+        "net": 20.290080000000003,
+        "net_last_month": 0.0,
+        "stockpile": 200.0
       },
       {
-        "area": {
-          "key": "engineering",
-          "name": "Engineering"
-        },
-        "queue_found": false,
-        "current": null,
-        "queued_after": [],
-        "options": [
-          {
-            "key": "tech_ship_armor_2",
-            "name": "Ceramo-Metal Materials",
-            "base_cost": 1250.0,
-            "tier": 1
-          },
-          {
-            "key": "tech_engineering_1",
-            "name": "Nanomechanics",
-            "base_cost": 1500.0,
-            "tier": 1
-          },
-          {
-            "key": "tech_afterburners_1",
-            "name": "Afterburners",
-            "base_cost": 1250.0,
-            "tier": 1
-          }
-        ],
-        "auto_research": false
+        "expense": 48.0,
+        "income": 72.40268,
+        "key": "food",
+        "name": "Food",
+        "net": 24.402680000000004,
+        "net_last_month": 0.0,
+        "stockpile": 200.0
+      },
+      {
+        "expense": 32.835,
+        "income": 45.56823,
+        "key": "consumer_goods",
+        "name": "Consumer Goods",
+        "net": 12.733229999999995,
+        "net_last_month": 0.0,
+        "stockpile": 100.0
+      },
+      {
+        "expense": 3.4690000000000003,
+        "income": 11.55033,
+        "key": "alloys",
+        "name": "Alloys",
+        "net": 8.081330000000001,
+        "net_last_month": 0.0,
+        "stockpile": 200.0
+      },
+      {
+        "expense": 0.0,
+        "income": 3.2,
+        "key": "influence",
+        "name": "Influence",
+        "net": 3.2,
+        "net_last_month": 0.0,
+        "stockpile": 100.0
+      },
+      {
+        "expense": 13.0,
+        "income": 29.49736,
+        "key": "unity",
+        "name": "Unity",
+        "net": 16.49736,
+        "net_last_month": 0.0,
+        "stockpile": 50.0
+      },
+      {
+        "expense": 39.12897,
+        "income": 58.69344999999999,
+        "key": "trade",
+        "name": "Trade",
+        "net": 19.56448,
+        "net_last_month": 0.0,
+        "stockpile": 200.0
+      },
+      {
+        "expense": 0.0,
+        "income": 15.58053,
+        "key": "physics_research",
+        "name": "Physics Research",
+        "net": 15.58053,
+        "net_last_month": 0.0,
+        "stockpile": null
+      },
+      {
+        "expense": 0.0,
+        "income": 12.58053,
+        "key": "society_research",
+        "name": "Society Research",
+        "net": 12.58053,
+        "net_last_month": 0.0,
+        "stockpile": null
+      },
+      {
+        "expense": 0.0,
+        "income": 12.58053,
+        "key": "engineering_research",
+        "name": "Engineering Research",
+        "net": 12.58053,
+        "net_last_month": 0.0,
+        "stockpile": null
       }
     ],
-    "researched_count": 31,
-    "repeatable_levels": [],
-    "stored_points": []
+    "starbase_capacity_max": 3.0,
+    "starbase_capacity_used": 1.0,
+    "total_pops": null
   },
-  "traditions": {
-    "trees": [],
-    "other_picks": [],
-    "ascension_perks": []
-  },
-  "planets": [
-    {
-      "colony_id": 1526726656,
-      "planet_id": 7,
-      "name": "Unity",
-      "class": {
-        "key": "pc_continental",
-        "name": "Continental World"
+  "empires": {
+    "federations": [],
+    "groups": [
+      {
+        "empires": [],
+        "key": "regular",
+        "name": "Empires",
+        "total_power": 5322.851480000001
       },
-      "size": 20,
-      "designation": {
-        "key": "col_capital",
-        "name": "Empire Capital"
+      {
+        "empires": [],
+        "key": "fallen",
+        "name": "Fallen Empires",
+        "total_power": 2652023.41403
       },
-      "system": "Deneb",
-      "stability": 75.55,
-      "crime": 0.0,
-      "amenities": 6388.25,
-      "amenities_usage": 500.0,
-      "free_amenities": 5888.25,
-      "total_housing": 5200.0,
-      "housing_usage": 0.0,
-      "free_housing": 5200.0,
-      "pops": 4800.0,
+      {
+        "empires": [],
+        "key": "marauders",
+        "name": "Marauders",
+        "total_power": 277765.125
+      }
+    ],
+    "listed": 35,
+    "met": 0,
+    "wars": [],
+    "you": {
+      "adjective": "Human",
+      "at_war_with_you": false,
+      "authority": {
+        "key": "auth_dictatorial",
+        "name": "Dictatorial"
+      },
+      "civics": [
+        {
+          "key": "civic_nationalistic_zeal",
+          "name": "Nationalistic Zeal"
+        },
+        {
+          "key": "civic_distinguished_admiralty",
+          "name": "Distinguished Admiralty"
+        }
+      ],
+      "classes": [
+        {
+          "count": 1,
+          "key": "pc_continental",
+          "name": "Continental World"
+        }
+      ],
+      "colonies": 1,
+      "communications": true,
+      "controlled": 1,
+      "designs": [],
+      "economy_power": 1.0,
+      "empire_size": 50.0,
+      "ethics": [
+        {
+          "key": "ethic_xenophobe",
+          "name": "Xenophobe"
+        },
+        {
+          "key": "ethic_fanatic_militarist",
+          "name": "Fanatic Militarist"
+        }
+      ],
+      "federation": null,
+      "flag": true,
+      "government": {
+        "key": "gov_military_dictatorship",
+        "name": "Military Dictatorship"
+      },
+      "hulls": [
+        {
+          "count": 3,
+          "key": "corvette",
+          "name": "Corvette"
+        }
+      ],
+      "id": 0,
+      "intel": null,
+      "kind": "Empire",
+      "met": true,
+      "name": "Commonwealth of Man",
+      "naval_used": 15.0,
+      "net": [
+        {
+          "amount": 53.931349999999995,
+          "key": "energy",
+          "name": "Energy Credits"
+        },
+        {
+          "amount": 20.290080000000003,
+          "key": "minerals",
+          "name": "Minerals"
+        },
+        {
+          "amount": 24.402680000000004,
+          "key": "food",
+          "name": "Food"
+        },
+        {
+          "amount": 8.081330000000001,
+          "key": "alloys",
+          "name": "Alloys"
+        },
+        {
+          "amount": 12.733229999999995,
+          "key": "consumer_goods",
+          "name": "Consumer Goods"
+        },
+        {
+          "amount": 3.2,
+          "key": "influence",
+          "name": "Influence"
+        },
+        {
+          "amount": 16.49736,
+          "key": "unity",
+          "name": "Unity"
+        },
+        {
+          "amount": 19.56448,
+          "key": "trade",
+          "name": "Trade"
+        },
+        {
+          "amount": 40.74159,
+          "key": "research",
+          "name": "Research"
+        }
+      ],
+      "origin": {
+        "key": "origin_lost_colony",
+        "name": "Lost Colony"
+      },
+      "overlord": null,
+      "pops": null,
+      "power": 208.96875,
+      "power_rank": 22,
       "species": [
         {
-          "species": "Human",
+          "founder": true,
+          "hab": [],
+          "id": 2483027970,
+          "name": "Human",
+          "plural": "Humans",
           "pops": 4800.0,
-          "habitability_min": 1.0,
-          "habitability_max": 1.0
-        }
-      ],
-      "districts": [
-        {
-          "district": {
-            "key": "district_city",
-            "name": "City District"
+          "preference": {
+            "key": "trait_pc_continental_preference",
+            "name": "Continental Preference"
           },
-          "level": 3,
-          "zones_built": 3,
-          "zone_slots": 3,
-          "zones": [
+          "share": 1.0,
+          "traits": [
             {
-              "slot": "slot_city_government",
-              "zone": {
-                "key": "zone_default",
-                "name": "Government Zone"
-              },
-              "buildings": [
-                {
-                  "key": "building_capital",
-                  "name": "Planetary Administration"
-                },
-                {
-                  "key": "building_stronghold",
-                  "name": "Stronghold"
-                },
-                {
-                  "key": "building_medical_1",
-                  "name": "Medical Center"
-                }
-              ]
+              "key": "trait_organic",
+              "name": "Organic"
             },
             {
-              "slot": "slot_city_01",
-              "zone": {
-                "key": "zone_research_unity",
-                "name": "Archives"
-              },
-              "buildings": []
+              "key": "trait_adaptive",
+              "name": "Adaptive"
             },
             {
-              "slot": "slot_city_02",
-              "zone": {
-                "key": "zone_industrial",
-                "name": "Mixed Industry"
-              },
-              "buildings": [
-                {
-                  "key": "building_factory_1",
-                  "name": "Civilian Industries"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "district": {
-            "key": "district_generator",
-            "name": "Generator District"
-          },
-          "level": 2,
-          "zones_built": 0,
-          "zone_slots": 1,
-          "zones": [
+              "key": "trait_nomadic",
+              "name": "Migratory"
+            },
             {
-              "slot": "slot_energy",
-              "zone": null,
-              "buildings": []
-            }
-          ]
-        },
-        {
-          "district": {
-            "key": "district_mining",
-            "name": "Mining District"
-          },
-          "level": 2,
-          "zones_built": 0,
-          "zone_slots": 1,
-          "zones": [
-            {
-              "slot": "slot_minerals",
-              "zone": null,
-              "buildings": []
-            }
-          ]
-        },
-        {
-          "district": {
-            "key": "district_farming",
-            "name": "Agriculture District"
-          },
-          "level": 3,
-          "zones_built": 0,
-          "zone_slots": 1,
-          "zones": [
-            {
-              "slot": "slot_food",
-              "zone": null,
-              "buildings": []
+              "key": "trait_wasteful",
+              "name": "Wasteful"
             }
           ]
         }
       ],
-      "buildings": [
+      "station_power": 785.75781,
+      "stock": [
         {
-          "key": "building_capital",
-          "name": "Planetary Administration"
+          "amount": 200.0,
+          "key": "energy",
+          "name": "Energy Credits"
         },
         {
-          "key": "building_stronghold",
-          "name": "Stronghold"
+          "amount": 200.0,
+          "key": "minerals",
+          "name": "Minerals"
         },
         {
-          "key": "building_medical_1",
-          "name": "Medical Center"
+          "amount": 200.0,
+          "key": "food",
+          "name": "Food"
         },
         {
-          "key": "building_factory_1",
-          "name": "Civilian Industries"
+          "amount": 200.0,
+          "key": "alloys",
+          "name": "Alloys"
+        },
+        {
+          "amount": 100.0,
+          "key": "consumer_goods",
+          "name": "Consumer Goods"
+        },
+        {
+          "amount": 100.0,
+          "key": "influence",
+          "name": "Influence"
+        },
+        {
+          "amount": 50.0,
+          "key": "unity",
+          "name": "Unity"
+        },
+        {
+          "amount": 200.0,
+          "key": "trade",
+          "name": "Trade"
         }
       ],
-      "construction": [],
-      "construction_simultaneous": 1,
-      "pop_groups": [
+      "subjects": [],
+      "tech_power": 252.5,
+      "ties": [],
+      "top_colonies": [
         {
-          "species": "Human",
-          "stratum": {
-            "key": "worker",
-            "name": "Worker"
+          "class": {
+            "key": "pc_continental",
+            "name": "Continental World"
           },
-          "size": 1400.0,
-          "happiness": null
-        },
-        {
-          "species": "Human",
-          "stratum": {
-            "key": "civilian",
-            "name": "Civilian"
-          },
-          "size": 1900.0,
-          "happiness": null
-        },
-        {
-          "species": "Human",
-          "stratum": {
-            "key": "ruler",
-            "name": "Elite"
-          },
-          "size": 200.0,
-          "happiness": null
-        },
-        {
-          "species": "Human",
-          "stratum": {
-            "key": "specialist",
-            "name": "Specialist"
-          },
-          "size": 1300.0,
-          "happiness": null
+          "name": "Unity",
+          "pops": 4800.0,
+          "size": 20
         }
       ],
-      "jobs": [
-        {
-          "job": {
-            "key": "civilian",
-            "name": "Civilian"
-          },
-          "filled": 1899.0,
-          "available": null,
-          "limit": null,
-          "assigned": 1900.0,
-          "unlimited": true
-        },
-        {
-          "job": {
-            "key": "farmer",
-            "name": "Farmer"
-          },
-          "filled": 600.0,
-          "available": 600.0,
-          "limit": 600.0,
-          "assigned": 600.0,
-          "unlimited": false
-        },
-        {
-          "job": {
-            "key": "technician",
-            "name": "Technician"
-          },
-          "filled": 400.0,
-          "available": 400.0,
-          "limit": 400.0,
-          "assigned": 400.0,
-          "unlimited": false
-        },
-        {
-          "job": {
-            "key": "miner",
-            "name": "Miner"
-          },
-          "filled": 400.0,
-          "available": 400.0,
-          "limit": 400.0,
-          "assigned": 400.0,
-          "unlimited": false
-        },
-        {
-          "job": {
-            "key": "artisan",
-            "name": "Artisan"
-          },
-          "filled": 350.0,
-          "available": 350.0,
-          "limit": 350.0,
-          "assigned": 350.0,
-          "unlimited": false
-        },
-        {
-          "job": {
-            "key": "politician",
-            "name": "Politician"
-          },
-          "filled": 200.0,
-          "available": 200.0,
-          "limit": 200.0,
-          "assigned": 200.0,
-          "unlimited": false
-        },
-        {
-          "job": {
-            "key": "healthcare",
-            "name": "Medical Worker"
-          },
-          "filled": 200.0,
-          "available": 200.0,
-          "limit": 200.0,
-          "assigned": 200.0,
-          "unlimited": false
-        },
-        {
-          "job": {
-            "key": "soldier",
-            "name": "Soldier"
-          },
-          "filled": 200.0,
-          "available": 200.0,
-          "limit": 200.0,
-          "assigned": 200.0,
-          "unlimited": false
-        },
-        {
-          "job": {
-            "key": "foundry",
-            "name": "Metallurgist"
-          },
-          "filled": 150.0,
-          "available": 150.0,
-          "limit": 150.0,
-          "assigned": 150.0,
-          "unlimited": false
-        },
-        {
-          "job": {
-            "key": "bureaucrat",
-            "name": "Bureaucrat"
-          },
-          "filled": 120.0,
-          "available": 120.0,
-          "limit": 120.0,
-          "assigned": 120.0,
-          "unlimited": false
-        },
-        {
-          "job": {
-            "key": "enforcer",
-            "name": "Enforcer"
-          },
-          "filled": 100.0,
-          "available": 100.0,
-          "limit": 100.0,
-          "assigned": 100.0,
-          "unlimited": false
-        },
-        {
-          "job": {
-            "key": "physicist",
-            "name": "Physicist"
-          },
-          "filled": 60.0,
-          "available": 60.0,
-          "limit": 60.0,
-          "assigned": 60.0,
-          "unlimited": false
-        },
-        {
-          "job": {
-            "key": "biologist",
-            "name": "Biologist"
-          },
-          "filled": 60.0,
-          "available": 60.0,
-          "limit": 60.0,
-          "assigned": 60.0,
-          "unlimited": false
-        },
-        {
-          "job": {
-            "key": "engineer",
-            "name": "Engineer"
-          },
-          "filled": 60.0,
-          "available": 60.0,
-          "limit": 60.0,
-          "assigned": 60.0,
-          "unlimited": false
-        }
-      ],
-      "civilians": 1900.0,
-      "unemployed": 0.0,
-      "production": null,
-      "governor": "Enrico De Rosa (lvl 1)"
+      "type_key": "default",
+      "victory_rank": 27,
+      "war": null,
+      "warfleets": 1,
+      "warships": 3,
+      "you": true
     }
-  ],
+  },
   "fleets": {
-    "military": [
-      {
-        "id": 3,
-        "name": "Strike Force Wyvern",
-        "kind": "Military",
-        "ship_class": {
-          "key": "shipclass_military",
-          "name": "Military Ship"
-        },
-        "location": "Deneb",
-        "ships": [
-          [
-            {
-              "key": "corvette",
-              "name": "Corvette"
-            },
-            3
-          ]
-        ],
-        "ship_total": 3,
-        "power": 208.96875,
-        "admiral": "Khathem al-Dimashqi (lvl 3)",
-        "order": null,
-        "order_raw": null
-      }
-    ],
     "civilian": [
       {
+        "admiral": "Aaron Patterson (lvl 1)",
         "id": 1,
-        "name": "CNS Nomad",
         "kind": "Civilian",
+        "location": "Deneb",
+        "name": "CNS Nomad",
+        "order": null,
+        "order_raw": null,
+        "power": 0.0,
         "ship_class": {
           "key": "shipclass_science_ship",
           "name": "Science Ship"
         },
-        "location": "Deneb",
+        "ship_total": 1,
         "ships": [
           [
             {
@@ -1309,22 +1099,22 @@ expression: js
             },
             1
           ]
-        ],
-        "ship_total": 1,
-        "power": 0.0,
-        "admiral": "Aaron Patterson (lvl 1)",
-        "order": null,
-        "order_raw": null
+        ]
       },
       {
+        "admiral": null,
         "id": 2,
-        "name": "CNS Accommodator",
         "kind": "Civilian",
+        "location": "Deneb",
+        "name": "CNS Accommodator",
+        "order": null,
+        "order_raw": null,
+        "power": 0.0,
         "ship_class": {
           "key": "shipclass_constructor",
           "name": "Construction Ship"
         },
-        "location": "Deneb",
+        "ship_total": 1,
         "ships": [
           [
             {
@@ -1333,15 +1123,35 @@ expression: js
             },
             1
           ]
-        ],
-        "ship_total": 1,
-        "power": 0.0,
-        "admiral": null,
-        "order": null,
-        "order_raw": null
+        ]
       }
     ],
-    "total_military_power": 208.96875,
+    "military": [
+      {
+        "admiral": "Khathem al-Dimashqi (lvl 3)",
+        "id": 3,
+        "kind": "Military",
+        "location": "Deneb",
+        "name": "Strike Force Wyvern",
+        "order": null,
+        "order_raw": null,
+        "power": 208.96875,
+        "ship_class": {
+          "key": "shipclass_military",
+          "name": "Military Ship"
+        },
+        "ship_total": 3,
+        "ships": [
+          [
+            {
+              "key": "corvette",
+              "name": "Corvette"
+            },
+            3
+          ]
+        ]
+      }
+    ],
     "stations": [
       [
         {
@@ -1364,13 +1174,3519 @@ expression: js
         },
         1
       ]
+    ],
+    "total_military_power": 208.96875
+  },
+  "galaxy": {
+    "dlcs": [
+      "Ancient Relics Story Pack",
+      "Apocalypse",
+      "Aquatics Species Pack",
+      "Astral Planes",
+      "BioGenesis",
+      "Cosmic Storms",
+      "Distant Stars Story Pack",
+      "Federations",
+      "First Contact Story Pack",
+      "Galactic Paragons",
+      "Grand Archive",
+      "Horizon Signal",
+      "Infernals Species Pack",
+      "Leviathans Story Pack",
+      "Lithoids Species Pack",
+      "Megacorp",
+      "Necroids Species Pack",
+      "Nemesis",
+      "Overlord",
+      "Plantoids Species Pack",
+      "Rick The Cube Species Portrait",
+      "Shadows of the Shroud",
+      "Stargazer Species Portrait",
+      "The Machine Age",
+      "Toxoids Species Pack"
+    ],
+    "groups": [
+      {
+        "items": [
+          {
+            "key": "template",
+            "label": "Galaxy size",
+            "raw": "huge",
+            "value": "Huge"
+          },
+          {
+            "key": "shape",
+            "label": "Shape",
+            "raw": "spiral_4",
+            "value": "Spiral (4 Arms)"
+          },
+          {
+            "key": "num_empires",
+            "label": "AI empires",
+            "raw": "20",
+            "value": "20"
+          },
+          {
+            "key": "num_advanced_empires",
+            "label": "Advanced AI starts",
+            "raw": "0",
+            "value": "0"
+          },
+          {
+            "key": "num_fallen_empires",
+            "label": "Fallen empires",
+            "raw": "6",
+            "value": "6"
+          },
+          {
+            "key": "num_marauder_empires",
+            "label": "Marauder empires",
+            "raw": "3",
+            "value": "3"
+          },
+          {
+            "key": "num_nomad_empires",
+            "label": "Nomad empires",
+            "raw": "3",
+            "value": "3"
+          },
+          {
+            "key": "caravaneers_enabled",
+            "label": "Caravaneers",
+            "raw": "yes",
+            "value": "On"
+          },
+          {
+            "key": "habitability",
+            "label": "Habitable worlds",
+            "raw": "0.75",
+            "value": "0.75×"
+          },
+          {
+            "key": "num_guaranteed_colonies",
+            "label": "Guaranteed habitable worlds",
+            "raw": "2",
+            "value": "2"
+          },
+          {
+            "key": "primitive",
+            "label": "Pre-FTL civilizations",
+            "raw": "1.5",
+            "value": "1.5×"
+          },
+          {
+            "key": "resource_abundance",
+            "label": "Resource abundance",
+            "raw": "2",
+            "value": "2×"
+          },
+          {
+            "key": "num_hyperlanes",
+            "label": "Hyperlane density",
+            "raw": "0.75",
+            "value": "0.75×"
+          },
+          {
+            "key": "num_wormhole_pairs",
+            "label": "Wormhole pairs",
+            "raw": "1.5",
+            "value": "1.5×"
+          },
+          {
+            "key": "num_gateways",
+            "label": "Gateways",
+            "raw": "1.5",
+            "value": "1.5×"
+          },
+          {
+            "key": "lgate_enabled",
+            "label": "L-Gates",
+            "raw": "yes",
+            "value": "On"
+          },
+          {
+            "key": "player_locations",
+            "label": "Player start locations",
+            "raw": "normal",
+            "value": "Normal"
+          },
+          {
+            "key": "advanced_starts_near_player",
+            "label": "Advanced starts near players",
+            "raw": "no",
+            "value": "Off"
+          },
+          {
+            "key": "clustered",
+            "label": "Clustered starts",
+            "raw": "no",
+            "value": "Off"
+          }
+        ],
+        "name": "Galaxy"
+      },
+      {
+        "items": [
+          {
+            "key": "difficulty",
+            "label": "Difficulty",
+            "raw": "captain",
+            "value": "Captain"
+          },
+          {
+            "key": "scaling",
+            "label": "Difficulty scaling",
+            "raw": "scaling_mid",
+            "value": "Mid-game"
+          },
+          {
+            "key": "technology_difficulty_scale",
+            "label": "Tech difficulty scaling",
+            "raw": "scaling_off",
+            "value": "Off"
+          },
+          {
+            "key": "difficulty_adjusted_ai_modifiers",
+            "label": "Difficulty-adjusted AI modifiers",
+            "raw": "yes",
+            "value": "On"
+          },
+          {
+            "key": "aggressiveness",
+            "label": "AI aggressiveness",
+            "raw": "normal",
+            "value": "Normal"
+          },
+          {
+            "key": "fallen_empire_strength_scale",
+            "label": "Fallen empire strength",
+            "raw": "1",
+            "value": "1×"
+          },
+          {
+            "key": "ironman",
+            "label": "Ironman",
+            "raw": "no",
+            "value": "Off"
+          }
+        ],
+        "name": "Difficulty"
+      },
+      {
+        "items": [
+          {
+            "key": "mid_game_start",
+            "label": "Mid-game starts",
+            "raw": "100",
+            "value": "2300 (year 100)"
+          },
+          {
+            "key": "end_game_start",
+            "label": "Endgame starts",
+            "raw": "225",
+            "value": "2425 (year 225)"
+          },
+          {
+            "key": "victory_year",
+            "label": "Victory year",
+            "raw": "1050",
+            "value": "3250 (year 1050)"
+          },
+          {
+            "key": "crises",
+            "label": "Crisis strength",
+            "raw": "0.75",
+            "value": "0.75×"
+          },
+          {
+            "key": "crisis_type",
+            "label": "Crisis type",
+            "raw": "all",
+            "value": "All"
+          },
+          {
+            "key": "voidworms_scaling",
+            "label": "Voidworm strength",
+            "raw": "1",
+            "value": "1×"
+          },
+          {
+            "key": "cutholoids_scaling",
+            "label": "Cutholoid strength",
+            "raw": "1",
+            "value": "1×"
+          }
+        ],
+        "name": "Timeline and crises"
+      },
+      {
+        "items": [
+          {
+            "key": "technology",
+            "label": "Tech cost",
+            "raw": "1",
+            "value": "1×"
+          },
+          {
+            "key": "traditions",
+            "label": "Tradition cost",
+            "raw": "1",
+            "value": "1×"
+          },
+          {
+            "key": "growth_scale",
+            "label": "Pop growth",
+            "raw": "0.25",
+            "value": "0.25×"
+          },
+          {
+            "key": "naval_capacity_mult",
+            "label": "Naval capacity",
+            "raw": "1",
+            "value": "1×"
+          },
+          {
+            "key": "command_limit_galaxy_mult",
+            "label": "Command limit",
+            "raw": "1",
+            "value": "1×"
+          },
+          {
+            "key": "logistic_ceiling_v2",
+            "label": "Logistic ceiling",
+            "raw": "5",
+            "value": "5"
+          },
+          {
+            "key": "logistics_fleet_upkeep_costs",
+            "label": "Fleet logistics upkeep",
+            "raw": "1",
+            "value": "1×"
+          },
+          {
+            "key": "logistics_planet_deficit_costs",
+            "label": "Planet deficit costs",
+            "raw": "1",
+            "value": "1×"
+          },
+          {
+            "key": "ideologies_enabled",
+            "label": "Ideologies",
+            "raw": "yes",
+            "value": "On"
+          },
+          {
+            "key": "ideology_reach_scaling",
+            "label": "Ideology reach",
+            "raw": "1",
+            "value": "1×"
+          }
+        ],
+        "name": "Economy and rules"
+      },
+      {
+        "items": [
+          {
+            "key": "cosmic_storm_devastation",
+            "label": "Storm devastation",
+            "raw": "0.5",
+            "value": "0.5×"
+          },
+          {
+            "key": "cosmic_storm_early_game_spawn_chance_scale",
+            "label": "Early-game storm chance",
+            "raw": "0.2",
+            "value": "0.2×"
+          },
+          {
+            "key": "cosmic_storm_mid_game_spawn_chance_scale",
+            "label": "Mid-game storm chance",
+            "raw": "0.7",
+            "value": "0.7×"
+          },
+          {
+            "key": "cosmic_storm_late_game_spawn_chance_scale",
+            "label": "Late-game storm chance",
+            "raw": "1",
+            "value": "1×"
+          },
+          {
+            "key": "cosmic_storm_early_game_spawn_max_cap",
+            "label": "Early-game storm cap",
+            "raw": "2",
+            "value": "2"
+          },
+          {
+            "key": "cosmic_storm_mid_game_spawn_max_cap",
+            "label": "Mid-game storm cap",
+            "raw": "5",
+            "value": "5"
+          },
+          {
+            "key": "cosmic_storm_late_game_spawn_max_cap",
+            "label": "Late-game storm cap",
+            "raw": "8",
+            "value": "8"
+          },
+          {
+            "key": "cosmic_storm_spawn_cooldown_scale",
+            "label": "Storm cooldown",
+            "raw": "2.5",
+            "value": "2.5×"
+          }
+        ],
+        "name": "Cosmic storms"
+      }
     ]
   },
+  "generated_by": "stellaris-advisor 0.1.0",
+  "header": {
+    "authority": {
+      "key": "auth_dictatorial",
+      "name": "Dictatorial"
+    },
+    "civics": [
+      {
+        "key": "civic_nationalistic_zeal",
+        "name": "Nationalistic Zeal"
+      },
+      {
+        "key": "civic_distinguished_admiralty",
+        "name": "Distinguished Admiralty"
+      }
+    ],
+    "date": "2200.01.01",
+    "empire_adjective": "Human",
+    "empire_name": "Commonwealth of Man",
+    "ethics": [
+      {
+        "key": "ethic_xenophobe",
+        "name": "Xenophobe"
+      },
+      {
+        "key": "ethic_fanatic_militarist",
+        "name": "Fanatic Militarist"
+      }
+    ],
+    "founder_species": "Human",
+    "game_version": "Corona Borealis v4.6.1",
+    "government": {
+      "key": "gov_military_dictatorship",
+      "name": "Military Dictatorship"
+    },
+    "installed_game_version": "v4.6.2",
+    "origin": {
+      "key": "origin_lost_colony",
+      "name": "Lost Colony"
+    },
+    "player_country": 0,
+    "save_file": "fixtures/early_2200_new_start.sav",
+    "save_name": "Commonwealth of Man 35",
+    "version_mismatch": true
+  },
+  "megastructures": {
+    "catalog": [
+      {
+        "alloy_months": 8971.295566447601,
+        "blocker": "Needs Galactic Wonders (ascension perk), Matter Decompressor (tech)",
+        "cap": null,
+        "cost": {
+          "alloys": 72500.0,
+          "unity": 25000.0
+        },
+        "cost_value": 290000.0,
+        "days": 16200.0,
+        "effects": [],
+        "gives": null,
+        "icon_key": "matter_decompressor_4",
+        "key": "matter_decompressor",
+        "ladder": [
+          {
+            "cost": {
+              "alloys": 10000.0,
+              "unity": 5000.0
+            },
+            "days": 1800.0,
+            "effects": [],
+            "makes": {},
+            "multiple": null,
+            "name": "Matter Decompressor Site",
+            "net_value": -5.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 1,
+            "upkeep": {
+              "energy": 5.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 25000.0,
+              "unity": 5000.0
+            },
+            "days": 3600.0,
+            "effects": [],
+            "makes": {
+              "minerals": 500.0
+            },
+            "multiple": 20.0,
+            "name": "Matter Decompressor: Anchor",
+            "net_value": 475.0,
+            "payback_months": 208.33333333333337,
+            "process": null,
+            "stage": 2,
+            "upkeep": {
+              "energy": 25.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 12500.0,
+              "unity": 5000.0
+            },
+            "days": 3600.0,
+            "effects": [],
+            "makes": {
+              "minerals": 1000.0
+            },
+            "multiple": 20.0,
+            "name": "Matter Decompressor: Lensing",
+            "net_value": 950.0,
+            "payback_months": 105.26315789473684,
+            "process": null,
+            "stage": 3,
+            "upkeep": {
+              "energy": 50.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 12500.0,
+              "unity": 5000.0
+            },
+            "days": 3600.0,
+            "effects": [],
+            "makes": {
+              "minerals": 1500.0
+            },
+            "multiple": 20.0,
+            "name": "Matter Decompressor: Boring",
+            "net_value": 1425.0,
+            "payback_months": 105.26315789473684,
+            "process": null,
+            "stage": 4,
+            "upkeep": {
+              "energy": 75.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 12500.0,
+              "unity": 5000.0
+            },
+            "days": 3600.0,
+            "effects": [],
+            "makes": {
+              "minerals": 2000.0
+            },
+            "multiple": 20.0,
+            "name": "Matter Decompressor",
+            "net_value": 1900.0,
+            "payback_months": 105.26315789473684,
+            "process": null,
+            "stage": 5,
+            "upkeep": {
+              "energy": 100.0
+            }
+          }
+        ],
+        "name": "Matter Decompressor",
+        "owned": 0,
+        "payback_months": 152.6315789473684,
+        "places": {
+          "galaxy": {
+            "sites": [
+              {
+                "bodies": null,
+                "body": "Broon's Singularity",
+                "full_value": null,
+                "ladder": [],
+                "owner": null,
+                "payback_months": null,
+                "stations": null,
+                "system": "Broon's Singularity"
+              },
+              {
+                "bodies": null,
+                "body": "Cibaaran Maelstrom",
+                "full_value": null,
+                "ladder": [],
+                "owner": null,
+                "payback_months": null,
+                "stations": null,
+                "system": "Cibaaran Maelstrom"
+              },
+              {
+                "bodies": null,
+                "body": "D-471 Singularity",
+                "full_value": null,
+                "ladder": [],
+                "owner": null,
+                "payback_months": null,
+                "stations": null,
+                "system": "D-471 Singularity"
+              }
+            ],
+            "total": 39
+          },
+          "neighbours": {
+            "sites": [],
+            "total": 0
+          },
+          "yours": {
+            "sites": [],
+            "total": 0
+          }
+        },
+        "potential": {
+          "minerals": 2000.0
+        },
+        "potential_note": null,
+        "produces": {
+          "minerals": 2000.0
+        },
+        "rank": null,
+        "reasons": [
+          "At the market's base prices it costs 290000 energy in all (plus 25000 Unity, which has no market price) and makes 1900 a month after upkeep: it pays for itself in 13 years once finished.",
+          "Costs 72500 alloys in total: 747.6 years of your net alloy income.",
+          "All stages take 45 years at base speed; started now it would finish around 2245.",
+          "Finished, it makes 2000 Minerals a month: +3753% of your Minerals income.",
+          "Upkeep 100 energy a month.",
+          "Needs the tech Galactic Wonders (ascension perk), Matter Decompressor.",
+          "No place for it in your systems right now.",
+          "Needs a black hole in your territory."
+        ],
+        "site_rule": "A black hole in a system with no habitable planet and no other megastructure",
+        "sites": 0,
+        "stages": 5,
+        "techs": [
+          {
+            "kind": "Ascension perk",
+            "met": false,
+            "name": "Galactic Wonders (ascension perk)"
+          },
+          {
+            "kind": "Tech",
+            "met": false,
+            "name": "Matter Decompressor"
+          }
+        ],
+        "upkeep": {
+          "energy": 100.0
+        },
+        "verdict": "Good value",
+        "why": "Enormous minerals, but only at a black hole. It pays for itself in about 13 years."
+      },
+      {
+        "alloy_months": 371.2260234392111,
+        "blocker": "Needs Dyson Swarm (tech)",
+        "cap": [
+          -0.0,
+          0.0
+        ],
+        "cost": {
+          "alloys": 3000.0,
+          "unity": 8500.0
+        },
+        "cost_value": 12000.0,
+        "days": 3240.0,
+        "effects": [],
+        "gives": "Up to +3000% from a star's deposit",
+        "icon_key": "dyson_swarm_3",
+        "key": "dyson_swarm",
+        "ladder": [
+          {
+            "cost": {
+              "alloys": 500.0,
+              "unity": 1000.0
+            },
+            "days": 1080.0,
+            "effects": [],
+            "makes": {
+              "energy": 25.0
+            },
+            "multiple": 1.25,
+            "name": "Dyson Swarm: Array",
+            "net_value": 5.0,
+            "payback_months": 400.0,
+            "process": null,
+            "stage": 1,
+            "upkeep": {
+              "alloys": 5.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 1000.0,
+              "unity": 2500.0
+            },
+            "days": 1080.0,
+            "effects": [],
+            "makes": {
+              "energy": 75.0
+            },
+            "multiple": 1.875,
+            "name": "Dyson Swarm: Constellation",
+            "net_value": 35.0,
+            "payback_months": 133.33333333333334,
+            "process": null,
+            "stage": 2,
+            "upkeep": {
+              "alloys": 10.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 1500.0,
+              "unity": 5000.0
+            },
+            "days": 1080.0,
+            "effects": [],
+            "makes": {
+              "energy": 150.0
+            },
+            "multiple": 1.875,
+            "name": "Dyson Swarm",
+            "net_value": 70.0,
+            "payback_months": 171.42857142857142,
+            "process": null,
+            "stage": 3,
+            "upkeep": {
+              "alloys": 20.0
+            }
+          }
+        ],
+        "name": "Dyson Swarm",
+        "owned": 0,
+        "payback_months": 171.42857142857142,
+        "places": {
+          "galaxy": {
+            "sites": [
+              {
+                "bodies": null,
+                "body": "Klendath",
+                "full_value": 160.0,
+                "ladder": [],
+                "owner": null,
+                "payback_months": 75.0,
+                "stations": null,
+                "system": "Klendath"
+              },
+              {
+                "bodies": null,
+                "body": "Sol",
+                "full_value": 70.0,
+                "ladder": [],
+                "owner": "United Nations of Earth",
+                "payback_months": 171.42857142857142,
+                "stations": null,
+                "system": "Sol"
+              },
+              {
+                "bodies": null,
+                "body": "Poeuter",
+                "full_value": 70.0,
+                "ladder": [],
+                "owner": null,
+                "payback_months": 171.42857142857142,
+                "stations": null,
+                "system": "Poeuter"
+              }
+            ],
+            "total": 775
+          },
+          "neighbours": {
+            "sites": [],
+            "total": 0
+          },
+          "yours": {
+            "sites": [
+              {
+                "bodies": null,
+                "body": "Deneb",
+                "full_value": 70.0,
+                "ladder": [],
+                "owner": null,
+                "payback_months": 171.42857142857142,
+                "stations": null,
+                "system": "Deneb"
+              }
+            ],
+            "total": 1
+          }
+        },
+        "potential": {
+          "energy": 150.0
+        },
+        "potential_note": "At your best site, Deneb in Deneb, fully built.",
+        "produces": {},
+        "rank": null,
+        "reasons": [
+          "At the market's base prices it costs 12000 energy in all (plus 8500 Unity, which has no market price) and makes 70 a month after upkeep: it pays for itself in 14 years once finished.",
+          "Costs 3000 alloys in total: 30.9 years of your net alloy income.",
+          "All stages take 9 years at base speed; started now it would finish around 2209.",
+          "Needs the tech Dyson Swarm.",
+          "Cheapest per output: it multiplies the star's own deposit, so a big deposit gives the most.",
+          "Your cap is 0 (from your techs); the game counts 0 as built by you, and its build check (count no higher than the cap) still lets you start one more."
+        ],
+        "site_rule": "A single star with a mining or research deposit, not a black hole, neutron star, pulsar or unstable star, with no megastructure on it",
+        "sites": 1,
+        "stages": 3,
+        "techs": [
+          {
+            "kind": "Tech",
+            "met": false,
+            "name": "Dyson Swarm"
+          }
+        ],
+        "upkeep": {
+          "alloys": 20.0
+        },
+        "verdict": "Good value",
+        "why": "It multiplies a star's own deposit, so it is only as good as that star. It pays for itself in about 14 years."
+      },
+      {
+        "alloy_months": 618.7100390653518,
+        "blocker": "Needs Arc Furnace (tech)",
+        "cap": [
+          -0.0,
+          0.0
+        ],
+        "cost": {
+          "alloys": 5000.0,
+          "unity": 7500.0
+        },
+        "cost_value": 20000.0,
+        "days": 3600.0,
+        "effects": [],
+        "gives": "A furnace deposit on every body in its system",
+        "icon_key": "orbital_arc_furnace_4",
+        "key": "orbital_arc_furnace",
+        "ladder": [
+          {
+            "cost": {
+              "alloys": 500.0,
+              "unity": 500.0
+            },
+            "days": 360.0,
+            "effects": [],
+            "makes": {
+              "energy": 2.0,
+              "minerals": 14.5
+            },
+            "multiple": 0.825,
+            "name": "Arc Furnace: Equatorial Band",
+            "net_value": -3.5,
+            "payback_months": null,
+            "process": null,
+            "stage": 1,
+            "upkeep": {
+              "energy": 20.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 1000.0,
+              "unity": 1000.0
+            },
+            "days": 1080.0,
+            "effects": [],
+            "makes": {
+              "energy": 4.0,
+              "minerals": 33.5
+            },
+            "multiple": 0.9375,
+            "name": "Arc Furnace: Borehole Pumps",
+            "net_value": -2.5,
+            "payback_months": 4000.0,
+            "process": null,
+            "stage": 2,
+            "upkeep": {
+              "energy": 40.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 1500.0,
+              "unity": 2000.0
+            },
+            "days": 1080.0,
+            "effects": [],
+            "makes": {
+              "alloys": 31.5,
+              "energy": 6.0,
+              "minerals": 9.75
+            },
+            "multiple": 1.4175,
+            "name": "Arc Furnace: Mohole Extractors",
+            "net_value": 41.75,
+            "payback_months": 135.59322033898306,
+            "process": "Alloy Forging",
+            "stage": 3,
+            "upkeep": {
+              "energy": 100.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 2000.0,
+              "unity": 4000.0
+            },
+            "days": 1080.0,
+            "effects": [],
+            "makes": {
+              "alloys": 54.0,
+              "energy": 8.0,
+              "minerals": 13.0
+            },
+            "multiple": 1.896,
+            "name": "Arc Furnace",
+            "net_value": 112.0,
+            "payback_months": 113.87900355871886,
+            "process": "Alloy Forging",
+            "stage": 4,
+            "upkeep": {
+              "energy": 125.0
+            }
+          }
+        ],
+        "name": "Arc Furnace",
+        "owned": 0,
+        "payback_months": 178.57142857142858,
+        "places": {
+          "galaxy": {
+            "sites": [
+              {
+                "bodies": 23,
+                "body": "Xirak I",
+                "full_value": 442.0,
+                "ladder": [],
+                "owner": null,
+                "payback_months": 45.248868778280546,
+                "stations": null,
+                "system": "Xirak"
+              },
+              {
+                "bodies": 21,
+                "body": "Obrium I",
+                "full_value": 427.0,
+                "ladder": [],
+                "owner": "Kazam Freebooters",
+                "payback_months": 46.8384074941452,
+                "stations": null,
+                "system": "Obrium"
+              },
+              {
+                "bodies": 21,
+                "body": "Lachium I",
+                "full_value": 398.0,
+                "ladder": [],
+                "owner": null,
+                "payback_months": 50.25125628140704,
+                "stations": null,
+                "system": "Lachium"
+              }
+            ],
+            "total": 706
+          },
+          "neighbours": {
+            "sites": [],
+            "total": 0
+          },
+          "yours": {
+            "sites": [
+              {
+                "bodies": 9,
+                "body": "Inferno",
+                "full_value": 112.0,
+                "ladder": [],
+                "owner": null,
+                "payback_months": 178.57142857142858,
+                "stations": 4,
+                "system": "Deneb"
+              }
+            ],
+            "total": 1
+          }
+        },
+        "potential": {
+          "alloys": 54.0,
+          "energy": 8.0,
+          "minerals": 13.0
+        },
+        "potential_note": "At your best site, Inferno in Deneb, fully built in the Alloy Forging process: 9 bodies there get a furnace deposit, 4 of them have a mining station now.",
+        "produces": {},
+        "rank": null,
+        "reasons": [
+          "At the market's base prices it costs 20000 energy in all (plus 7500 Unity, which has no market price) and makes 112 a month after upkeep: it pays for itself in 15 years once finished.",
+          "Costs 5000 alloys in total: 51.6 years of your net alloy income.",
+          "All stages take 10 years at base speed; started now it would finish around 2210.",
+          "Upkeep 125 Energy Credits a month.",
+          "Needs the tech Arc Furnace.",
+          "Cheap; every body in the system gets a furnace deposit, so systems with many planets, moons and asteroids give the most.",
+          "Your cap is 0 (from your techs); the game counts 0 as built by you, and its build check (count no higher than the cap) still lets you start one more."
+        ],
+        "site_rule": "A molten world without a megastructure, in a system with no Arc Furnace or Dyson Sphere",
+        "sites": 1,
+        "stages": 4,
+        "techs": [
+          {
+            "kind": "Tech",
+            "met": false,
+            "name": "Arc Furnace"
+          }
+        ],
+        "upkeep": {
+          "energy": 100.0
+        },
+        "verdict": "Good value",
+        "why": "Every planet, moon and asteroid in its system becomes a bigger mine. It pays for itself in about 15 years."
+      },
+      {
+        "alloy_months": 6187.100390653518,
+        "blocker": "Needs Science Nexus (tech)",
+        "cap": null,
+        "cost": {
+          "alloys": 50000.0,
+          "unity": 20000.0
+        },
+        "cost_value": 200000.0,
+        "days": 12600.0,
+        "effects": [
+          {
+            "name": "All technology research speed",
+            "percent": true,
+            "value": 0.15
+          },
+          {
+            "name": "Domestic Ideological Push",
+            "percent": true,
+            "value": 0.15
+          }
+        ],
+        "gives": null,
+        "icon_key": "think_tank_3",
+        "key": "think_tank",
+        "ladder": [
+          {
+            "cost": {
+              "alloys": 5000.0,
+              "unity": 5000.0
+            },
+            "days": 1800.0,
+            "effects": [],
+            "makes": {},
+            "multiple": null,
+            "name": "Science Nexus Site",
+            "net_value": -5.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 1,
+            "upkeep": {
+              "energy": 5.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 15000.0,
+              "unity": 5000.0
+            },
+            "days": 3600.0,
+            "effects": [
+              {
+                "name": "All technology research speed",
+                "percent": true,
+                "value": 0.05
+              },
+              {
+                "name": "Domestic Ideological Push",
+                "percent": true,
+                "value": 0.05
+              }
+            ],
+            "makes": {
+              "engineering_research": 100.0,
+              "physics_research": 100.0,
+              "society_research": 100.0
+            },
+            "multiple": null,
+            "name": "Science Nexus Hub",
+            "net_value": -25.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 2,
+            "upkeep": {
+              "energy": 25.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 15000.0,
+              "unity": 5000.0
+            },
+            "days": 3600.0,
+            "effects": [
+              {
+                "name": "All technology research speed",
+                "percent": true,
+                "value": 0.1
+              },
+              {
+                "name": "Domestic Ideological Push",
+                "percent": true,
+                "value": 0.1
+              }
+            ],
+            "makes": {
+              "engineering_research": 200.0,
+              "physics_research": 200.0,
+              "society_research": 200.0
+            },
+            "multiple": null,
+            "name": "Science Nexus Research Wings",
+            "net_value": -50.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 3,
+            "upkeep": {
+              "energy": 50.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 15000.0,
+              "unity": 5000.0
+            },
+            "days": 3600.0,
+            "effects": [
+              {
+                "name": "All technology research speed",
+                "percent": true,
+                "value": 0.15
+              },
+              {
+                "name": "Domestic Ideological Push",
+                "percent": true,
+                "value": 0.15
+              }
+            ],
+            "makes": {
+              "engineering_research": 300.0,
+              "physics_research": 300.0,
+              "society_research": 300.0
+            },
+            "multiple": null,
+            "name": "Science Nexus",
+            "net_value": -75.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 4,
+            "upkeep": {
+              "energy": 75.0
+            }
+          }
+        ],
+        "name": "Science Nexus",
+        "owned": 0,
+        "payback_months": null,
+        "places": null,
+        "potential": {
+          "engineering_research": 300.0,
+          "physics_research": 300.0,
+          "society_research": 300.0
+        },
+        "potential_note": null,
+        "produces": {
+          "engineering_research": 300.0,
+          "physics_research": 300.0,
+          "society_research": 300.0
+        },
+        "rank": null,
+        "reasons": [
+          "Costs 50000 alloys in total: 515.6 years of your net alloy income.",
+          "All stages take 35 years at base speed; started now it would finish around 2235.",
+          "Finished, it makes 300 Engineering Research a month: +2385% of your Engineering Research income.",
+          "Finished, it makes 300 Physics Research a month: +1925% of your Physics Research income.",
+          "Finished, it makes 300 Society Research a month: +2385% of your Society Research income.",
+          "Upkeep 75 energy a month.",
+          "Needs the tech Science Nexus.",
+          "Also +15% research speed for every field; the most direct research boost."
+        ],
+        "site_rule": "Any of your systems without another megastructure",
+        "sites": null,
+        "stages": 4,
+        "techs": [
+          {
+            "kind": "Tech",
+            "met": false,
+            "name": "Science Nexus"
+          }
+        ],
+        "upkeep": {
+          "energy": 75.0
+        },
+        "verdict": "Strong",
+        "why": "A big, steady research boost in all three fields."
+      },
+      {
+        "alloy_months": 6805.810429718869,
+        "blocker": "Needs Strategic Coordination Center (tech)",
+        "cap": null,
+        "cost": {
+          "alloys": 55000.0,
+          "unity": 10000.0
+        },
+        "cost_value": 220000.0,
+        "days": 12600.0,
+        "effects": [
+          {
+            "name": "Naval Capacity",
+            "percent": false,
+            "value": 300.0
+          },
+          {
+            "name": "Station Capacity",
+            "percent": false,
+            "value": 6.0
+          },
+          {
+            "name": "Defense Platforms Cap",
+            "percent": false,
+            "value": 12.0
+          },
+          {
+            "name": "Sublight Speed",
+            "percent": true,
+            "value": 0.15
+          }
+        ],
+        "gives": null,
+        "icon_key": "strategic_coordination_center_3",
+        "key": "strategic_coordination_center",
+        "ladder": [
+          {
+            "cost": {
+              "alloys": 10000.0,
+              "unity": 2500.0
+            },
+            "days": 1800.0,
+            "effects": [],
+            "makes": {},
+            "multiple": null,
+            "name": "Strategic Coordination Center Site",
+            "net_value": -5.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 1,
+            "upkeep": {
+              "energy": 5.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 15000.0,
+              "unity": 2500.0
+            },
+            "days": 3600.0,
+            "effects": [
+              {
+                "name": "Naval Capacity",
+                "percent": false,
+                "value": 200.0
+              },
+              {
+                "name": "Station Capacity",
+                "percent": false,
+                "value": 2.0
+              },
+              {
+                "name": "Defense Platforms Cap",
+                "percent": false,
+                "value": 4.0
+              },
+              {
+                "name": "Sublight Speed",
+                "percent": true,
+                "value": 0.05
+              }
+            ],
+            "makes": {},
+            "multiple": null,
+            "name": "Strategic Coordination Center: Hull",
+            "net_value": -25.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 2,
+            "upkeep": {
+              "energy": 25.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 15000.0,
+              "unity": 2500.0
+            },
+            "days": 3600.0,
+            "effects": [
+              {
+                "name": "Naval Capacity",
+                "percent": false,
+                "value": 200.0
+              },
+              {
+                "name": "Station Capacity",
+                "percent": false,
+                "value": 4.0
+              },
+              {
+                "name": "Defense Platforms Cap",
+                "percent": false,
+                "value": 8.0
+              },
+              {
+                "name": "Sublight Speed",
+                "percent": true,
+                "value": 0.1
+              }
+            ],
+            "makes": {},
+            "multiple": null,
+            "name": "Strategic Coordination Center: Comms",
+            "net_value": -50.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 3,
+            "upkeep": {
+              "energy": 50.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 15000.0,
+              "unity": 2500.0
+            },
+            "days": 3600.0,
+            "effects": [
+              {
+                "name": "Naval Capacity",
+                "percent": false,
+                "value": 300.0
+              },
+              {
+                "name": "Station Capacity",
+                "percent": false,
+                "value": 6.0
+              },
+              {
+                "name": "Defense Platforms Cap",
+                "percent": false,
+                "value": 12.0
+              },
+              {
+                "name": "Sublight Speed",
+                "percent": true,
+                "value": 0.15
+              }
+            ],
+            "makes": {},
+            "multiple": null,
+            "name": "Strategic Coordination Center",
+            "net_value": -75.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 4,
+            "upkeep": {
+              "energy": 75.0
+            }
+          }
+        ],
+        "name": "Strategic Coordination Center",
+        "owned": 0,
+        "payback_months": null,
+        "places": null,
+        "potential": {},
+        "potential_note": null,
+        "produces": {},
+        "rank": null,
+        "reasons": [
+          "Costs 55000 alloys in total: 567.2 years of your net alloy income.",
+          "All stages take 35 years at base speed; started now it would finish around 2235.",
+          "Upkeep 75 energy a month.",
+          "Needs the tech Strategic Coordination Center.",
+          "+300 naval capacity, +6 starbase capacity and +15% ship speed when finished (you use 15 naval capacity)."
+        ],
+        "site_rule": "Any of your systems without another megastructure",
+        "sites": null,
+        "stages": 4,
+        "techs": [
+          {
+            "kind": "Tech",
+            "met": false,
+            "name": "Strategic Coordination Center"
+          }
+        ],
+        "upkeep": {
+          "energy": 75.0
+        },
+        "verdict": "Strong for war",
+        "why": "More ships and starbases allowed, and faster fleets: worth it when you are gearing up for war."
+      },
+      {
+        "alloy_months": 5568.390351588166,
+        "blocker": "Needs Interstellar Assembly (tech)",
+        "cap": null,
+        "cost": {
+          "alloys": 45000.0,
+          "unity": 12500.0
+        },
+        "cost_value": 180000.0,
+        "days": 9000.0,
+        "effects": [
+          {
+            "name": "Diplomatic Weight",
+            "percent": true,
+            "value": 0.4
+          },
+          {
+            "name": "Empire Size",
+            "percent": true,
+            "value": -0.1
+          },
+          {
+            "name": "Envoy Capacity",
+            "percent": false,
+            "value": 2.0
+          },
+          {
+            "name": "Domestic Ideological Push",
+            "percent": true,
+            "value": 0.4
+          }
+        ],
+        "gives": null,
+        "icon_key": "interstellar_assembly_4",
+        "key": "interstellar_assembly",
+        "ladder": [
+          {
+            "cost": {
+              "alloys": 5000.0,
+              "unity": 2500.0
+            },
+            "days": 1800.0,
+            "effects": [],
+            "makes": {},
+            "multiple": null,
+            "name": "Interstellar Assembly Site",
+            "net_value": -5.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 1,
+            "upkeep": {
+              "energy": 5.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 10000.0,
+              "unity": 2500.0
+            },
+            "days": 1800.0,
+            "effects": [
+              {
+                "name": "Diplomatic Weight",
+                "percent": true,
+                "value": 0.1
+              },
+              {
+                "name": "Domestic Ideological Push",
+                "percent": true,
+                "value": 0.1
+              }
+            ],
+            "makes": {},
+            "multiple": null,
+            "name": "Interstellar Assembly: Locus",
+            "net_value": -10.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 2,
+            "upkeep": {
+              "energy": 10.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 10000.0,
+              "unity": 2500.0
+            },
+            "days": 1800.0,
+            "effects": [
+              {
+                "name": "Diplomatic Weight",
+                "percent": true,
+                "value": 0.2
+              },
+              {
+                "name": "Empire Size",
+                "percent": true,
+                "value": -0.05
+              },
+              {
+                "name": "Envoy Capacity",
+                "percent": false,
+                "value": 1.0
+              },
+              {
+                "name": "Domestic Ideological Push",
+                "percent": true,
+                "value": 0.2
+              }
+            ],
+            "makes": {},
+            "multiple": null,
+            "name": "Interstellar Assembly: Consul Ring",
+            "net_value": -20.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 3,
+            "upkeep": {
+              "energy": 20.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 10000.0,
+              "unity": 2500.0
+            },
+            "days": 1800.0,
+            "effects": [
+              {
+                "name": "Diplomatic Weight",
+                "percent": true,
+                "value": 0.3
+              },
+              {
+                "name": "Empire Size",
+                "percent": true,
+                "value": -0.05
+              },
+              {
+                "name": "Envoy Capacity",
+                "percent": false,
+                "value": 1.0
+              },
+              {
+                "name": "Domestic Ideological Push",
+                "percent": true,
+                "value": 0.3
+              }
+            ],
+            "makes": {},
+            "multiple": null,
+            "name": "Interstellar Assembly: Forum Modules",
+            "net_value": -30.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 4,
+            "upkeep": {
+              "energy": 30.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 10000.0,
+              "unity": 2500.0
+            },
+            "days": 1800.0,
+            "effects": [
+              {
+                "name": "Diplomatic Weight",
+                "percent": true,
+                "value": 0.4
+              },
+              {
+                "name": "Empire Size",
+                "percent": true,
+                "value": -0.1
+              },
+              {
+                "name": "Envoy Capacity",
+                "percent": false,
+                "value": 2.0
+              },
+              {
+                "name": "Domestic Ideological Push",
+                "percent": true,
+                "value": 0.4
+              }
+            ],
+            "makes": {},
+            "multiple": null,
+            "name": "Interstellar Assembly",
+            "net_value": -40.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 5,
+            "upkeep": {
+              "energy": 40.0
+            }
+          }
+        ],
+        "name": "Interstellar Assembly",
+        "owned": 0,
+        "payback_months": null,
+        "places": null,
+        "potential": {},
+        "potential_note": null,
+        "produces": {},
+        "rank": null,
+        "reasons": [
+          "Costs 45000 alloys in total: 464 years of your net alloy income.",
+          "All stages take 25 years at base speed; started now it would finish around 2225.",
+          "Upkeep 40 energy a month.",
+          "Needs the tech Interstellar Assembly."
+        ],
+        "site_rule": "Any of your systems without another megastructure",
+        "sites": null,
+        "stages": 5,
+        "techs": [
+          {
+            "kind": "Tech",
+            "met": false,
+            "name": "Interstellar Assembly"
+          }
+        ],
+        "upkeep": {
+          "energy": 40.0
+        },
+        "verdict": "Situational",
+        "why": "Mainly diplomacy; your empire is too small for its empire-size cut to matter."
+      },
+      {
+        "alloy_months": 4083.486257831322,
+        "blocker": "Needs Mega Shipyard (tech)",
+        "cap": null,
+        "cost": {
+          "alloys": 33000.0,
+          "unity": 10000.0
+        },
+        "cost_value": 132000.0,
+        "days": 7200.0,
+        "effects": [
+          {
+            "name": "Ship Build Speed",
+            "percent": true,
+            "value": 1.0
+          },
+          {
+            "name": "Shipyard Capacity",
+            "percent": false,
+            "value": 20.0
+          }
+        ],
+        "gives": null,
+        "icon_key": "mega_shipyard_3",
+        "key": "mega_shipyard",
+        "ladder": [
+          {
+            "cost": {
+              "alloys": 3000.0,
+              "unity": 2500.0
+            },
+            "days": 1800.0,
+            "effects": [],
+            "makes": {},
+            "multiple": null,
+            "name": "Mega Shipyard Site",
+            "net_value": -5.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 1,
+            "upkeep": {
+              "energy": 5.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 10000.0,
+              "unity": 2500.0
+            },
+            "days": 1800.0,
+            "effects": [
+              {
+                "name": "Ship Build Speed",
+                "percent": true,
+                "value": 0.33
+              },
+              {
+                "name": "Shipyard Capacity",
+                "percent": false,
+                "value": 5.0
+              }
+            ],
+            "makes": {},
+            "multiple": null,
+            "name": "Mega Shipyard Framework",
+            "net_value": -10.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 2,
+            "upkeep": {
+              "energy": 10.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 10000.0,
+              "unity": 2500.0
+            },
+            "days": 1800.0,
+            "effects": [
+              {
+                "name": "Ship Build Speed",
+                "percent": true,
+                "value": 0.67
+              },
+              {
+                "name": "Shipyard Capacity",
+                "percent": false,
+                "value": 10.0
+              }
+            ],
+            "makes": {},
+            "multiple": null,
+            "name": "Mega Shipyard Core",
+            "net_value": -20.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 3,
+            "upkeep": {
+              "energy": 20.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 10000.0,
+              "unity": 2500.0
+            },
+            "days": 1800.0,
+            "effects": [
+              {
+                "name": "Ship Build Speed",
+                "percent": true,
+                "value": 1.0
+              },
+              {
+                "name": "Shipyard Capacity",
+                "percent": false,
+                "value": 20.0
+              }
+            ],
+            "makes": {},
+            "multiple": null,
+            "name": "Mega Shipyard",
+            "net_value": -40.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 4,
+            "upkeep": {
+              "energy": 40.0
+            }
+          }
+        ],
+        "name": "Mega Shipyard",
+        "owned": 0,
+        "payback_months": null,
+        "places": null,
+        "potential": {},
+        "potential_note": null,
+        "produces": {},
+        "rank": null,
+        "reasons": [
+          "Costs 33000 alloys in total: 340.3 years of your net alloy income.",
+          "All stages take 20 years at base speed; started now it would finish around 2220.",
+          "Upkeep 40 energy a month.",
+          "Needs the tech Mega Shipyard.",
+          "Builds ships much faster; worth it only for a big fleet build-up."
+        ],
+        "site_rule": "Any of your systems without another megastructure",
+        "sites": null,
+        "stages": 4,
+        "techs": [
+          {
+            "kind": "Tech",
+            "met": false,
+            "name": "Mega Shipyard"
+          }
+        ],
+        "upkeep": {
+          "energy": 40.0
+        },
+        "verdict": "Situational",
+        "why": "Builds ships much faster, so it only pays off if you plan to build a lot of ships."
+      },
+      {
+        "alloy_months": 6805.810429718869,
+        "blocker": "Needs Galactic Wonders (ascension perk), Ring Segment (tech)",
+        "cap": null,
+        "cost": {
+          "alloys": 55000.0,
+          "influence": 300.0
+        },
+        "cost_value": 220000.0,
+        "days": 10200.0,
+        "effects": [],
+        "gives": "Four habitable ring segments",
+        "icon_key": "ring_world_3_intermediate",
+        "key": "ring_world",
+        "ladder": [
+          {
+            "cost": {
+              "alloys": 5000.0,
+              "influence": 300.0
+            },
+            "days": 1800.0,
+            "effects": [],
+            "makes": {},
+            "multiple": null,
+            "name": "Ring World Site",
+            "net_value": -5.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 1,
+            "upkeep": {
+              "energy": 5.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 10000.0
+            },
+            "days": 4800.0,
+            "effects": [],
+            "makes": {},
+            "multiple": null,
+            "name": "Ring World Frame",
+            "net_value": 0.0,
+            "payback_months": 8000.0,
+            "process": null,
+            "stage": 2,
+            "upkeep": {}
+          },
+          {
+            "cost": {
+              "alloys": 40000.0
+            },
+            "days": 3600.0,
+            "effects": [],
+            "makes": {},
+            "multiple": null,
+            "name": "Completed Ring World Section",
+            "net_value": 0.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 3,
+            "upkeep": {}
+          }
+        ],
+        "name": "Ring World",
+        "owned": 0,
+        "payback_months": null,
+        "places": null,
+        "potential": {},
+        "potential_note": null,
+        "produces": {},
+        "rank": null,
+        "reasons": [
+          "Costs 55000 alloys in total: 567.2 years of your net alloy income.",
+          "All stages take 28.3 years at base speed; started now it would finish around 2228.",
+          "Needs the tech Galactic Wonders (ascension perk), Ring Segment.",
+          "Four new habitable segments, but the most expensive and slow; it removes the system's other planets."
+        ],
+        "site_rule": "Any of your systems without another megastructure",
+        "sites": null,
+        "stages": 3,
+        "techs": [
+          {
+            "kind": "Ascension perk",
+            "met": false,
+            "name": "Galactic Wonders (ascension perk)"
+          },
+          {
+            "kind": "Tech",
+            "met": false,
+            "name": "Ring Segment"
+          }
+        ],
+        "upkeep": {},
+        "verdict": "Situational",
+        "why": "Four huge habitable worlds, but the slowest and most expensive build, and it removes the system's other planets."
+      },
+      {
+        "alloy_months": 185.6130117196055,
+        "blocker": "Needs Orbital Habitats (or the Diadochus or Great Khan's Legacy civic)",
+        "cap": null,
+        "cost": {
+          "alloys": 1500.0,
+          "influence": 200.0
+        },
+        "cost_value": 6000.0,
+        "days": 1800.0,
+        "effects": [],
+        "gives": "A new colony in orbit",
+        "icon_key": "habitat_central_complex",
+        "key": "habitat_central_complex",
+        "ladder": [
+          {
+            "cost": {
+              "alloys": 1500.0,
+              "influence": 200.0
+            },
+            "days": 1800.0,
+            "effects": [],
+            "makes": {},
+            "multiple": null,
+            "name": "Habitat Central Complex",
+            "net_value": 0.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 1,
+            "upkeep": {}
+          }
+        ],
+        "name": "Habitat",
+        "owned": 0,
+        "payback_months": null,
+        "places": null,
+        "potential": {},
+        "potential_note": null,
+        "produces": {},
+        "rank": null,
+        "reasons": [
+          "Costs 1500 alloys in total: 15.5 years of your net alloy income.",
+          "All stages take 5 years at base speed; started now it would finish around 2205.",
+          "Needs the tech Orbital Habitats (or the Diadochus or Great Khan's Legacy civic).",
+          "A new colony in orbit; worth it when you have few good planets left."
+        ],
+        "site_rule": "Any of your systems without another megastructure",
+        "sites": null,
+        "stages": 1,
+        "techs": [
+          {
+            "kind": "Tech",
+            "met": false,
+            "name": "Orbital Habitats (or the Diadochus or Great Khan's Legacy civic)"
+          }
+        ],
+        "upkeep": {},
+        "verdict": "Situational",
+        "why": "A new colony in orbit: worth it once you run out of good planets to settle."
+      },
+      {
+        "alloy_months": 618.7100390653518,
+        "blocker": "Needs Gateway Construction (tech)",
+        "cap": null,
+        "cost": {
+          "alloys": 5000.0,
+          "energy": 6000.0,
+          "influence": 75.0
+        },
+        "cost_value": 26000.0,
+        "days": 2880.0,
+        "effects": [],
+        "gives": "Instant travel between gateways",
+        "icon_key": "gateway_final",
+        "key": "gateway",
+        "ladder": [
+          {
+            "cost": {
+              "alloys": 2500.0,
+              "influence": 75.0
+            },
+            "days": 1080.0,
+            "effects": [],
+            "makes": {},
+            "multiple": null,
+            "name": "Gateway Site",
+            "net_value": 0.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 1,
+            "upkeep": {}
+          },
+          {
+            "cost": {
+              "alloys": 2500.0,
+              "energy": 6000.0
+            },
+            "days": 1800.0,
+            "effects": [],
+            "makes": {},
+            "multiple": null,
+            "name": "Gateway",
+            "net_value": 0.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 2,
+            "upkeep": {}
+          }
+        ],
+        "name": "Gateway",
+        "owned": 0,
+        "payback_months": null,
+        "places": null,
+        "potential": {},
+        "potential_note": null,
+        "produces": {},
+        "rank": null,
+        "reasons": [
+          "Costs 5000 alloys in total: 51.6 years of your net alloy income.",
+          "All stages take 8 years at base speed; started now it would finish around 2208.",
+          "Needs the tech Gateway Construction.",
+          "Moves fleets faster; it makes no resources."
+        ],
+        "site_rule": "Any of your systems without another megastructure",
+        "sites": null,
+        "stages": 2,
+        "techs": [
+          {
+            "kind": "Tech",
+            "met": false,
+            "name": "Gateway Construction"
+          }
+        ],
+        "upkeep": {},
+        "verdict": "Mobility only",
+        "why": "Moves your fleets faster; it makes no resources."
+      },
+      {
+        "alloy_months": 61.87100390653518,
+        "blocker": "Needs Hyper Relays (tech)",
+        "cap": null,
+        "cost": {
+          "alloys": 500.0,
+          "influence": 25.0,
+          "rare_crystals": 100.0
+        },
+        "cost_value": 3000.0,
+        "days": 360.0,
+        "effects": [
+          {
+            "name": "Domestic Ideological Push",
+            "percent": true,
+            "value": 0.2
+          }
+        ],
+        "gives": "Fast travel along relay chains",
+        "icon_key": "hyper_relay",
+        "key": "hyper_relay",
+        "ladder": [
+          {
+            "cost": {
+              "alloys": 500.0,
+              "influence": 25.0,
+              "rare_crystals": 100.0
+            },
+            "days": 360.0,
+            "effects": [
+              {
+                "name": "Domestic Ideological Push",
+                "percent": true,
+                "value": 0.2
+              }
+            ],
+            "makes": {},
+            "multiple": null,
+            "name": "Hyper Relay",
+            "net_value": -2.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 1,
+            "upkeep": {
+              "energy": 2.0
+            }
+          }
+        ],
+        "name": "Hyper Relay",
+        "owned": 0,
+        "payback_months": null,
+        "places": null,
+        "potential": {},
+        "potential_note": null,
+        "produces": {},
+        "rank": null,
+        "reasons": [
+          "Costs 500 alloys in total: 5.2 years of your net alloy income.",
+          "All stages take 1 years at base speed; started now it would finish around 2201.",
+          "Upkeep 2 energy a month.",
+          "Needs the tech Hyper Relays.",
+          "Moves fleets faster; it makes no resources."
+        ],
+        "site_rule": "Any of your systems without another megastructure",
+        "sites": null,
+        "stages": 1,
+        "techs": [
+          {
+            "kind": "Tech",
+            "met": false,
+            "name": "Hyper Relays"
+          }
+        ],
+        "upkeep": {
+          "energy": 2.0
+        },
+        "verdict": "Mobility only",
+        "why": "Moves your fleets faster; it makes no resources."
+      },
+      {
+        "alloy_months": 2474.840156261407,
+        "blocker": "Needs Quantum Catapult (tech)",
+        "cap": null,
+        "cost": {
+          "alloys": 20000.0,
+          "influence": 300.0
+        },
+        "cost_value": 80000.0,
+        "days": 7200.0,
+        "effects": [
+          {
+            "name": "Time Spent Missing In Action",
+            "percent": true,
+            "value": -0.3
+          },
+          {
+            "name": "Catapult Accuracy (Base)",
+            "percent": false,
+            "value": 25.0
+          },
+          {
+            "name": "Catapult Range (Base)",
+            "percent": false,
+            "value": 750.0
+          },
+          {
+            "name": "Catapult Windup",
+            "percent": true,
+            "value": -0.5
+          }
+        ],
+        "gives": null,
+        "icon_key": "quantum_catapult_3",
+        "key": "quantum_catapult",
+        "ladder": [
+          {
+            "cost": {
+              "alloys": 4000.0,
+              "influence": 300.0
+            },
+            "days": 1800.0,
+            "effects": [],
+            "makes": {},
+            "multiple": null,
+            "name": "Quantum Catapult Site",
+            "net_value": -25.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 1,
+            "upkeep": {
+              "energy": 25.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 3000.0
+            },
+            "days": 1800.0,
+            "effects": [
+              {
+                "name": "Time Spent Missing In Action",
+                "percent": true,
+                "value": -0.1
+              },
+              {
+                "name": "Catapult Accuracy (Base)",
+                "percent": false,
+                "value": 50.0
+              },
+              {
+                "name": "Catapult Range (Base)",
+                "percent": false,
+                "value": 300.0
+              },
+              {
+                "name": "Catapult Windup",
+                "percent": true,
+                "value": 0.0
+              }
+            ],
+            "makes": {},
+            "multiple": null,
+            "name": "Quantum Catapult Single Array",
+            "net_value": -50.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 2,
+            "upkeep": {
+              "energy": 50.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 3000.0
+            },
+            "days": 1800.0,
+            "effects": [
+              {
+                "name": "Time Spent Missing In Action",
+                "percent": true,
+                "value": -0.2
+              },
+              {
+                "name": "Catapult Accuracy (Base)",
+                "percent": false,
+                "value": 35.0
+              },
+              {
+                "name": "Catapult Range (Base)",
+                "percent": false,
+                "value": 450.0
+              },
+              {
+                "name": "Catapult Windup",
+                "percent": true,
+                "value": -0.25
+              }
+            ],
+            "makes": {},
+            "multiple": null,
+            "name": "Quantum Catapult Twin Arrays",
+            "net_value": -60.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 3,
+            "upkeep": {
+              "energy": 60.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 10000.0
+            },
+            "days": 1800.0,
+            "effects": [
+              {
+                "name": "Time Spent Missing In Action",
+                "percent": true,
+                "value": -0.3
+              },
+              {
+                "name": "Catapult Accuracy (Base)",
+                "percent": false,
+                "value": 25.0
+              },
+              {
+                "name": "Catapult Range (Base)",
+                "percent": false,
+                "value": 750.0
+              },
+              {
+                "name": "Catapult Windup",
+                "percent": true,
+                "value": -0.5
+              }
+            ],
+            "makes": {},
+            "multiple": null,
+            "name": "Quantum Catapult",
+            "net_value": -75.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 4,
+            "upkeep": {
+              "energy": 75.0
+            }
+          }
+        ],
+        "name": "Quantum Catapult",
+        "owned": 0,
+        "payback_months": null,
+        "places": {
+          "galaxy": {
+            "sites": [
+              {
+                "bodies": null,
+                "body": "Aswiri B",
+                "full_value": null,
+                "ladder": [],
+                "owner": null,
+                "payback_months": null,
+                "stations": null,
+                "system": "Aswiri"
+              },
+              {
+                "bodies": null,
+                "body": "Atmir B",
+                "full_value": null,
+                "ladder": [],
+                "owner": null,
+                "payback_months": null,
+                "stations": null,
+                "system": "Atmir"
+              },
+              {
+                "bodies": null,
+                "body": "Baesta",
+                "full_value": null,
+                "ladder": [],
+                "owner": null,
+                "payback_months": null,
+                "stations": null,
+                "system": "Baesta"
+              }
+            ],
+            "total": 47
+          },
+          "neighbours": {
+            "sites": [],
+            "total": 0
+          },
+          "yours": {
+            "sites": [],
+            "total": 0
+          }
+        },
+        "potential": {},
+        "potential_note": null,
+        "produces": {},
+        "rank": null,
+        "reasons": [
+          "Costs 20000 alloys in total: 206.2 years of your net alloy income.",
+          "All stages take 20 years at base speed; started now it would finish around 2220.",
+          "Upkeep 75 energy a month.",
+          "Needs the tech Quantum Catapult.",
+          "No place for it in your systems right now.",
+          "Needs a neutron star or pulsar; a military tool rather than an economy one."
+        ],
+        "site_rule": "A neutron star or pulsar in a system with no other megastructure",
+        "sites": 0,
+        "stages": 4,
+        "techs": [
+          {
+            "kind": "Tech",
+            "met": false,
+            "name": "Quantum Catapult"
+          }
+        ],
+        "upkeep": {
+          "energy": 75.0
+        },
+        "verdict": "Niche",
+        "why": "A weapon of war that needs a neutron star or pulsar."
+      },
+      {
+        "alloy_months": 2474.840156261407,
+        "blocker": "Needs Stellar Cannon (tech)",
+        "cap": null,
+        "cost": {
+          "alloys": 20000.0,
+          "influence": 300.0
+        },
+        "cost_value": 80000.0,
+        "days": 7200.0,
+        "effects": [
+          {
+            "name": "Ship Fire Rate",
+            "percent": true,
+            "value": 0.15
+          },
+          {
+            "name": "Energy Storage",
+            "percent": false,
+            "value": 20000.0
+          },
+          {
+            "name": "Catapult Accuracy (Base)",
+            "percent": false,
+            "value": 5.0
+          },
+          {
+            "name": "Catapult Range (Base)",
+            "percent": false,
+            "value": 750.0
+          },
+          {
+            "name": "Catapult Windup",
+            "percent": true,
+            "value": -0.5
+          }
+        ],
+        "gives": null,
+        "icon_key": "dyson_gun_3",
+        "key": "dyson_gun",
+        "ladder": [
+          {
+            "cost": {
+              "alloys": 4000.0,
+              "influence": 300.0
+            },
+            "days": 1800.0,
+            "effects": [],
+            "makes": {},
+            "multiple": null,
+            "name": "Stellar Cannon",
+            "net_value": -25.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 1,
+            "upkeep": {
+              "energy": 25.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 3000.0
+            },
+            "days": 1800.0,
+            "effects": [
+              {
+                "name": "Ship Fire Rate",
+                "percent": true,
+                "value": 0.05
+              },
+              {
+                "name": "Energy Storage",
+                "percent": false,
+                "value": 5000.0
+              },
+              {
+                "name": "Catapult Accuracy (Base)",
+                "percent": false,
+                "value": 50.0
+              },
+              {
+                "name": "Catapult Range (Base)",
+                "percent": false,
+                "value": 300.0
+              },
+              {
+                "name": "Catapult Windup",
+                "percent": true,
+                "value": 0.0
+              }
+            ],
+            "makes": {},
+            "multiple": null,
+            "name": "Stellar Cannon 1",
+            "net_value": -50.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 2,
+            "upkeep": {
+              "energy": 50.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 3000.0
+            },
+            "days": 1800.0,
+            "effects": [
+              {
+                "name": "Ship Fire Rate",
+                "percent": true,
+                "value": 0.1
+              },
+              {
+                "name": "Energy Storage",
+                "percent": false,
+                "value": 10000.0
+              },
+              {
+                "name": "Catapult Accuracy (Base)",
+                "percent": false,
+                "value": 25.0
+              },
+              {
+                "name": "Catapult Range (Base)",
+                "percent": false,
+                "value": 450.0
+              },
+              {
+                "name": "Catapult Windup",
+                "percent": true,
+                "value": -0.25
+              }
+            ],
+            "makes": {},
+            "multiple": null,
+            "name": "Stellar Cannon 2",
+            "net_value": -60.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 3,
+            "upkeep": {
+              "energy": 60.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 10000.0
+            },
+            "days": 1800.0,
+            "effects": [
+              {
+                "name": "Ship Fire Rate",
+                "percent": true,
+                "value": 0.15
+              },
+              {
+                "name": "Energy Storage",
+                "percent": false,
+                "value": 20000.0
+              },
+              {
+                "name": "Catapult Accuracy (Base)",
+                "percent": false,
+                "value": 5.0
+              },
+              {
+                "name": "Catapult Range (Base)",
+                "percent": false,
+                "value": 750.0
+              },
+              {
+                "name": "Catapult Windup",
+                "percent": true,
+                "value": -0.5
+              }
+            ],
+            "makes": {},
+            "multiple": null,
+            "name": "Stellar Cannon 3",
+            "net_value": -75.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 4,
+            "upkeep": {
+              "energy": 75.0
+            }
+          }
+        ],
+        "name": "Stellar Cannon",
+        "owned": 0,
+        "payback_months": null,
+        "places": {
+          "galaxy": {
+            "sites": [
+              {
+                "bodies": null,
+                "body": "Aswiri B",
+                "full_value": null,
+                "ladder": [],
+                "owner": null,
+                "payback_months": null,
+                "stations": null,
+                "system": "Aswiri"
+              },
+              {
+                "bodies": null,
+                "body": "Atmir B",
+                "full_value": null,
+                "ladder": [],
+                "owner": null,
+                "payback_months": null,
+                "stations": null,
+                "system": "Atmir"
+              },
+              {
+                "bodies": null,
+                "body": "Baesta",
+                "full_value": null,
+                "ladder": [],
+                "owner": null,
+                "payback_months": null,
+                "stations": null,
+                "system": "Baesta"
+              }
+            ],
+            "total": 47
+          },
+          "neighbours": {
+            "sites": [],
+            "total": 0
+          },
+          "yours": {
+            "sites": [],
+            "total": 0
+          }
+        },
+        "potential": {},
+        "potential_note": null,
+        "produces": {},
+        "rank": null,
+        "reasons": [
+          "Costs 20000 alloys in total: 206.2 years of your net alloy income.",
+          "All stages take 20 years at base speed; started now it would finish around 2220.",
+          "Upkeep 75 energy a month.",
+          "Needs the tech Stellar Cannon.",
+          "No place for it in your systems right now.",
+          "Needs a neutron star or pulsar; a military tool rather than an economy one."
+        ],
+        "site_rule": "A neutron star or pulsar in a system with no other megastructure",
+        "sites": 0,
+        "stages": 4,
+        "techs": [
+          {
+            "kind": "Tech",
+            "met": false,
+            "name": "Stellar Cannon"
+          }
+        ],
+        "upkeep": {
+          "energy": 75.0
+        },
+        "verdict": "Niche",
+        "why": "A weapon of war that needs a neutron star or pulsar."
+      },
+      {
+        "alloy_months": 6187.100390653518,
+        "blocker": "Needs Mega Art Installation (tech)",
+        "cap": null,
+        "cost": {
+          "alloys": 50000.0,
+          "unity": 10000.0
+        },
+        "cost_value": 200000.0,
+        "days": 12600.0,
+        "effects": [
+          {
+            "name": "Amenities",
+            "percent": true,
+            "value": 0.15
+          },
+          {
+            "name": "Colony Ascension Cost",
+            "percent": true,
+            "value": -0.15
+          },
+          {
+            "name": "Domestic Ideological Push",
+            "percent": true,
+            "value": 0.3
+          }
+        ],
+        "gives": null,
+        "icon_key": "mega_art_installation_3",
+        "key": "mega_art_installation",
+        "ladder": [
+          {
+            "cost": {
+              "alloys": 5000.0,
+              "unity": 2500.0
+            },
+            "days": 1800.0,
+            "effects": [],
+            "makes": {},
+            "multiple": null,
+            "name": "Mega Art Installation Site",
+            "net_value": -5.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 1,
+            "upkeep": {
+              "energy": 5.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 15000.0,
+              "unity": 2500.0
+            },
+            "days": 3600.0,
+            "effects": [
+              {
+                "name": "Amenities",
+                "percent": true,
+                "value": 0.05
+              },
+              {
+                "name": "Colony Ascension Cost",
+                "percent": true,
+                "value": -0.05
+              },
+              {
+                "name": "Domestic Ideological Push",
+                "percent": true,
+                "value": 0.1
+              }
+            ],
+            "makes": {
+              "unity": 100.0
+            },
+            "multiple": null,
+            "name": "Art Installation: Nascency",
+            "net_value": -10.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 2,
+            "upkeep": {
+              "energy": 10.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 15000.0,
+              "unity": 2500.0
+            },
+            "days": 3600.0,
+            "effects": [
+              {
+                "name": "Amenities",
+                "percent": true,
+                "value": 0.1
+              },
+              {
+                "name": "Colony Ascension Cost",
+                "percent": true,
+                "value": -0.1
+              },
+              {
+                "name": "Domestic Ideological Push",
+                "percent": true,
+                "value": 0.2
+              }
+            ],
+            "makes": {
+              "unity": 200.0
+            },
+            "multiple": null,
+            "name": "Art Installation: Maturity",
+            "net_value": -20.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 3,
+            "upkeep": {
+              "energy": 20.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 15000.0,
+              "unity": 2500.0
+            },
+            "days": 3600.0,
+            "effects": [
+              {
+                "name": "Amenities",
+                "percent": true,
+                "value": 0.15
+              },
+              {
+                "name": "Colony Ascension Cost",
+                "percent": true,
+                "value": -0.15
+              },
+              {
+                "name": "Domestic Ideological Push",
+                "percent": true,
+                "value": 0.3
+              }
+            ],
+            "makes": {
+              "unity": 300.0
+            },
+            "multiple": null,
+            "name": "Mega Art Installation",
+            "net_value": -30.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 4,
+            "upkeep": {
+              "energy": 30.0
+            }
+          }
+        ],
+        "name": "Mega Art Installation",
+        "owned": 0,
+        "payback_months": null,
+        "places": null,
+        "potential": {
+          "unity": 300.0
+        },
+        "potential_note": null,
+        "produces": {
+          "unity": 300.0
+        },
+        "rank": null,
+        "reasons": [
+          "Costs 50000 alloys in total: 515.6 years of your net alloy income.",
+          "All stages take 35 years at base speed; started now it would finish around 2235.",
+          "Finished, it makes 300 Unity a month: +1017% of your Unity income.",
+          "Upkeep 30 energy a month.",
+          "Needs the tech Mega Art Installation.",
+          "Mostly unity and amenities for a very large alloy cost."
+        ],
+        "site_rule": "Any of your systems without another megastructure",
+        "sites": null,
+        "stages": 4,
+        "techs": [
+          {
+            "kind": "Tech",
+            "met": false,
+            "name": "Mega Art Installation"
+          }
+        ],
+        "upkeep": {
+          "energy": 30.0
+        },
+        "verdict": "Low value",
+        "why": "Mostly unity and happier pops, for a very large alloy bill."
+      },
+      {
+        "alloy_months": 5568.390351588166,
+        "blocker": "Needs Sentry Array (tech)",
+        "cap": null,
+        "cost": {
+          "alloys": 45000.0,
+          "unity": 12500.0
+        },
+        "cost_value": 180000.0,
+        "days": 9000.0,
+        "effects": [
+          {
+            "name": "Base Intel Level",
+            "percent": false,
+            "value": 40.0
+          },
+          {
+            "name": "Hyper Jump Charge Time",
+            "percent": true,
+            "value": -0.2
+          },
+          {
+            "name": "Codebreaking",
+            "percent": false,
+            "value": 2.0
+          }
+        ],
+        "gives": null,
+        "icon_key": "spy_orb_4",
+        "key": "spy_orb",
+        "ladder": [
+          {
+            "cost": {
+              "alloys": 5000.0,
+              "unity": 2500.0
+            },
+            "days": 1800.0,
+            "effects": [],
+            "makes": {},
+            "multiple": null,
+            "name": "Sentry Array Site",
+            "net_value": -20.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 1,
+            "upkeep": {
+              "energy": 20.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 10000.0,
+              "unity": 2500.0
+            },
+            "days": 1800.0,
+            "effects": [
+              {
+                "name": "Base Intel Level",
+                "percent": false,
+                "value": 10.0
+              },
+              {
+                "name": "Hyper Jump Charge Time",
+                "percent": true,
+                "value": -0.05
+              }
+            ],
+            "makes": {},
+            "multiple": null,
+            "name": "Sentry Hub",
+            "net_value": -40.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 2,
+            "upkeep": {
+              "energy": 40.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 10000.0,
+              "unity": 2500.0
+            },
+            "days": 1800.0,
+            "effects": [
+              {
+                "name": "Base Intel Level",
+                "percent": false,
+                "value": 20.0
+              },
+              {
+                "name": "Hyper Jump Charge Time",
+                "percent": true,
+                "value": -0.1
+              },
+              {
+                "name": "Codebreaking",
+                "percent": false,
+                "value": 1.0
+              }
+            ],
+            "makes": {},
+            "multiple": null,
+            "name": "Sentry Spire",
+            "net_value": -60.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 3,
+            "upkeep": {
+              "energy": 60.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 10000.0,
+              "unity": 2500.0
+            },
+            "days": 1800.0,
+            "effects": [
+              {
+                "name": "Base Intel Level",
+                "percent": false,
+                "value": 30.0
+              },
+              {
+                "name": "Hyper Jump Charge Time",
+                "percent": true,
+                "value": -0.15
+              },
+              {
+                "name": "Codebreaking",
+                "percent": false,
+                "value": 1.0
+              }
+            ],
+            "makes": {},
+            "multiple": null,
+            "name": "Sentry Aerials",
+            "net_value": -80.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 4,
+            "upkeep": {
+              "energy": 80.0
+            }
+          },
+          {
+            "cost": {
+              "alloys": 10000.0,
+              "unity": 2500.0
+            },
+            "days": 1800.0,
+            "effects": [
+              {
+                "name": "Base Intel Level",
+                "percent": false,
+                "value": 40.0
+              },
+              {
+                "name": "Hyper Jump Charge Time",
+                "percent": true,
+                "value": -0.2
+              },
+              {
+                "name": "Codebreaking",
+                "percent": false,
+                "value": 2.0
+              }
+            ],
+            "makes": {},
+            "multiple": null,
+            "name": "Sentry Array",
+            "net_value": -100.0,
+            "payback_months": null,
+            "process": null,
+            "stage": 5,
+            "upkeep": {
+              "energy": 100.0
+            }
+          }
+        ],
+        "name": "Sentry Array",
+        "owned": 0,
+        "payback_months": null,
+        "places": null,
+        "potential": {},
+        "potential_note": null,
+        "produces": {},
+        "rank": null,
+        "reasons": [
+          "Costs 45000 alloys in total: 464 years of your net alloy income.",
+          "All stages take 25 years at base speed; started now it would finish around 2225.",
+          "Upkeep 100 energy a month.",
+          "Needs the tech Sentry Array.",
+          "Only intel and a little ship wind-up speed; no resources."
+        ],
+        "site_rule": "Any of your systems without another megastructure",
+        "sites": null,
+        "stages": 5,
+        "techs": [
+          {
+            "kind": "Tech",
+            "met": false,
+            "name": "Sentry Array"
+          }
+        ],
+        "upkeep": {
+          "energy": 100.0
+        },
+        "verdict": "Low value",
+        "why": "Only spy intel and a little combat speed; it makes no resources."
+      }
+    ],
+    "income": {
+      "alloys": 11.55033,
+      "consumer_goods": 45.56823,
+      "energy": 90.4996,
+      "engineering_research": 12.58053,
+      "food": 72.40268,
+      "influence": 3.2,
+      "minerals": 53.29008,
+      "physics_research": 15.58053,
+      "society_research": 12.58053,
+      "trade": 58.69344999999999,
+      "unity": 29.49736
+    },
+    "mining_deposits_income": {
+      "energy": 10.0,
+      "minerals": 10.0
+    },
+    "owned": [],
+    "recorded_upkeep": {},
+    "station_bonus": {
+      "energy": 0.0,
+      "minerals": 0.0
+    },
+    "year": 2200
+  },
+  "notes": [
+    "Save was written by Corona Borealis v4.6.1 but the installed game is v4.6.2; tech data comes from the installed game."
+  ],
+  "planets": [
+    {
+      "amenities": 6388.25,
+      "amenities_usage": 500.0,
+      "buildings": [
+        {
+          "key": "building_capital",
+          "name": "Planetary Administration"
+        },
+        {
+          "key": "building_stronghold",
+          "name": "Stronghold"
+        },
+        {
+          "key": "building_medical_1",
+          "name": "Medical Center"
+        },
+        {
+          "key": "building_factory_1",
+          "name": "Civilian Industries"
+        }
+      ],
+      "civilians": 1900.0,
+      "class": {
+        "key": "pc_continental",
+        "name": "Continental World"
+      },
+      "colony_id": 1526726656,
+      "construction": [],
+      "construction_simultaneous": 1,
+      "crime": 0.0,
+      "designation": {
+        "key": "col_capital",
+        "name": "Empire Capital"
+      },
+      "districts": [
+        {
+          "district": {
+            "key": "district_city",
+            "name": "City District"
+          },
+          "level": 3,
+          "zone_slots": 3,
+          "zones": [
+            {
+              "buildings": [
+                {
+                  "key": "building_capital",
+                  "name": "Planetary Administration"
+                },
+                {
+                  "key": "building_stronghold",
+                  "name": "Stronghold"
+                },
+                {
+                  "key": "building_medical_1",
+                  "name": "Medical Center"
+                }
+              ],
+              "slot": "slot_city_government",
+              "zone": {
+                "key": "zone_default",
+                "name": "Government Zone"
+              }
+            },
+            {
+              "buildings": [],
+              "slot": "slot_city_01",
+              "zone": {
+                "key": "zone_research_unity",
+                "name": "Archives"
+              }
+            },
+            {
+              "buildings": [
+                {
+                  "key": "building_factory_1",
+                  "name": "Civilian Industries"
+                }
+              ],
+              "slot": "slot_city_02",
+              "zone": {
+                "key": "zone_industrial",
+                "name": "Mixed Industry"
+              }
+            }
+          ],
+          "zones_built": 3
+        },
+        {
+          "district": {
+            "key": "district_generator",
+            "name": "Generator District"
+          },
+          "level": 2,
+          "zone_slots": 1,
+          "zones": [
+            {
+              "buildings": [],
+              "slot": "slot_energy",
+              "zone": null
+            }
+          ],
+          "zones_built": 0
+        },
+        {
+          "district": {
+            "key": "district_mining",
+            "name": "Mining District"
+          },
+          "level": 2,
+          "zone_slots": 1,
+          "zones": [
+            {
+              "buildings": [],
+              "slot": "slot_minerals",
+              "zone": null
+            }
+          ],
+          "zones_built": 0
+        },
+        {
+          "district": {
+            "key": "district_farming",
+            "name": "Agriculture District"
+          },
+          "level": 3,
+          "zone_slots": 1,
+          "zones": [
+            {
+              "buildings": [],
+              "slot": "slot_food",
+              "zone": null
+            }
+          ],
+          "zones_built": 0
+        }
+      ],
+      "free_amenities": 5888.25,
+      "free_housing": 5200.0,
+      "governor": "Enrico De Rosa (lvl 1)",
+      "housing_usage": 0.0,
+      "jobs": [
+        {
+          "assigned": 1900.0,
+          "available": null,
+          "filled": 1899.0,
+          "job": {
+            "key": "civilian",
+            "name": "Civilian"
+          },
+          "limit": null,
+          "unlimited": true
+        },
+        {
+          "assigned": 600.0,
+          "available": 600.0,
+          "filled": 600.0,
+          "job": {
+            "key": "farmer",
+            "name": "Farmer"
+          },
+          "limit": 600.0,
+          "unlimited": false
+        },
+        {
+          "assigned": 400.0,
+          "available": 400.0,
+          "filled": 400.0,
+          "job": {
+            "key": "technician",
+            "name": "Technician"
+          },
+          "limit": 400.0,
+          "unlimited": false
+        },
+        {
+          "assigned": 400.0,
+          "available": 400.0,
+          "filled": 400.0,
+          "job": {
+            "key": "miner",
+            "name": "Miner"
+          },
+          "limit": 400.0,
+          "unlimited": false
+        },
+        {
+          "assigned": 350.0,
+          "available": 350.0,
+          "filled": 350.0,
+          "job": {
+            "key": "artisan",
+            "name": "Artisan"
+          },
+          "limit": 350.0,
+          "unlimited": false
+        },
+        {
+          "assigned": 200.0,
+          "available": 200.0,
+          "filled": 200.0,
+          "job": {
+            "key": "politician",
+            "name": "Politician"
+          },
+          "limit": 200.0,
+          "unlimited": false
+        },
+        {
+          "assigned": 200.0,
+          "available": 200.0,
+          "filled": 200.0,
+          "job": {
+            "key": "healthcare",
+            "name": "Medical Worker"
+          },
+          "limit": 200.0,
+          "unlimited": false
+        },
+        {
+          "assigned": 200.0,
+          "available": 200.0,
+          "filled": 200.0,
+          "job": {
+            "key": "soldier",
+            "name": "Soldier"
+          },
+          "limit": 200.0,
+          "unlimited": false
+        },
+        {
+          "assigned": 150.0,
+          "available": 150.0,
+          "filled": 150.0,
+          "job": {
+            "key": "foundry",
+            "name": "Metallurgist"
+          },
+          "limit": 150.0,
+          "unlimited": false
+        },
+        {
+          "assigned": 120.0,
+          "available": 120.0,
+          "filled": 120.0,
+          "job": {
+            "key": "bureaucrat",
+            "name": "Bureaucrat"
+          },
+          "limit": 120.0,
+          "unlimited": false
+        },
+        {
+          "assigned": 100.0,
+          "available": 100.0,
+          "filled": 100.0,
+          "job": {
+            "key": "enforcer",
+            "name": "Enforcer"
+          },
+          "limit": 100.0,
+          "unlimited": false
+        },
+        {
+          "assigned": 60.0,
+          "available": 60.0,
+          "filled": 60.0,
+          "job": {
+            "key": "physicist",
+            "name": "Physicist"
+          },
+          "limit": 60.0,
+          "unlimited": false
+        },
+        {
+          "assigned": 60.0,
+          "available": 60.0,
+          "filled": 60.0,
+          "job": {
+            "key": "biologist",
+            "name": "Biologist"
+          },
+          "limit": 60.0,
+          "unlimited": false
+        },
+        {
+          "assigned": 60.0,
+          "available": 60.0,
+          "filled": 60.0,
+          "job": {
+            "key": "engineer",
+            "name": "Engineer"
+          },
+          "limit": 60.0,
+          "unlimited": false
+        }
+      ],
+      "name": "Unity",
+      "planet_id": 7,
+      "pop_groups": [
+        {
+          "happiness": null,
+          "size": 1400.0,
+          "species": "Human",
+          "stratum": {
+            "key": "worker",
+            "name": "Worker"
+          }
+        },
+        {
+          "happiness": null,
+          "size": 1900.0,
+          "species": "Human",
+          "stratum": {
+            "key": "civilian",
+            "name": "Civilian"
+          }
+        },
+        {
+          "happiness": null,
+          "size": 200.0,
+          "species": "Human",
+          "stratum": {
+            "key": "ruler",
+            "name": "Elite"
+          }
+        },
+        {
+          "happiness": null,
+          "size": 1300.0,
+          "species": "Human",
+          "stratum": {
+            "key": "specialist",
+            "name": "Specialist"
+          }
+        }
+      ],
+      "pops": 4800.0,
+      "production": null,
+      "purging": 0.0,
+      "size": 20,
+      "species": [
+        {
+          "habitability_max": 1.0,
+          "habitability_min": 1.0,
+          "pops": 4800.0,
+          "species": "Human"
+        }
+      ],
+      "stability": 75.55,
+      "system": "Deneb",
+      "total_housing": 5200.0,
+      "unemployed": 0.0
+    }
+  ],
+  "research": {
+    "areas": [
+      {
+        "area": {
+          "key": "physics",
+          "name": "Physics"
+        },
+        "auto_research": false,
+        "current": null,
+        "options": [
+          {
+            "base_cost": 1250.0,
+            "cost": 1250.0,
+            "dangerous": false,
+            "key": "tech_lasers_2",
+            "name": "Blue Lasers",
+            "tier": 1
+          },
+          {
+            "base_cost": 1500.0,
+            "cost": 1500.0,
+            "dangerous": false,
+            "key": "tech_physics_1",
+            "name": "Quantum Computing",
+            "tier": 1
+          },
+          {
+            "base_cost": 1000.0,
+            "cost": 1000.0,
+            "dangerous": false,
+            "key": "tech_power_plant_2",
+            "name": "Field Modulation",
+            "tier": 1
+          }
+        ],
+        "per_month": 15.58053,
+        "queue_found": false,
+        "queued_after": []
+      },
+      {
+        "area": {
+          "key": "society",
+          "name": "Society"
+        },
+        "auto_research": false,
+        "current": null,
+        "options": [
+          {
+            "base_cost": 1250.0,
+            "cost": 1250.0,
+            "dangerous": false,
+            "key": "tech_doctrine_navy_size_1",
+            "name": "Doctrine: Fleet Support",
+            "tier": 1
+          },
+          {
+            "base_cost": 1000.0,
+            "cost": 1000.0,
+            "dangerous": false,
+            "key": "tech_doctrine_fleet_size_1",
+            "name": "Doctrine: Space Combat",
+            "tier": 1
+          },
+          {
+            "base_cost": 1000.0,
+            "cost": 1000.0,
+            "dangerous": false,
+            "key": "tech_genome_mapping",
+            "name": "Genome Mapping",
+            "tier": 1
+          }
+        ],
+        "per_month": 12.58053,
+        "queue_found": false,
+        "queued_after": []
+      },
+      {
+        "area": {
+          "key": "engineering",
+          "name": "Engineering"
+        },
+        "auto_research": false,
+        "current": null,
+        "options": [
+          {
+            "base_cost": 1250.0,
+            "cost": 1250.0,
+            "dangerous": false,
+            "key": "tech_ship_armor_2",
+            "name": "Ceramo-Metal Materials",
+            "tier": 1
+          },
+          {
+            "base_cost": 1500.0,
+            "cost": 1500.0,
+            "dangerous": false,
+            "key": "tech_engineering_1",
+            "name": "Nanomechanics",
+            "tier": 1
+          },
+          {
+            "base_cost": 1250.0,
+            "cost": 1250.0,
+            "dangerous": false,
+            "key": "tech_afterburners_1",
+            "name": "Afterburners",
+            "tier": 1
+          }
+        ],
+        "per_month": 12.58053,
+        "queue_found": false,
+        "queued_after": []
+      }
+    ],
+    "cost_mult": 1.0,
+    "cost_setting": 1.0,
+    "empire_size": 50.0,
+    "found": true,
+    "repeatable_levels": [],
+    "researched_count": 31,
+    "stored_points": []
+  },
   "starbases": {
+    "outpost_count": 0,
+    "outpost_systems": [],
     "starbases": [
       {
+        "buildings": [
+          {
+            "key": "crew_quarters",
+            "name": "Crew Quarters"
+          }
+        ],
+        "construction": [],
+        "defense_platform_power": 0.0,
+        "defense_platforms": 0,
         "id": 0,
-        "system": "Deneb",
+        "is_outpost": false,
         "level": {
           "key": "starbase_level_starport",
           "name": "Starport"
@@ -1385,22 +4701,13 @@ expression: js
             "name": "Solar Panel Network"
           }
         ],
-        "buildings": [
-          {
-            "key": "crew_quarters",
-            "name": "Crew Quarters"
-          }
-        ],
-        "defense_platforms": 0,
-        "defense_platform_power": 0.0,
-        "construction": [],
-        "is_outpost": false
+        "system": "Deneb"
       }
-    ],
-    "outpost_systems": [],
-    "outpost_count": 0
+    ]
   },
-  "notes": [
-    "Save was written by Corona Borealis v4.6.1 but the installed game is v4.6.2; tech data comes from the installed game."
-  ]
+  "traditions": {
+    "ascension_perks": [],
+    "other_picks": [],
+    "trees": []
+  }
 }

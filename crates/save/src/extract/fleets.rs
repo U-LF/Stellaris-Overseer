@@ -78,7 +78,7 @@ pub fn fleets_and_starbases(ctx: &Ctx, country: &Block) -> Result<FleetsResult> 
     let mut fleets = Vec::new();
     let mut stations: BTreeMap<String, usize> = BTreeMap::new();
     let mut station_fleets: Vec<StationFleet> = Vec::new();
-    let mut design_size: HashMap<u64, Option<String>> = HashMap::new();
+    let mut design_size: HashMap<u64, Vec<String>> = HashMap::new();
 
     for fid in owned_fleet_ids(country) {
         let Some(f) = block_of(ctx.fleets.get(fid)?) else {
@@ -117,22 +117,34 @@ pub fn fleets_and_starbases(ctx: &Ctx, country: &Block) -> Result<FleetsResult> 
             if admiral.is_none() {
                 admiral = s.u64("leader").map(LeaderId).and_then(LeaderId::some);
             }
+            // bio-ships grow: the ship's own growth_stage picks the design stage
+            let stage = s
+                .path(&["ship_design_implementation", "growth_stage"])
+                .and_then(Node::as_u64)
+                .unwrap_or(0) as usize;
             let size = match s
                 .path(&["ship_design_implementation", "design"])
                 .and_then(Node::as_u64)
             {
-                Some(d) => match design_size.get(&d) {
-                    Some(v) => v.clone(),
-                    None => {
-                        let v = block_of(ctx.designs.get(ShipDesignId(d))?).and_then(|b| {
-                            b.block("growth_stages").and_then(|g| {
-                                g.item_blocks().next().and_then(|st| st.string("ship_size"))
+                Some(d) => {
+                    if let std::collections::hash_map::Entry::Vacant(slot) = design_size.entry(d) {
+                        let v = block_of(ctx.designs.get(ShipDesignId(d))?)
+                            .and_then(|b| {
+                                b.block("growth_stages").map(|g| {
+                                    g.item_blocks()
+                                        .map(|st| st.string("ship_size").unwrap_or_default())
+                                        .collect()
+                                })
                             })
-                        });
-                        design_size.insert(d, v.clone());
-                        v
+                            .unwrap_or_default();
+                        slot.insert(v);
                     }
-                },
+                    let v = &design_size[&d];
+                    v.get(stage)
+                        .or_else(|| v.first())
+                        .filter(|s| !s.is_empty())
+                        .cloned()
+                }
                 None => None,
             };
             *ship_counts

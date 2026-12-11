@@ -13,7 +13,16 @@ expression: md
 - Origin: Lost Colony
 - Save: fixtures/mid_2264_06_07.sav
 
-_Values are as recorded in the save, rounded to 1 decimal(s). "not found in save" means the save does not contain that value._
+_Values are as recorded in the save, rounded to 1 decimal(s), unless a line says it is worked out from the game files. "not found in save" means the save does not contain that value._
+
+### Game setup
+
+- Galaxy: Galaxy size Huge; Shape Spiral (4 Arms); AI empires 20; Advanced AI starts 0; Fallen empires 6; Marauder empires 3; Nomad empires 3; Caravaneers On; Habitable worlds 0.75×; Guaranteed habitable worlds 2; Pre-FTL civilizations 1.5×; Resource abundance 2×; Hyperlane density 0.75×; Wormhole pairs 1.5×; Gateways 1.5×; L-Gates On; Player start locations Normal; Advanced starts near players Off; Clustered starts Off
+- Difficulty: Difficulty Captain; Difficulty scaling Mid-game; Tech difficulty scaling Off; Difficulty-adjusted AI modifiers On; AI aggressiveness Normal; Fallen empire strength 1×; Ironman Off
+- Timeline and crises: Mid-game starts 2300 (year 100); Endgame starts 2425 (year 225); Victory year 3250 (year 1050); Crisis strength 0.75×; Crisis type All; Voidworm strength 1×; Cutholoid strength 1×
+- Economy and rules: Tech cost 1×; Tradition cost 1×; Pop growth 0.25×; Naval capacity 1×; Command limit 1×; Logistic ceiling 5; Fleet logistics upkeep 1×; Planet deficit costs 1×; Ideologies On; Ideology reach 1×
+- Cosmic storms: Storm devastation 0.5×; Early-game storm chance 0.2×; Mid-game storm chance 0.7×; Late-game storm chance 1×; Early-game storm cap 2; Mid-game storm cap 5; Late-game storm cap 8; Storm cooldown 2.5×
+- DLC the save uses: Ancient Relics Story Pack, Apocalypse, Aquatics Species Pack, Astral Planes, BioGenesis, Cosmic Storms, Distant Stars Story Pack, Federations, First Contact Story Pack, Galactic Paragons, Grand Archive, Horizon Signal, Infernals Species Pack, Leviathans Story Pack, Lithoids Species Pack, Megacorp, Necroids Species Pack, Nemesis, Overlord, Plantoids Species Pack, Rick The Cube Species Portrait, Shadows of the Shroud, Stargazer Species Portrait, The Machine Age, Toxoids Species Pack
 
 ## Economy
 
@@ -115,17 +124,11 @@ _Values are as recorded in the save, rounded to 1 decimal(s). "not found in save
 | Elite Living Standards |  |  |  | 9.5 |  |  |  |
 | **Total** | 579.5 | 288.2 | 146.6 | 156.3 | 36.5 | 31.5 | 269.5 |
 
-### Megastructures (3 owned, 1 being built)
-
-| Megastructure | System | Built at | Base upkeep (game files) |
-|---|---|---|---|
-| Disabled Gateway | Angetenar | - | none |
-| Disabled Gateway | Ijax | - | none |
-| Arc Furnace: Equatorial Band | Meredith | Meredith I (uses its resources) | 20 Energy Credits |
+### Megastructure upkeep and construction
 
 - Megastructure upkeep recorded this month: 20 Energy Credits
 - Being built: Dyson Swarm: Array at Angetenar by CNS Accommodator: 566 / 1080 days (base build time from game files); cost 500 Alloys, 1000 Unity
-- The save does not record output per megastructure; what they produce is already part of the income lines above.
+- What each megastructure makes and is worth: see Megastructures below. Dyson Swarm and Arc Furnace output is booked by the game under mining deposits, not under megastructures.
 
 ### Colony production (net per month, as recorded)
 
@@ -143,21 +146,95 @@ _Values are as recorded in the save, rounded to 1 decimal(s). "not found in save
 - Policies: Diplomatic Stance: Expansionist; War Philosophy: Unrestricted Wars; Subjugation War Terms: Oppressive Vassalage; Orbital Bombardment: Indiscriminate; Orbital Surrender Acceptance: Allowed; Resettlement: Allowed; First Contact Protocol: Cautious; Initial Border Status: Closed; Research Restrictions: No Restrictions; Economic Policy: Militarized Economy; Trade Policy: Wealth Creation; Robotic Workers: Allowed; Population Controls: Allowed; Slavery: Allowed; Purge: Allowed; Fleet Doctrine: Ambush Doctrine; Defense Platform Protocols: Standard Doctrine; Weapon Preferences (Fleets): Energy Weapons; Defense Preferences (Fleets): Armor Priority; Weapon Preferences (Starbases): Energy Weapons; Defense Preferences (Starbases): Armor Priority; Weapon Preferences (Defense Platforms): Energy Weapons; Defense Preferences (Defense Platforms): Armor Priority; Debris: Research Debris; Refugees: Citizen Species Only; Land Appropriation: Allowed; Disconnected Drones: Sustain; Physics Research Focus: General Studies; Society Research Focus: General Studies; Engineering Research Focus: General Studies; Pre-FTL Interference: Aggressive Interference; Pre-FTL Enlightenment: Prohibited
 - Edicts: Research Subsidies (perpetual, since 2235.12.18), Fleet Supremacy (perpetual, since 2260.01.01)
 
+## Megastructures
+
+_Monthly amounts from the game files for your empire. "Worth" is output minus upkeep, both valued at the galactic market's base prices in energy (1 alloy = 4 energy, 1 mineral = 1 energy, and so on); "pays back" is how long the build cost takes to earn back from that._
+
+### Yours (3)
+
+| Megastructure | System | Stage | Makes / month | Upkeep / month | Value | Verdict |
+|---|---|---|---|---|---|---|
+| Arc Furnace: Equatorial Band | Meredith | 1 of 4 | 36.1 Minerals | 20 Energy Credits | worth 1.8× its upkeep | Pays its way |
+| Disabled Gateway | Angetenar | 0 of 2 | nothing | none | - | Utility |
+| Disabled Gateway | Ijax | 0 of 2 | nothing | none | - | Utility |
+
+- **Arc Furnace: Equatorial Band** (Meredith I): Its output is worth 1.8× what it costs to run. Next stage, Arc Furnace: Borehole Pumps: +45.6 Minerals a month for 1000 Alloys, 1000 Unity, pays back in 13 years. Gives 10.4% of your Minerals income
+- **Disabled Gateway** (Angetenar): It makes no resources; you keep it for what it does.
+- **Disabled Gateway** (Ijax): It makes no resources; you keep it for what it does.
+
+#### Arc Furnace in Meredith, stage by stage
+
+| Stage | Makes / month | Upkeep / month | Worth / month | Build cost | Pays back |
+|---|---|---|---:|---|---|
+| 1. Arc Furnace: Equatorial Band (built, current) | 36.1 Minerals | 20 Energy Credits | 16 | 500 Alloys, 500 Unity (360 days) | done |
+| 2. Arc Furnace: Borehole Pumps | 81.6 Minerals | 40 Energy Credits | 41.6 | 1000 Alloys, 1000 Unity (1080 days) | 13 years |
+| 3. Arc Furnace: Mohole Extractors [Alloy Forging] | 83.6 Alloys, 11.3 Minerals | 100 Energy Credits | 246 | 2000 Unity, 1500 Alloys (1080 days) | 2.5 years |
+| 4. Arc Furnace [Alloy Forging] | 140 Alloys, 15 Minerals | 125 Energy Credits | 449 | 4000 Unity, 2000 Alloys (1080 days) | 3.3 years |
+
+### What to build next (2 you can build now, best value first)
+
+| # | Megastructure | Verdict | Makes when finished | Upkeep | Total cost | Pays back | Built / cap |
+|---:|---|---|---|---|---|---|---|
+| 1 | Arc Furnace | Best value | 132 Alloys, 8 Minerals, 7 Trade, 2 Energy Credits | 100 Energy Credits | 7500 Unity, 5000 Alloys (3600 days) | 4 years | 1 / 3 |
+| 2 | Dyson Swarm | Best value | 240 Energy Credits | 20 Alloys | 8500 Unity, 3000 Alloys (3240 days) | 6.3 years | 1 / 3 |
+
+- **Arc Furnace**: Every planet, moon and asteroid in its system becomes a bigger mine. It pays for itself in about 4 years. At your best site, Suyo I in Suyo, fully built in the Alloy Forging process: 18 bodies there get a furnace deposit, 7 of them have a mining station now.
+  - Best in your space (23 places): Suyo I in Suyo, 18 bodies, 7 mined: worth 414 a month when finished, pays back in 4 years; Sigma Draconis I in Sigma Draconis, 15 bodies, 7 mined: worth 330 a month when finished, pays back in 5.1 years; Ijax I in Ijax, 15 bodies, 2 mined: worth 319 a month when finished, pays back in 5.2 years
+  - Best in neighbours' space (55 places): Lachium I in Lachium (held by Xanid Suzerainty): worth 511 a month when finished, pays back in 3.3 years; Ynessa I in Ynessa (held by Rukkari Consciousness): worth 508 a month when finished, pays back in 3.3 years; Mercury in Sol (held by United Nations of Earth): worth 484 a month when finished, pays back in 3.4 years
+  - Best in rest of the galaxy (619 places): Xirak I in Xirak (held by Tortoka Foundation): worth 566 a month when finished, pays back in 2.9 years; Obrium I in Obrium (held by Kazam Freebooters): worth 540 a month when finished, pays back in 3.1 years; Vohkinne Ia in Vohkinne (held by Pyrrag'Thul Progenitors): worth 502 a month when finished, pays back in 3.3 years
+- **Dyson Swarm**: It multiplies a star's own deposit, so it is only as good as that star. It pays for itself in about 6 years. At your best site, Angetenar in Angetenar, fully built.
+  - Best in your space (31 places): Angetenar in Angetenar: worth 160 a month when finished, pays back in 6.3 years; Deneb in Deneb: worth 70 a month when finished, pays back in 14.3 years; Sugeylia in Sugeylia: worth 40 a month when finished, pays back in 25 years
+  - Best in neighbours' space (59 places): Sol in Sol (held by United Nations of Earth): worth 70 a month when finished, pays back in 14.3 years; Dir-Xan in Dir-Xan (held by Xanid Suzerainty): worth 70 a month when finished, pays back in 14.3 years; Rukk-Aht in Rukk-Aht (held by Rukkari Consciousness): worth 70 a month when finished, pays back in 14.3 years
+  - Best in rest of the galaxy (678 places): Norberg in Norberg (held by Tortoka Foundation): worth 1030 a month when finished, pays back in 12 months; Klendath in Klendath: worth 160 a month when finished, pays back in 6.3 years; Huph in Huph (held by Galactic Rihi'Nar Hegemony): worth 130 a month when finished, pays back in 7.7 years
+
+#### Arc Furnace at your best site, stage by stage
+
+| Stage | Makes / month | Upkeep / month | Worth / month | Build cost | Pays back |
+|---|---|---|---:|---|---|
+| 1. Arc Furnace: Equatorial Band | 32.6 Minerals, 1.8 Trade, 0.5 Energy Credits | 20 Energy Credits | 13.1 | 500 Alloys, 500 Unity (360 days) | 12.7 years |
+| 2. Arc Furnace: Borehole Pumps | 74.2 Minerals, 3.5 Trade, 1 Energy Credits | 40 Energy Credits | 35.2 | 1000 Alloys, 1000 Unity (1080 days) | 15.1 years |
+| 3. Arc Furnace: Mohole Extractors [Alloy Forging] | 79.2 Alloys, 6 Minerals, 5.3 Trade, 1.5 Energy Credits | 100 Energy Credits | 224 | 2000 Unity, 1500 Alloys (1080 days) | 2.6 years |
+| 4. Arc Furnace [Alloy Forging] | 132 Alloys, 8 Minerals, 7 Trade, 2 Energy Credits | 125 Energy Credits | 414 | 4000 Unity, 2000 Alloys (1080 days) | 3.5 years |
+
+#### Dyson Swarm at your best site, stage by stage
+
+| Stage | Makes / month | Upkeep / month | Worth / month | Build cost | Pays back |
+|---|---|---|---:|---|---|
+| 1. Dyson Swarm: Array | 40 Energy Credits | 5 Alloys | 20 | 1000 Unity, 500 Alloys (1080 days) | 8.3 years |
+| 2. Dyson Swarm: Constellation | 120 Energy Credits | 10 Alloys | 80 | 2500 Unity, 1000 Alloys (1080 days) | 5.6 years |
+| 3. Dyson Swarm | 240 Energy Credits | 20 Alloys | 160 | 5000 Unity, 1500 Alloys (1080 days) | 6.3 years |
+
+### Not available yet (13)
+
+- **Matter Decompressor** (Good value): Needs Galactic Wonders (ascension perk), Matter Decompressor (tech). Enormous minerals, but only at a black hole. It pays for itself in about 13 years.
+- **Science Nexus** (Strong): Needs Science Nexus (tech). A big, steady research boost in all three fields.
+- **Strategic Coordination Center** (Strong for war): Needs Strategic Coordination Center (tech). More ships and starbases allowed, and faster fleets: worth it when you are gearing up for war.
+- **Interstellar Assembly** (Situational): Needs Interstellar Assembly (tech). Mainly diplomacy; its −10% empire size would make your techs and traditions about 4% cheaper.
+- **Mega Shipyard** (Situational): Needs Mega Shipyard (tech). Builds ships much faster, so it only pays off if you plan to build a lot of ships.
+- **Ring World** (Situational): Needs Galactic Wonders (ascension perk), Ring Segment (tech). Four huge habitable worlds, but the slowest and most expensive build, and it removes the system's other planets.
+- **Habitat** (Situational): Needs Orbital Habitats (or the Diadochus or Great Khan's Legacy civic). A new colony in orbit: worth it once you run out of good planets to settle.
+- **Gateway** (Mobility only): Needs Gateway Construction (tech). Moves your fleets faster; it makes no resources.
+- **Hyper Relay** (Mobility only): Needs Hyper Relays (tech). Moves your fleets faster; it makes no resources.
+- **Quantum Catapult** (Niche): Needs Quantum Catapult (tech). A weapon of war that needs a neutron star or pulsar.
+- **Stellar Cannon** (Niche): Needs Stellar Cannon (tech). A weapon of war that needs a neutron star or pulsar.
+- **Mega Art Installation** (Low value): Needs Mega Art Installation (tech). Mostly unity and happier pops, for a very large alloy bill.
+- **Sentry Array** (Low value): Needs Sentry Array (tech). Only spy intel and a little combat speed; it makes no resources.
+
 ## Research & traditions
 
-| Area | Researching | Progress (points) | Base cost (game files) |
-|---|---|---:|---:|
-| Physics | Cold Fusion Power (T2) | 1650.8 | 2500 |
-| Society | Universal Macrophage (T3) | none recorded (1569.6 stored points for this tech) | 6000 |
-| Engineering | Star Fortress (T3) | 3073.9 | 5000 |
+| Area | Research a month | Researching | Done | Cost for you | Time left |
+|---|---:|---|---:|---:|---|
+| Physics | 63.9 | Cold Fusion Power (T2) | 1650.8 | 3270 | 26 months |
+| Society | 81.1 | Universal Macrophage (T3) | none recorded (1569.6 stored points for this tech) | 7848 | 97 months |
+| Engineering | 63.9 | Star Fortress (T3) | 3073.9 | 6540 | 55 months |
 
-_Base cost is the game-file value before modifiers; the actual cost in your game is not stored in the save._
+_Cost for you = the game-file base cost × 1.31: empire size 254 adds 31%. Time left is at this month's research income._
 
 Current research options:
 
-- Physics: Auxiliary Fire-control (T1), Unified Field Theory (T2), Cold Fusion Power (T2), Gravity Snares (T2), Plasma Throwers (T2)
-- Society: Xenology (T1), Global Defense Grid (T2), Neural Weaving (T2), Planetary Resurfacing (T2), Artificial Moral Codes (T2), Gene Tailoring (T3), Adaptive Bureaucracy (T1), Universal Macrophage (T3)
-- Engineering: Star Fortress (T3), Space Torpedoes (T1), Rare Crystal Mining (T2), Railguns (T2), Standardized Corvette Patterns (T1), Ion Thrusters (T2), Improved Corvette Hulls (T1)
+- Physics: Auxiliary Fire-control (T1, 1962 points), Unified Field Theory (T2, 3924 points), Cold Fusion Power (T2, 3270 points), Gravity Snares (T2, 2616 points), Plasma Throwers (T2, 3270 points)
+- Society: Xenology (T1, 1635 points), Global Defense Grid (T2, 2616 points), Neural Weaving (T2, 3924 points), Planetary Resurfacing (T2, 3270 points), Artificial Moral Codes (T2, 3924 points), Gene Tailoring (T3, 5232 points), Adaptive Bureaucracy (T1, 1635 points), Universal Macrophage (T3, 7848 points)
+- Engineering: Star Fortress (T3, 6540 points), Space Torpedoes (T1, 1635 points), Rare Crystal Mining (T2, 2616 points), Railguns (T2, 2616 points), Standardized Corvette Patterns (T1, 1635 points), Ion Thrusters (T2, 2616 points), Improved Corvette Hulls (T1, 1962 points)
 
 - Researched techs: 83
 - Stored points from switched techs: Improved Corvette Hulls 919.5, Gene Tailoring 1228, Ion Thrusters 577, Universal Macrophage 1569.6
@@ -410,6 +487,34 @@ Current research options:
 | Unity | 11.9 | 0 | +11.9 |
 | Trade | 1.1 | 0 | +1.1 |
 
+## New worlds in your borders
+
+- Main species: Human (Continental Preference, ideal world: Continental World)
+- Searched: 35 systems you own, 383 planets and moons
+- Habitability is your species' base value for the world (traits, world type and the planet's own modifiers); "seen" is the best it already has on a colony of that type.
+
+### You can settle now (0)
+
+None.
+
+- Home to pre-FTL natives, so it cannot be settled: Med Karash IV (Arid World, Med Karash)
+
+### Terraform first (2)
+
+| World | System | Now | Can become | Habitability then | Cost | Status |
+|---|---|---|---|---|---|---|
+| Nemozi IV | Nemozi | Toxic World | Continental World | 90% (seen 100%) | 10000 Energy Credits, 7200 days | needs Detox, Climate Restoration |
+| Nemozi IV | Nemozi | Toxic World | Tropical World | 70% | 10000 Energy Credits, 7200 days | needs Detox, Climate Restoration |
+| Hoeddim II | Hoeddim | Toxic World | Continental World | 90% (seen 100%) | 10000 Energy Credits, 7200 days | needs Detox, Climate Restoration |
+| Hoeddim II | Hoeddim | Toxic World | Tropical World | 70% | 10000 Energy Credits, 7200 days | needs Detox, Climate Restoration |
+
+### Strongest worlds you could have (district slots × habitability)
+
+| World | System | As | District slots | Habitability | How |
+|---|---|---|---:|---|---|
+| Nemozi IV | Nemozi | Continental World | 19 | 100% (seen) | Terraform from Toxic World to Continental World (not yet possible) |
+| Hoeddim II | Hoeddim | Continental World | 19 | 100% (seen) | Terraform from Toxic World to Continental World (not yet possible) |
+
 ## Fleets
 
 ### Military fleets (3, total fleet power 7852.9)
@@ -447,6 +552,66 @@ Stations (not fleets): Mining Station x130, Observation Post x1, Research Statio
 - Building at Tazri: Starhold (starbase upgrade 238 / 720, 482 base days left)
 
 Outposts (27): Yval, Durbatur, Nemozi, Laback, Sethelbak, Epsilon Cygni, Arbatraeus, Sugeylia, Nuranka, Sigma Draconis, Ijax, Aygan, Ebbanaur, Uwheron, Suyo, Ar'Doqd, Vrittaka, Canopus, Nikomet, Thamayan, Vela X-1, Angetenar, Raznum, Cemesta, Parnassos, Med Karash, Hoeddim
+
+## Empires
+
+- You: fleet power 7853 (#14 in the galaxy), 6 colonies, 15761 pops. Met 9 of 40 empires.
+- Fleet power counts warships only, as the game does; starbases and defence platforms are not in it.
+
+### Empires (7)
+
+| Empire | Government | Fleet power | Warships | Colonies | Pops | Relation |
+|---|---|---:|---:|---:|---:|---|
+| Rukkari Consciousness | Hive Mind; Gestalt Consciousness | 5671 | 55 | 11 | 19081 | subject of United Nations of Earth, Rivals you, Your rival, Shares a border |
+| United Nations of Earth | Democratic; Fanatic Egalitarian, Xenophile | 3660 | 31 | 8 | 23842 | 3 subject(s), Rivals you, Your rival, Shares a border |
+| United Mireesh Hegemony | Dictatorial; Pacifist, Fanatic Materialist | 3118 | 24 | 5 | 13308 | - |
+| Saiiban Accord | Hive Mind; Gestalt Consciousness | 3072 | 12 | 6 | 14063 | - |
+| Republican Diri Planets | Democratic; Xenophobe, Fanatic Materialist | 2415 | 23 | 4 | 16240 | Rivals you |
+| Xanid Suzerainty | Dictatorial; Fanatic Authoritarian, Xenophobe | 2347 | 28 | 4 | 13247 | subject of United Nations of Earth, Rivals you, Shares a border |
+| Vhelnid Commonwealth | Democratic; Fanatic Egalitarian, Xenophile | 728 | 12 | 2 | 1777 | subject of United Nations of Earth |
+
+### Fallen Empires (1)
+
+| Empire | Government | Fleet power | Warships | Colonies | Pops | Relation |
+|---|---|---:|---:|---:|---:|---|
+| Sathweer Vestige | Imperial; Fanatic Xenophobe | 327094 | 32 | 7 | 27000 | - |
+
+### Marauders (1)
+
+| Empire | Government | Fleet power | Warships | Colonies | Pops | Relation |
+|---|---|---:|---:|---:|---:|---|
+| Yapathi Braves | - | 13850 | 31 | 0 | - | - |
+
+### Wars now (2)
+
+- **Tortoka - Diri Territorial Invasion**, since 2261.01.13, goal Conquer: attackers Tortoka Foundation (3660, Main party); Great Uva-Xavani Coalition (3321, Ally of Tortoka Foundation) (power 6981, war exhaustion 20%) vs defenders Republican Diri Planets (2415, Main party) (power 2415, war exhaustion 20%)
+- **Akkano - Saiiban Territorial Invasion**, since 2261.03.09, goal Conquer: attackers United Akkano Autocracy (3993, Main party) (power 3993, war exhaustion 21%) vs defenders Saiiban Accord (3072, Main party) (power 3072, war exhaustion 17%)
+
+### If you declared war on each empire
+
+_Who would fight follows the game's own call-to-arms rules: federation members, defensive pacts, guarantees, overlords and subjects whose agreements say they join. Federation associates stay out. Your side: you and subjects bound to join your wars._
+
+- **Rukkari Consciousness**: They fight Rukkari Consciousness (5671, Target); United Nations of Earth (3660, Overlord of Rukkari Consciousness); Great Uva-Xavani Coalition (3321, Defensive Pact with United Nations of Earth); Vhelnid Commonwealth (728, Vassal under United Nations of Earth); Xanid Suzerainty (2347, Vassal under United Nations of Earth); Tortoka Foundation (3660, Defensive Pact with Great Uva-Xavani Coalition) (total 19387). Your side: Commonwealth of Man (7853, You) (total 7853), they outgun you 2.5×.
+- **United Nations of Earth**: They fight United Nations of Earth (3660, Target); Great Uva-Xavani Coalition (3321, Defensive Pact with United Nations of Earth); Vhelnid Commonwealth (728, Vassal under United Nations of Earth); Rukkari Consciousness (5671, Vassal under United Nations of Earth); Xanid Suzerainty (2347, Vassal under United Nations of Earth); Tortoka Foundation (3660, Defensive Pact with Great Uva-Xavani Coalition) (total 19387). Your side: Commonwealth of Man (7853, You) (total 7853), they outgun you 2.5×.
+- **United Mireesh Hegemony**: They fight United Mireesh Hegemony (3118, Target) (total 3118). Your side: Commonwealth of Man (7853, You) (total 7853), you outgun them 2.5×.
+- **Saiiban Accord**: They fight Saiiban Accord (3072, Target) (total 3072). Your side: Commonwealth of Man (7853, You) (total 7853), you outgun them 2.6×.
+- **Republican Diri Planets**: They fight Republican Diri Planets (2415, Target) (total 2415). Your side: Commonwealth of Man (7853, You) (total 7853), you outgun them 3.3×.
+- **Xanid Suzerainty**: They fight Xanid Suzerainty (2347, Target); United Nations of Earth (3660, Overlord of Xanid Suzerainty); Great Uva-Xavani Coalition (3321, Defensive Pact with United Nations of Earth); Vhelnid Commonwealth (728, Vassal under United Nations of Earth); Rukkari Consciousness (5671, Vassal under United Nations of Earth); Tortoka Foundation (3660, Defensive Pact with Great Uva-Xavani Coalition) (total 19387). Your side: Commonwealth of Man (7853, You) (total 7853), they outgun you 2.5×.
+- **Vhelnid Commonwealth**: They fight Vhelnid Commonwealth (728, Target); United Nations of Earth (3660, Overlord of Vhelnid Commonwealth); Great Uva-Xavani Coalition (3321, Defensive Pact with United Nations of Earth); Rukkari Consciousness (5671, Vassal under United Nations of Earth); Xanid Suzerainty (2347, Vassal under United Nations of Earth); Tortoka Foundation (3660, Defensive Pact with Great Uva-Xavani Coalition) (total 19387). Your side: Commonwealth of Man (7853, You) (total 7853), they outgun you 2.5×.
+- **Sathweer Vestige**: They fight Sathweer Vestige (327094, Target) (total 327094). Your side: Commonwealth of Man (7853, You) (total 7853), they outgun you 41.7×.
+
+### Species and climate preference
+
+- Commonwealth of Man: Human (founder, 74%, Continental Preference); Robot (26%, Wet Planet Preference)
+- Rukkari Consciousness: Rukkari (founder, 100%, Alpine Preference)
+- United Nations of Earth: Human (founder, 82%, Continental Preference); Robot (17%, Wet Planet Preference); Uva-Xavani (1%, Ocean Preference); Diri (0%, Ocean Preference)
+- United Mireesh Hegemony: Mireesh (founder, 95%, Tundra Preference); Thorquell (5%, Continental Preference); Robot (0%, Cold Planet Preference)
+- Saiiban Accord: Saiiban (founder, 100%, Alpine Preference)
+- Republican Diri Planets: Diri (founder, 85%, Ocean Preference); Robot (13%, Wet Planet Preference); Zaxxoid (2%, Continental Preference)
+- Xanid Suzerainty: Xani (founder, 46%, Arid Preference); Vheln (37%, Arid Preference); Vheln (11%, Arid Preference); Xani (3%, Arid Preference)
+- Vhelnid Commonwealth: Vheln (founder, 99%, Arid Preference); Xani (1%, Arid Preference)
+- Sathweer Vestige: Sathweer (founder, 50%, Continental Preference); Thimoid (50%, Continental Preference)
+- Yapathi Braves: Yapathi (founder, 0%, Habitat Preference)
 
 ## Notes
 

@@ -29,6 +29,49 @@ pub struct MegastructureDef {
     pub use_planet_resource: bool,
     /// `upgrade_from`: the previous stage(s).
     pub upgrade_from: Vec<String>,
+    /// Build cost of this stage for an empire without bio-ships: `cost` blocks
+    /// with no trigger or with `country_uses_bio_ships = no` (blocks add up).
+    #[serde(default)]
+    pub cost: BTreeMap<String, f64>,
+    /// Monthly `produces` (same rule as cost).
+    #[serde(default)]
+    pub produces: BTreeMap<String, f64>,
+    /// `prerequisites`: techs needed.
+    #[serde(default)]
+    pub prerequisites: Vec<String>,
+    /// Modifiers of the finished stage: (scope, key, value) from
+    /// `country_modifier`, `planet_modifier`, `system_modifier`, `station_modifier`.
+    #[serde(default)]
+    pub effects: Vec<(String, String, f64)>,
+    /// `potential = { always = no }`: only scripts create it.
+    #[serde(default)]
+    pub scripted_only: bool,
+    /// Unlocks written in `potential`: each group is met by any one of its
+    /// (kind, key) entries; kind is tech, civic, origin or flag.
+    #[serde(default)]
+    pub potential_any: Vec<Vec<(String, String)>>,
+    /// The whole `potential` block, for checking against an empire (DLCs, perks...).
+    #[serde(default)]
+    pub potential: Option<crate::cond::Cond>,
+}
+
+/// True for a `cost`/`produces`/`upkeep` block that applies to an empire
+/// without bio-ships: no trigger, or a trigger of `country_uses_bio_ships = no`.
+/// Whether a cost/upkeep block applies to an ordinary empire: one without bio
+/// ships and without one-off country flags (such as a used Flash Forge).
+/// Blocks whose trigger depends on anything else are counted.
+fn applies_without_bio(b: &stellaris_core::clausewitz::Block) -> bool {
+    match b.block("trigger") {
+        None => true,
+        Some(t) => {
+            let c = crate::cond::Cond::from_block(t);
+            crate::world::eval3(&c, &|k, v| match k {
+                "country_uses_bio_ships" => Some(v == "no"),
+                "has_country_flag" => Some(false),
+                _ => None,
+            }) != Some(false)
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -55,15 +98,84 @@ impl Defs {
             let local = vars.with_local(&doc);
             for (key, b) in definitions(&doc) {
                 let mut upkeep = BTreeMap::new();
+                let mut cost = BTreeMap::new();
+                let mut produces = BTreeMap::new();
                 if let Some(res) = b.block("resources") {
-                    // Only upkeep blocks without a `trigger` apply unconditionally.
-                    for u in res.get_all("upkeep").filter_map(|n| n.as_block()) {
-                        if u.has("trigger") {
-                            continue;
+                    for (name, into) in [
+                        ("upkeep", &mut upkeep),
+                        ("cost", &mut cost),
+                        ("produces", &mut produces),
+                    ] {
+                        for u in res.get_all(name).filter_map(|n| n.as_block()) {
+                            if !applies_without_bio(u) {
+                                continue;
+                            }
+                            let mult = u
+                                .get("mult")
+                                .and_then(|n| n.as_str())
+                                .and_then(|x| local.number(x))
+                                .unwrap_or(1.0);
+                            for f in u
+                                .fields
+                                .iter()
+                                .filter(|f| f.key != "mult" && f.key != "trigger")
+                            {
+                                if let Some(v) = f.value.as_str().and_then(|x| local.number(x)) {
+                                    *into.entry(f.key.clone()).or_insert(0.0) += v * mult;
+                                }
+                            }
                         }
-                        for f in &u.fields {
+                    }
+                }
+                let mut effects = Vec::new();
+                for scope in [
+                    "country_modifier",
+                    "planet_modifier",
+                    "system_modifier",
+                    "station_modifier",
+                ] {
+                    for m in b.get_all(scope).filter_map(|n| n.as_block()) {
+                        for f in &m.fields {
                             if let Some(v) = f.value.as_str().and_then(|x| local.number(x)) {
-                                *upkeep.entry(f.key.clone()).or_insert(0.0) += v;
+                                effects.push((
+                                    scope.trim_end_matches("_modifier").to_string(),
+                                    f.key.clone(),
+                                    v,
+                                ));
+                            }
+                        }
+                    }
+                }
+                let prerequisites = b
+                    .block("prerequisites")
+                    .map(|p| p.items_str().into_iter().map(String::from).collect())
+                    .unwrap_or_default();
+                let scripted_only = b.block("potential").is_some_and(|p| {
+                    p.fields.len() == 1 && p.string("always").as_deref() == Some("no")
+                });
+                // `potential = { has_technology = x }` or `OR = { has_technology = x has_civic = y }`
+                let unlock = |f: &stellaris_core::clausewitz::Field| -> Option<(String, String)> {
+                    let kind = match f.key.as_str() {
+                        "has_technology" => "tech",
+                        "has_civic" => "civic",
+                        "has_origin" => "origin",
+                        "has_country_flag" => "flag",
+                        _ => return None,
+                    };
+                    f.value.as_str().map(|v| (kind.to_string(), v.to_string()))
+                };
+                let mut potential_any = Vec::new();
+                if let Some(p) = b.block("potential") {
+                    for f in &p.fields {
+                        if let Some(u) = unlock(f) {
+                            potential_any.push(vec![u]);
+                        } else if f.key == "OR" {
+                            if let Some(o) = f.value.as_block() {
+                                let alts: Vec<(String, String)> =
+                                    o.fields.iter().filter_map(unlock).collect();
+                                if alts.iter().any(|(k, _)| k == "tech") {
+                                    potential_any.push(alts);
+                                }
                             }
                         }
                     }
@@ -88,6 +200,13 @@ impl Defs {
                                 None => n.as_str().map(String::from).into_iter().collect(),
                             })
                             .collect(),
+                        cost,
+                        produces,
+                        prerequisites,
+                        effects,
+                        scripted_only,
+                        potential_any,
+                        potential: b.block("potential").map(crate::cond::Cond::from_block),
                     },
                 );
             }

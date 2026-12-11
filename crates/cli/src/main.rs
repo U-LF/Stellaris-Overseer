@@ -48,7 +48,8 @@ pub enum Command {
     },
     /// Export the empire status as Markdown (default) or JSON
     Export {
-        /// all | economy | planets | fleets | starbases | research
+        /// all, or a comma-separated list of: economy, megastructures, research, planets,
+        /// colonization, fleets, starbases, empires
         #[arg(default_value = "all")]
         section: String,
         /// md or json

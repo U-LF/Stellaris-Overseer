@@ -18,7 +18,7 @@ use stellaris_core::{AdvisorError, Result};
 use crate::{GameData, LoadSource};
 
 /// Bump when the cached data layout or parsing logic changes.
-const CACHE_FORMAT: u32 = 7;
+const CACHE_FORMAT: u32 = 17;
 
 /// Folders whose files feed GameData.
 const COMMON_DIRS: &[&str] = &[
@@ -40,6 +40,16 @@ const COMMON_DIRS: &[&str] = &[
     "strategic_resources",
     "bypass",
     "policies",
+    "ethics",
+    "governments",
+    "traditions",
+    "ascension_perks",
+    "planet_classes",
+    "static_modifiers",
+    "terraform",
+    "defines",
+    "inline_scripts",
+    "megastructure_overclock_types",
 ];
 
 #[derive(Serialize, Deserialize)]
@@ -106,8 +116,15 @@ pub fn fingerprint(game: &Path) -> (u64, usize) {
         &mut h,
         &mut files,
     );
-    let ls = game.join("launcher-settings.json");
-    if let Ok(md) = std::fs::metadata(&ls) {
+    // sprite definitions (icon lookup) and flag colours
+    hash_dir(&game.join("interface"), game, &mut h, &mut files);
+    for f in [
+        game.join("flags").join("colors.txt"),
+        game.join("launcher-settings.json"),
+    ] {
+        let Ok(md) = std::fs::metadata(&f) else {
+            continue;
+        };
         md.len().hash(&mut h);
         md.modified()
             .ok()

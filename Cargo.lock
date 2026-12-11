@@ -1232,6 +1232,7 @@ dependencies = [
  "stellaris-core",
  "stellaris-gamedata",
  "stellaris-save",
+ "stellaris-techtree",
  "toml",
 ]
 
@@ -1241,6 +1242,7 @@ version = "0.1.0"
 dependencies = [
  "bincode",
  "jpeg-encoder",
+ "png",
  "serde",
  "serde_json",
  "stellaris-core",

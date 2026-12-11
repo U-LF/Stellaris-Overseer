@@ -107,12 +107,18 @@ pub fn render(r: &Report, cfg: &ExportConfig) -> String {
         );
         let _ = writeln!(o, "- Save: {}", h.save_file);
         let _ = writeln!(o);
-        let _ = writeln!(o, "_Values are as recorded in the save, rounded to {} decimal(s). \"{}\" means the save does not contain that value._", cfg.format.decimals, NOT_FOUND);
+        let _ = writeln!(o, "_Values are as recorded in the save, rounded to {} decimal(s), unless a line says it is worked out from the game files. \"{}\" means the save does not contain that value._", cfg.format.decimals, NOT_FOUND);
         let _ = writeln!(o);
+    }
+    if let Some(g) = &r.galaxy {
+        crate::markdown_world::game_setup(&mut o, g);
     }
 
     if let Some(e) = &r.economy {
-        render_economy(&mut o, e, cfg, &f);
+        render_economy(&mut o, e, cfg, &f, r.megastructures.is_some());
+    }
+    if let Some(m) = &r.megastructures {
+        crate::markdown_world::megastructures(&mut o, m, cfg, &r.res_names);
     }
 
     if r.research.is_some() || r.traditions.is_some() {
@@ -124,27 +130,58 @@ pub fn render(r: &Report, cfg: &ExportConfig) -> String {
             let _ = writeln!(o, "Research: {NOT_FOUND}.");
             let _ = writeln!(o);
         } else {
+            // "Name (T3, 9320 points, DANGEROUS)"
             let tech_label = |t: &TechRef| -> String {
-                match t.tier {
-                    Some(tier) => format!("{} (T{tier})", t.name),
-                    None => t.name.clone(),
+                let mut bits: Vec<String> = Vec::new();
+                if let Some(tier) = t.tier {
+                    bits.push(format!("T{tier}"));
+                }
+                if let Some(c) = t.cost {
+                    bits.push(format!("{} points", f.n(c.round())));
+                }
+                if t.dangerous {
+                    bits.push("DANGEROUS".into());
+                }
+                if bits.is_empty() {
+                    t.name.clone()
+                } else {
+                    format!("{} ({})", t.name, bits.join(", "))
                 }
             };
             let _ = writeln!(
                 o,
-                "| Area | Researching | Progress (points) | Base cost (game files) |"
+                "| Area | Research a month | Researching | Done | Cost for you | Time left |"
             );
-            let _ = writeln!(o, "|---|---|---:|---:|");
+            let _ = writeln!(o, "|---|---:|---|---:|---:|---|");
             for a in &rs.areas {
+                let pm = f.opt(a.per_month);
                 match &a.current {
                     Some(c) => {
+                        let name = match c.tech.tier {
+                            Some(tier) => format!(
+                                "{} (T{tier}){}",
+                                c.tech.name,
+                                if c.tech.dangerous { ", DANGEROUS" } else { "" }
+                            ),
+                            None => c.tech.name.clone(),
+                        };
+                        let left = match c.months_left {
+                            Some(m) if m < 1.0 => "under a month".to_string(),
+                            Some(m) => format!("{} months", m.ceil() as i64),
+                            None => NOT_FOUND.to_string(),
+                        };
                         let _ = writeln!(
                             o,
-                            "| {} | {} | {} | {} |",
+                            "| {} | {} | {} | {} | {} | {} |",
                             a.area.name,
-                            cell(&tech_label(&c.tech)),
+                            pm,
+                            cell(&name),
                             progress_cell(c, &f),
-                            f.opt(c.tech.base_cost)
+                            c.tech
+                                .cost
+                                .map(|x| f.n(x.round()))
+                                .unwrap_or_else(|| NOT_FOUND.into()),
+                            left
                         );
                     }
                     None => {
@@ -153,13 +190,44 @@ pub fn render(r: &Report, cfg: &ExportConfig) -> String {
                         } else {
                             "nothing being researched (no queue in save)"
                         };
-                        let _ = writeln!(o, "| {} | {} | - | - |", a.area.name, why);
+                        let _ = writeln!(o, "| {} | {} | {} | - | - | - |", a.area.name, pm, why);
                     }
                 }
             }
             let _ = writeln!(o);
-            let _ = writeln!(o, "_Base cost is the game-file value before modifiers; the actual cost in your game is not stored in the save._");
+            match (rs.cost_mult, rs.empire_size) {
+                (Some(m), Some(size)) => {
+                    let setting = rs.cost_setting.unwrap_or(1.0);
+                    let size_pct = ((m / setting - 1.0) * 100.0).round();
+                    let _ = writeln!(
+                        o,
+                        "_Cost for you = the game-file base cost × {}: {}empire size {} adds {}%. Time left is at this month's research income._",
+                        format!("{:.2}", m).trim_end_matches('0').trim_end_matches('.'),
+                        if (setting - 1.0).abs() > 1e-9 { format!("galaxy tech cost setting ×{}, ", f.n(setting)) } else { String::new() },
+                        f.n(size),
+                        size_pct
+                    );
+                }
+                _ => {
+                    let _ = writeln!(o, "_Cost is the game-file base cost: empire size is {NOT_FOUND}, so your real cost could not be worked out._");
+                }
+            }
             let _ = writeln!(o);
+            // why each dangerous tech in play is dangerous, once each
+            let mut seen = std::collections::BTreeSet::new();
+            let dangers: Vec<String> = rs
+                .areas
+                .iter()
+                .flat_map(|a| a.current.iter().map(|c| &c.tech).chain(a.queued_after.iter()).chain(a.options.iter()))
+                .filter(|t| t.dangerous && seen.insert(t.key.clone()))
+                .map(|t| format!("- {} is DANGEROUS: {}", t.name, t.danger.as_deref().unwrap_or("the game flags it as dangerous; the risk is not one this tool has checked.")))
+                .collect();
+            if !dangers.is_empty() {
+                for d in dangers {
+                    let _ = writeln!(o, "{d}");
+                }
+                let _ = writeln!(o);
+            }
             if cfg.research.show_queue && rs.areas.iter().any(|a| !a.queued_after.is_empty()) {
                 for a in rs.areas.iter().filter(|a| !a.queued_after.is_empty()) {
                     let _ = writeln!(
@@ -253,6 +321,10 @@ pub fn render(r: &Report, cfg: &ExportConfig) -> String {
         for p in planets {
             render_planet(&mut o, p, cfg, &f);
         }
+    }
+
+    if let Some(c) = &r.colonization {
+        crate::markdown_world::colonization(&mut o, c, cfg, &r.res_names);
     }
 
     if let Some(fl) = &r.fleets {
@@ -425,6 +497,10 @@ pub fn render(r: &Report, cfg: &ExportConfig) -> String {
         }
     }
 
+    if let Some(e) = &r.empires {
+        crate::markdown_world::empires(&mut o, e, cfg);
+    }
+
     if cfg.sections.notes && !r.notes.is_empty() {
         let _ = writeln!(o, "## Notes");
         let _ = writeln!(o);
@@ -505,9 +581,14 @@ fn render_planet(o: &mut String, p: &PlanetSection, cfg: &ExportConfig, f: &Fmt)
     }
     let _ = writeln!(
         o,
-        "- Civilians: {} | Unemployed: {}",
+        "- Civilians: {} | Unemployed: {}{}",
         f.n(p.civilians),
-        f.n(p.unemployed)
+        f.n(p.unemployed),
+        if p.purging > 0.0 {
+            format!(" | Being purged: {}", f.n(p.purging))
+        } else {
+            String::new()
+        }
     );
     if cfg.planets.show_districts {
         let _ = writeln!(o, "- Districts (max per type: {NOT_FOUND}):");
@@ -654,7 +735,13 @@ fn progress_cell(c: &crate::report::CurrentResearch, f: &Fmt) -> String {
     }
 }
 
-fn render_economy(o: &mut String, e: &EconomySection, cfg: &ExportConfig, f: &Fmt) {
+fn render_economy(
+    o: &mut String,
+    e: &EconomySection,
+    cfg: &ExportConfig,
+    f: &Fmt,
+    mega_section: bool,
+) {
     let res_name = |k: &str| -> String {
         e.resources
             .iter()
@@ -807,101 +894,74 @@ fn render_economy(o: &mut String, e: &EconomySection, cfg: &ExportConfig, f: &Fm
     }
 
     if let Some(m) = &e.megastructures {
-        let _ = writeln!(
-            o,
-            "### Megastructures ({} owned, {} being built)",
-            m.owned.len(),
-            m.building.len()
-        );
-        let _ = writeln!(o);
-        if m.owned.is_empty() {
-            let _ = writeln!(o, "No megastructures owned.");
-        } else {
-            let _ = writeln!(
-                o,
-                "| Megastructure | System | Built at | Base upkeep (game files) |"
-            );
-            let _ = writeln!(o, "|---|---|---|---|");
-            for x in &m.owned {
-                let mut at = x.location.clone().unwrap_or_else(|| "-".into());
-                if x.uses_planet_resource {
-                    at.push_str(" (uses its resources)");
+        let busy = m.owned.iter().any(|x| !x.construction.is_empty()) || !m.building.is_empty();
+        let upkeep = m
+            .recorded_upkeep
+            .as_ref()
+            .is_some_and(|u| u.values().any(|v| *v != 0.0));
+        if busy || upkeep || !m.owned.is_empty() {
+            let _ = writeln!(o, "### Megastructure upkeep and construction");
+            let _ = writeln!(o);
+            match &m.recorded_upkeep {
+                Some(u) => {
+                    let _ = writeln!(
+                        o,
+                        "- Megastructure upkeep recorded this month: {}",
+                        amounts(u)
+                    );
                 }
-                let up = if x.base_upkeep.is_empty() {
-                    "none".to_string()
-                } else {
-                    amounts(&x.base_upkeep)
-                };
-                let _ = writeln!(
-                    o,
-                    "| {} | {} | {} | {} |",
-                    cell(&x.kind.name),
-                    cell(x.system.as_deref().unwrap_or(NOT_FOUND)),
-                    cell(&at),
-                    up
+                None => {
+                    let _ = writeln!(o, "- Megastructure upkeep: {NOT_FOUND}");
+                }
+            }
+            for x in m.owned.iter().filter(|x| !x.construction.is_empty()) {
+                for c in &x.construction {
+                    let _ = writeln!(
+                        o,
+                        "- Upgrading {}: {} ({} / {} done, {} base days left)",
+                        x.kind.name,
+                        c.item.name,
+                        f.opt(c.progress),
+                        f.opt(c.progress_needed),
+                        f.opt(c.remaining)
+                    );
+                }
+            }
+            for b in &m.building {
+                let mut line = format!(
+                    "- Being built: {} at {}{}",
+                    b.kind.name,
+                    b.location
+                        .as_deref()
+                        .or(b.system.as_deref())
+                        .unwrap_or(NOT_FOUND),
+                    b.fleet
+                        .as_deref()
+                        .map(|x| format!(" by {x}"))
+                        .unwrap_or_default()
                 );
+                match (b.progress, b.base_build_time) {
+                    (Some(p), Some(t)) => line.push_str(&format!(
+                        ": {} / {} days (base build time from game files)",
+                        f.n(p),
+                        f.n(t)
+                    )),
+                    (Some(p), None) => line.push_str(&format!(": {} days of progress", f.n(p))),
+                    _ => line.push_str(": progress not found in save"),
+                }
+                if !b.started {
+                    line.push_str(" (construction not started yet)");
+                }
+                if !b.cost.is_empty() {
+                    line.push_str(&format!("; cost {}", amounts(&b.cost)));
+                }
+                let _ = writeln!(o, "{line}");
             }
+            if mega_section && !m.owned.is_empty() {
+                let _ = writeln!(o, "- What each megastructure makes and is worth: see Megastructures below. Dyson Swarm and Arc Furnace output is booked by the game under mining deposits, not under megastructures.");
+            }
+            let _ = writeln!(o);
         }
-        let _ = writeln!(o);
-        match &m.recorded_upkeep {
-            Some(u) => {
-                let _ = writeln!(
-                    o,
-                    "- Megastructure upkeep recorded this month: {}",
-                    amounts(u)
-                );
-            }
-            None => {
-                let _ = writeln!(o, "- Megastructure upkeep: {NOT_FOUND}");
-            }
-        }
-        for x in m.owned.iter().filter(|x| !x.construction.is_empty()) {
-            for c in &x.construction {
-                let _ = writeln!(
-                    o,
-                    "- Upgrading {}: {} ({} / {} done, {} base days left)",
-                    x.kind.name,
-                    c.item.name,
-                    f.opt(c.progress),
-                    f.opt(c.progress_needed),
-                    f.opt(c.remaining)
-                );
-            }
-        }
-        for b in &m.building {
-            let mut line = format!(
-                "- Being built: {} at {}{}",
-                b.kind.name,
-                b.location
-                    .as_deref()
-                    .or(b.system.as_deref())
-                    .unwrap_or(NOT_FOUND),
-                b.fleet
-                    .as_deref()
-                    .map(|x| format!(" by {x}"))
-                    .unwrap_or_default()
-            );
-            match (b.progress, b.base_build_time) {
-                (Some(p), Some(t)) => line.push_str(&format!(
-                    ": {} / {} days (base build time from game files)",
-                    f.n(p),
-                    f.n(t)
-                )),
-                (Some(p), None) => line.push_str(&format!(": {} days of progress", f.n(p))),
-                _ => line.push_str(": progress not found in save"),
-            }
-            if !b.started {
-                line.push_str(" (construction not started yet)");
-            }
-            if !b.cost.is_empty() {
-                line.push_str(&format!("; cost {}", amounts(&b.cost)));
-            }
-            let _ = writeln!(o, "{line}");
-        }
-        if !m.owned.is_empty() {
-            let _ = writeln!(o, "- The save does not record output per megastructure; what they produce is already part of the income lines above.");
-        }
-        let _ = writeln!(o);
     }
 
     if let Some(rows) = &e.colony_production {

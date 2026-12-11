@@ -1,0 +1,1022 @@
+//! Markdown for the sections built from game files and the whole galaxy:
+//! game setup, megastructures, new worlds and empires.
+
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
+
+use crate::config::ExportConfig;
+use crate::empires::{EmpireCard, EmpiresSection, Joiner};
+use crate::world::{Colonization, GalaxySettings, MegaSite, Megastructures, StageRow};
+
+/// Rounds for reading: whole numbers from 100, one decimal below.
+pub(crate) fn num(v: f64) -> String {
+    let r = if v.abs() >= 100.0 {
+        v.round()
+    } else {
+        (v * 10.0).round() / 10.0
+    };
+    let s = if r.fract() == 0.0 {
+        format!("{}", r as i64)
+    } else {
+        format!("{r:.1}")
+    };
+    if s == "-0" {
+        "0".into()
+    } else {
+        s
+    }
+}
+
+fn pct(v: f64) -> String {
+    format!("{}%", (v * 100.0).round() as i64)
+}
+
+/// "3 months", "2.5 years", "never".
+fn months(m: Option<f64>) -> String {
+    match m {
+        None => "never".into(),
+        Some(m) if m < 1.0 => "under a month".into(),
+        Some(m) if m < 24.0 => format!("{} months", m.ceil() as i64),
+        Some(m) => format!("{} years", num((m / 12.0 * 10.0).round() / 10.0)),
+    }
+}
+
+fn cell(s: &str) -> String {
+    s.replace('|', "\\|").replace('\n', " ")
+}
+
+struct Res<'a>(&'a BTreeMap<String, String>);
+
+impl Res<'_> {
+    fn name(&self, k: &str) -> String {
+        self.0
+            .get(k)
+            .cloned()
+            .unwrap_or_else(|| k.replace('_', " "))
+    }
+    /// "165 Alloys, 13 Minerals", biggest first; `none` when empty.
+    fn list(&self, m: &BTreeMap<String, f64>, none: &str) -> String {
+        let mut v: Vec<(&String, &f64)> = m.iter().filter(|(_, x)| x.abs() >= 0.05).collect();
+        v.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
+        if v.is_empty() {
+            return none.into();
+        }
+        v.iter()
+            .map(|(k, x)| format!("{} {}", num(**x), self.name(k)))
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+    /// Like `list` with a sign on every amount (gains and losses).
+    fn signed(&self, m: &BTreeMap<String, f64>) -> String {
+        let mut v: Vec<(&String, &f64)> = m.iter().filter(|(_, x)| x.abs() >= 0.05).collect();
+        v.sort_by(|a, b| b.1.total_cmp(a.1));
+        if v.is_empty() {
+            return "nothing".into();
+        }
+        v.iter()
+            .map(|(k, x)| {
+                format!(
+                    "{}{} {}",
+                    if **x > 0.0 { "+" } else { "" },
+                    num(**x),
+                    self.name(k)
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+}
+
+// ---------------------------------------------------------------- game setup
+
+pub(crate) fn game_setup(o: &mut String, g: &GalaxySettings) {
+    if g.groups.iter().all(|x| x.items.is_empty()) {
+        return;
+    }
+    let _ = writeln!(o, "### Game setup");
+    let _ = writeln!(o);
+    for grp in g.groups.iter().filter(|x| !x.items.is_empty()) {
+        let items: Vec<String> = grp
+            .items
+            .iter()
+            .map(|s| format!("{} {}", s.label, s.value))
+            .collect();
+        let _ = writeln!(o, "- {}: {}", grp.name, items.join("; "));
+    }
+    if !g.dlcs.is_empty() {
+        let _ = writeln!(o, "- DLC the save uses: {}", g.dlcs.join(", "));
+    }
+    let _ = writeln!(o);
+}
+
+// ---------------------------------------------------------------- megastructures
+
+fn stage_table(o: &mut String, rows: &[StageRow], built: Option<usize>, res: &Res) {
+    let _ = writeln!(
+        o,
+        "| Stage | Makes / month | Upkeep / month | Worth / month | Build cost | Pays back |"
+    );
+    let _ = writeln!(o, "|---|---|---|---:|---|---|");
+    for s in rows {
+        let state = match built {
+            Some(b) if s.stage == b => " (built, current)",
+            Some(b) if s.stage < b => " (built)",
+            _ => "",
+        };
+        let name = match &s.process {
+            Some(p) => format!("{}. {} [{}]{}", s.stage, s.name, p, state),
+            None => format!("{}. {}{}", s.stage, s.name, state),
+        };
+        let pays = match built {
+            Some(b) if s.stage <= b => "done".to_string(),
+            _ => months(s.payback_months),
+        };
+        let _ = writeln!(
+            o,
+            "| {} | {} | {} | {} | {} | {} |",
+            cell(&name),
+            res.list(&s.makes, "nothing"),
+            res.list(&s.upkeep, "none"),
+            num(s.net_value),
+            if s.cost.is_empty() {
+                "-".into()
+            } else {
+                format!("{} ({} days)", res.list(&s.cost, "-"), num(s.days))
+            },
+            pays
+        );
+    }
+}
+
+fn site_line(s: &MegaSite) -> String {
+    let mut t = match &s.body {
+        Some(b) => format!("{b} in {}", s.system),
+        None => s.system.clone(),
+    };
+    if let Some(ow) = &s.owner {
+        t.push_str(&format!(" (held by {ow})"));
+    }
+    if let (Some(b), Some(st)) = (s.bodies, s.stations) {
+        t.push_str(&format!(", {b} bodies, {st} mined"));
+    }
+    if let Some(v) = s.full_value {
+        t.push_str(&format!(
+            ": worth {} a month when finished, pays back in {}",
+            num(v),
+            months(s.payback_months)
+        ));
+    }
+    t
+}
+
+pub(crate) fn megastructures(
+    o: &mut String,
+    m: &Megastructures,
+    cfg: &ExportConfig,
+    names: &BTreeMap<String, String>,
+) {
+    let res = Res(names);
+    let _ = writeln!(o, "## Megastructures");
+    let _ = writeln!(o);
+    let _ = writeln!(o, "_Monthly amounts from the game files for your empire. \"Worth\" is output minus upkeep, both valued at the galactic market's base prices in energy (1 alloy = 4 energy, 1 mineral = 1 energy, and so on); \"pays back\" is how long the build cost takes to earn back from that._");
+    let _ = writeln!(o);
+
+    let _ = writeln!(o, "### Yours ({})", m.owned.len());
+    let _ = writeln!(o);
+    if m.owned.is_empty() {
+        let _ = writeln!(o, "None.");
+        let _ = writeln!(o);
+    } else {
+        let _ = writeln!(
+            o,
+            "| Megastructure | System | Stage | Makes / month | Upkeep / month | Value | Verdict |"
+        );
+        let _ = writeln!(o, "|---|---|---|---|---|---|---|");
+        for x in &m.owned {
+            let mut makes = x.produces.clone();
+            for (k, v) in &x.deposit_output {
+                *makes.entry(k.clone()).or_insert(0.0) += v;
+            }
+            let value = match x.value.multiple {
+                Some(mult) => format!("worth {}× its upkeep", num(mult)),
+                None if x.value.output_value > 0.0 => "no upkeep".into(),
+                None => "-".into(),
+            };
+            let _ = writeln!(
+                o,
+                "| {} | {} | {} of {} | {} | {} | {} | {} |",
+                cell(&x.kind.name),
+                cell(x.system.as_deref().unwrap_or("-")),
+                x.stage,
+                x.stages,
+                res.list(&makes, "nothing"),
+                res.list(&x.upkeep, "none"),
+                value,
+                cell(&x.value.verdict)
+            );
+        }
+        let _ = writeln!(o);
+        for x in &m.owned {
+            let mut parts: Vec<String> = vec![x.value.why.clone()];
+            if let Some(u) = &x.upgrade {
+                parts.push(format!(
+                    "Upgrading to {} now{}{}",
+                    u.to.name,
+                    u.progress
+                        .zip(u.days)
+                        .map(|(p, d)| format!(" ({} of {} days)", num(p), num(d)))
+                        .unwrap_or_default(),
+                    if u.halted { ", halted" } else { "" }
+                ));
+            } else if let Some(n) = &x.next {
+                let mut t = format!(
+                    "Next stage, {}: {}",
+                    n.to.name,
+                    res.signed(&x.value.next_gain)
+                );
+                if !n.cost.is_empty() {
+                    t.push_str(&format!(" a month for {}", res.list(&n.cost, "-")));
+                }
+                if x.value.next_payback_months.is_some() {
+                    t.push_str(&format!(
+                        ", pays back in {}",
+                        months(x.value.next_payback_months)
+                    ));
+                }
+                parts.push(t);
+            }
+            if let (Some(b), Some(s)) = (x.bodies, x.stations) {
+                if s < b && !x.idle_gain.is_empty() {
+                    parts.push(format!(
+                        "{} of {} bodies have a mining station; stations on the rest would add {}",
+                        s,
+                        b,
+                        res.list(&x.idle_gain, "nothing")
+                    ));
+                }
+            }
+            if !x.shares.is_empty() {
+                let sh: Vec<String> = x
+                    .shares
+                    .iter()
+                    .map(|(k, p)| format!("{}% of your {} income", num(*p), res.name(k)))
+                    .collect();
+                parts.push(format!("Gives {}", sh.join(", ")));
+            }
+            if !x.effects.is_empty() {
+                let e: Vec<String> = x
+                    .effects
+                    .iter()
+                    .map(|e| {
+                        format!(
+                            "{} {}{}",
+                            e.name,
+                            if e.value > 0.0 { "+" } else { "" },
+                            if e.percent {
+                                pct(e.value)
+                            } else {
+                                num(e.value)
+                            }
+                        )
+                    })
+                    .collect();
+                parts.push(format!("Effects: {}", e.join(", ")));
+            }
+            let place = x.location.as_deref().or(x.system.as_deref()).unwrap_or("-");
+            let _ = writeln!(
+                o,
+                "- **{}** ({}): {}",
+                x.kind.name,
+                place,
+                parts.join(". ").replace("..", ".")
+            );
+        }
+        let _ = writeln!(o);
+        if cfg.megastructures.show_stages {
+            for x in m
+                .owned
+                .iter()
+                .filter(|x| x.ladder.len() > 1 && x.ladder.iter().any(|s| !s.makes.is_empty()))
+            {
+                let _ = writeln!(
+                    o,
+                    "#### {} in {}, stage by stage",
+                    x.family_name,
+                    x.system.as_deref().unwrap_or("-")
+                );
+                let _ = writeln!(o);
+                stage_table(o, &x.ladder, Some(x.stage), &res);
+                let _ = writeln!(o);
+            }
+        }
+    }
+
+    let can: Vec<_> = m.catalog.iter().filter(|c| c.rank.is_some()).collect();
+    if cfg.megastructures.show_build_next {
+        let _ = writeln!(
+            o,
+            "### What to build next ({} you can build now, best value first)",
+            can.len()
+        );
+        let _ = writeln!(o);
+        if can.is_empty() {
+            let _ = writeln!(o, "Nothing you can build right now.");
+            let _ = writeln!(o);
+        } else {
+            let _ = writeln!(o, "| # | Megastructure | Verdict | Makes when finished | Upkeep | Total cost | Pays back | Built / cap |");
+            let _ = writeln!(o, "|---:|---|---|---|---|---|---|---|");
+            let mut sorted = can.clone();
+            sorted.sort_by_key(|c| c.rank);
+            for c in &sorted {
+                let makes = if c.potential.is_empty() {
+                    c.gives.clone().unwrap_or_else(|| "see effects".into())
+                } else {
+                    res.list(&c.potential, "nothing")
+                };
+                // the game's build check is `counter <= limit`, so at the cap it still allows one more
+                let cap = c
+                    .cap
+                    .map(|[cap, n]| {
+                        if n == cap {
+                            format!(
+                                "{} / {} (the game's check still allows one more)",
+                                num(n),
+                                num(cap)
+                            )
+                        } else {
+                            format!("{} / {}", num(n), num(cap))
+                        }
+                    })
+                    .unwrap_or_else(|| "no cap".into());
+                let _ = writeln!(
+                    o,
+                    "| {} | {} | {} | {} | {} | {} ({} days) | {} | {} |",
+                    c.rank.unwrap_or(0),
+                    cell(&c.name),
+                    cell(&c.verdict),
+                    cell(&makes),
+                    res.list(&c.upkeep, "none"),
+                    res.list(&c.cost, "-"),
+                    num(c.days),
+                    months(c.payback_months),
+                    cap
+                );
+            }
+            let _ = writeln!(o);
+            for c in &sorted {
+                let mut t = format!("- **{}**: {}", c.name, c.why);
+                if let Some(n) = &c.potential_note {
+                    t.push_str(&format!(" {n}"));
+                }
+                if !c.effects.is_empty() {
+                    let e: Vec<String> = c
+                        .effects
+                        .iter()
+                        .map(|e| {
+                            format!(
+                                "{} {}{}",
+                                e.name,
+                                if e.value > 0.0 { "+" } else { "" },
+                                if e.percent {
+                                    pct(e.value)
+                                } else {
+                                    num(e.value)
+                                }
+                            )
+                        })
+                        .collect();
+                    t.push_str(&format!(" Effects: {}.", e.join(", ")));
+                }
+                let _ = writeln!(o, "{t}");
+                if cfg.megastructures.show_places {
+                    if let Some(p) = &c.places {
+                        for (label, z) in [
+                            ("your space", &p.yours),
+                            ("neighbours' space", &p.neighbours),
+                            ("rest of the galaxy", &p.galaxy),
+                        ] {
+                            if z.total == 0 {
+                                continue;
+                            }
+                            let best: Vec<String> = z.sites.iter().take(3).map(site_line).collect();
+                            let _ = writeln!(
+                                o,
+                                "  - Best in {label} ({} places): {}",
+                                z.total,
+                                best.join("; ")
+                            );
+                        }
+                    }
+                }
+            }
+            let _ = writeln!(o);
+            if cfg.megastructures.show_stages {
+                for c in sorted
+                    .iter()
+                    .filter(|c| c.ladder.len() > 1 && c.ladder.iter().any(|s| !s.makes.is_empty()))
+                {
+                    let _ = writeln!(o, "#### {} at your best site, stage by stage", c.name);
+                    let _ = writeln!(o);
+                    stage_table(o, &c.ladder, None, &res);
+                    let _ = writeln!(o);
+                }
+            }
+        }
+    }
+    if cfg.megastructures.show_locked {
+        let locked: Vec<_> = m.catalog.iter().filter(|c| c.rank.is_none()).collect();
+        if !locked.is_empty() {
+            let _ = writeln!(o, "### Not available yet ({})", locked.len());
+            let _ = writeln!(o);
+            for c in locked {
+                let _ = writeln!(
+                    o,
+                    "- **{}** ({}): {}{}",
+                    c.name,
+                    c.verdict,
+                    c.blocker.clone().unwrap_or_else(|| "not available".into()),
+                    if c.why.is_empty() {
+                        String::new()
+                    } else {
+                        format!(". {}", c.why)
+                    }
+                );
+            }
+            let _ = writeln!(o);
+        }
+    }
+}
+
+// ---------------------------------------------------------------- new worlds
+
+/// "Bountiful Plains ×2, Rich Mountain", in first-seen order.
+fn counted<'a>(it: impl Iterator<Item = &'a str>) -> String {
+    let mut v: Vec<(&str, usize)> = Vec::new();
+    for x in it {
+        match v.iter_mut().find(|(n, _)| *n == x) {
+            Some(e) => e.1 += 1,
+            None => v.push((x, 1)),
+        }
+    }
+    if v.is_empty() {
+        return "-".into();
+    }
+    v.iter()
+        .map(|(n, c)| {
+            if *c > 1 {
+                format!("{n} ×{c}")
+            } else {
+                n.to_string()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+pub(crate) fn colonization(
+    o: &mut String,
+    c: &Colonization,
+    cfg: &ExportConfig,
+    names: &BTreeMap<String, String>,
+) {
+    let res = Res(names);
+    let max = cfg.colonization.max_rows.max(1);
+    let _ = writeln!(o, "## New worlds in your borders");
+    let _ = writeln!(o);
+    if let Some(sp) = &c.species {
+        let pref = sp
+            .preference
+            .as_ref()
+            .map(|p| p.name.clone())
+            .unwrap_or_else(|| "no climate preference".into());
+        let _ = writeln!(
+            o,
+            "- Main species: {} ({}{})",
+            sp.name,
+            pref,
+            sp.ideal_class
+                .as_ref()
+                .map(|x| format!(", ideal world: {}", x.name))
+                .unwrap_or_default()
+        );
+    }
+    let _ = writeln!(
+        o,
+        "- Searched: {} system{} you own, {} planets and moons",
+        c.systems,
+        if c.systems == 1 { "" } else { "s" },
+        c.bodies
+    );
+    let _ = writeln!(o, "- Habitability is your species' base value for the world (traits, world type and the planet's own modifiers); \"seen\" is the best it already has on a colony of that type.");
+    let _ = writeln!(o);
+
+    let open: Vec<_> = c.targets.iter().filter(|t| !t.pre_ftl).collect();
+    let natives: Vec<_> = c.targets.iter().filter(|t| t.pre_ftl).collect();
+    let _ = writeln!(o, "### You can settle now ({})", open.len());
+    let _ = writeln!(o);
+    if open.is_empty() {
+        let _ = writeln!(o, "None.");
+    } else {
+        let _ = writeln!(o, "| World | System | Type | Size | District slots | Habitability | Blockers and modifiers | Features |");
+        let _ = writeln!(o, "|---|---|---|---:|---:|---|---|---|");
+        for t in open.iter().take(max) {
+            let hab = match t.seen_habitability {
+                Some(s) => format!("{} (seen {})", pct(t.base_habitability), pct(s)),
+                None => pct(t.base_habitability),
+            };
+            let mut bm: Vec<String> = t
+                .blockers
+                .iter()
+                .map(|x| format!("blocker: {}", x.name))
+                .collect();
+            bm.extend(t.modifiers.iter().map(|x| x.name.clone()));
+            let _ = writeln!(
+                o,
+                "| {} | {} | {} | {} | {} | {} | {} | {} |",
+                cell(&t.name),
+                cell(t.system.as_deref().unwrap_or("-")),
+                cell(&t.class.name),
+                t.size.map(|s| s.to_string()).unwrap_or_else(|| "-".into()),
+                t.district_slots,
+                hab,
+                cell(&if bm.is_empty() {
+                    "-".into()
+                } else {
+                    bm.join(", ")
+                }),
+                cell(&counted(t.features.iter().map(|x| x.name.as_str())))
+            );
+        }
+        if open.len() > max {
+            let _ = writeln!(o, "\n_{} more not listed._", open.len() - max);
+        }
+    }
+    if !natives.is_empty() {
+        let _ = writeln!(o);
+        let list: Vec<String> = natives
+            .iter()
+            .map(|t| {
+                format!(
+                    "{} ({}, {})",
+                    t.name,
+                    t.class.name,
+                    t.system.as_deref().unwrap_or("-")
+                )
+            })
+            .collect();
+        let _ = writeln!(
+            o,
+            "- Home to pre-FTL natives, so it cannot be settled: {}",
+            list.join("; ")
+        );
+    }
+    let _ = writeln!(o);
+
+    if cfg.colonization.show_terraform && !c.terraform.is_empty() {
+        let _ = writeln!(o, "### Terraform first ({})", c.terraform.len());
+        let _ = writeln!(o);
+        let _ = writeln!(
+            o,
+            "| World | System | Now | Can become | Habitability then | Cost | Status |"
+        );
+        let _ = writeln!(o, "|---|---|---|---|---|---|---|");
+        for t in c.terraform.iter().take(max) {
+            for op in t.options.iter().take(2) {
+                let status = match op.status.as_str() {
+                    "ready" => "ready".to_string(),
+                    _ => {
+                        let miss: Vec<String> = op
+                            .requirements
+                            .iter()
+                            .filter(|r| r.met == Some(false))
+                            .map(|r| r.name.clone())
+                            .collect();
+                        if miss.is_empty() {
+                            op.status.clone()
+                        } else {
+                            format!("needs {}", miss.join(", "))
+                        }
+                    }
+                };
+                let _ = writeln!(
+                    o,
+                    "| {} | {} | {} | {} | {} | {}{} | {} |",
+                    cell(&t.name),
+                    cell(t.system.as_deref().unwrap_or("-")),
+                    cell(&t.class.name),
+                    cell(&op.to.name),
+                    op.seen_habitability
+                        .map(|s| format!("{} (seen {})", pct(op.base_habitability), pct(s)))
+                        .unwrap_or_else(|| pct(op.base_habitability)),
+                    res.list(&op.cost, "-"),
+                    op.days
+                        .map(|d| format!(", {} days", num(d)))
+                        .unwrap_or_default(),
+                    cell(&status)
+                );
+            }
+        }
+        if c.terraform.len() > max {
+            let _ = writeln!(o, "\n_{} more not listed._", c.terraform.len() - max);
+        }
+        let _ = writeln!(o);
+    }
+
+    if cfg.colonization.show_best && !c.best.is_empty() {
+        let _ = writeln!(
+            o,
+            "### Strongest worlds you could have (district slots × habitability)"
+        );
+        let _ = writeln!(o);
+        let _ = writeln!(
+            o,
+            "| World | System | As | District slots | Habitability | How |"
+        );
+        let _ = writeln!(o, "|---|---|---|---:|---|---|");
+        for b in c.best.iter().take(max) {
+            let _ = writeln!(
+                o,
+                "| {} | {} | {} | {} | {}{} | {}{} |",
+                cell(&b.name),
+                cell(b.system.as_deref().unwrap_or("-")),
+                cell(&b.class.name),
+                b.district_slots,
+                pct(b.habitability),
+                if b.habitability_seen { " (seen)" } else { "" },
+                cell(&b.route),
+                if b.ready { "" } else { " (not yet possible)" }
+            );
+        }
+        let _ = writeln!(o);
+    }
+}
+
+// ---------------------------------------------------------------- empires
+
+fn joiners(v: &[Joiner]) -> String {
+    v.iter()
+        .map(|j| format!("{} ({}, {})", j.name, num(j.power), j.reason))
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+fn relation(c: &EmpireCard) -> String {
+    let mut r: Vec<String> = Vec::new();
+    if let Some(ov) = &c.overlord {
+        r.push(format!("subject of {}", ov.name));
+    }
+    if !c.subjects.is_empty() {
+        r.push(format!("{} subject(s)", c.subjects.len()));
+    }
+    if let Some(f) = &c.federation {
+        r.push(format!("{} of {}", f.role, f.name));
+    }
+    if c.at_war_with_you {
+        r.push("AT WAR WITH YOU".into());
+    }
+    r.extend(c.ties.iter().cloned());
+    if r.is_empty() {
+        "-".into()
+    } else {
+        r.join(", ")
+    }
+}
+
+pub(crate) fn empires(o: &mut String, e: &EmpiresSection, cfg: &ExportConfig) {
+    let eo = &cfg.empires;
+    let _ = writeln!(o, "## Empires");
+    let _ = writeln!(o);
+    let y = &e.you;
+    let _ = writeln!(
+        o,
+        "- You: fleet power {}{}, {} {}{}. Met {} of {} empires.",
+        y.power.map(num).unwrap_or_else(|| "-".into()),
+        y.power_rank
+            .map(|r| format!(" (#{r} in the galaxy)"))
+            .unwrap_or_default(),
+        y.colonies,
+        if y.colonies == 1 {
+            "colony"
+        } else {
+            "colonies"
+        },
+        y.pops
+            .map(|p| format!(", {} pops", num(p)))
+            .unwrap_or_default(),
+        e.met,
+        e.listed
+    );
+    let _ = writeln!(o, "- Fleet power counts warships only, as the game does; starbases and defence platforms are not in it.");
+    let _ = writeln!(o);
+    for g in &e.groups {
+        let list: Vec<&EmpireCard> = g
+            .empires
+            .iter()
+            .filter(|c| eo.include_unmet || c.met)
+            .collect();
+        if list.is_empty() {
+            continue;
+        }
+        let _ = writeln!(o, "### {} ({})", g.name, list.len());
+        let _ = writeln!(o);
+        let _ = writeln!(
+            o,
+            "| Empire | Government | Fleet power | Warships | Colonies | Pops | Relation |"
+        );
+        let _ = writeln!(o, "|---|---|---:|---:|---:|---:|---|");
+        for c in list {
+            let gov = [
+                c.authority.as_ref().map(|x| x.name.clone()),
+                Some(
+                    c.ethics
+                        .iter()
+                        .map(|x| x.name.clone())
+                        .collect::<Vec<_>>()
+                        .join(", "),
+                )
+                .filter(|s| !s.is_empty()),
+            ]
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>()
+            .join("; ");
+            let _ = writeln!(
+                o,
+                "| {}{} | {} | {} | {} | {} | {} | {} |",
+                cell(&c.name),
+                if c.met { "" } else { " (not met)" },
+                cell(if gov.is_empty() { "-" } else { &gov }),
+                c.power.map(num).unwrap_or_else(|| "-".into()),
+                c.warships,
+                c.colonies,
+                c.pops.map(num).unwrap_or_else(|| "-".into()),
+                cell(&relation(c))
+            );
+        }
+        let _ = writeln!(o);
+    }
+
+    // who you know: the save knows every empire, the game shows you only those met
+    let known: std::collections::BTreeSet<u64> = std::iter::once(e.you.id)
+        .chain(
+            e.groups
+                .iter()
+                .flat_map(|g| g.empires.iter())
+                .filter(|c| eo.include_unmet || c.met)
+                .map(|c| c.id),
+        )
+        .collect();
+    let feds: Vec<_> = e
+        .federations
+        .iter()
+        .filter(|f| {
+            f.members
+                .iter()
+                .chain(f.associates.iter())
+                .any(|m| known.contains(&m.id))
+        })
+        .collect();
+    if eo.show_federations && !feds.is_empty() {
+        let _ = writeln!(o, "### Federations");
+        let _ = writeln!(o);
+        for f in feds {
+            let members: Vec<String> = f.members.iter().map(|m| m.name.clone()).collect();
+            let assoc: Vec<String> = f.associates.iter().map(|m| m.name.clone()).collect();
+            let _ = writeln!(
+                o,
+                "- **{}** (fleet power {}): president {}; members {}{}",
+                f.name,
+                num(f.total_power),
+                f.president
+                    .as_ref()
+                    .map(|p| p.name.clone())
+                    .unwrap_or_else(|| "-".into()),
+                members.join(", "),
+                if assoc.is_empty() {
+                    String::new()
+                } else {
+                    format!("; associates {} (an associate only has a non-aggression pact with the members: it does not defend them and they do not defend it)", assoc.join(", "))
+                }
+            );
+        }
+        let _ = writeln!(o);
+    }
+
+    let wars: Vec<_> = e
+        .wars
+        .iter()
+        .filter(|w| {
+            w.involves_you
+                || w.attackers
+                    .iter()
+                    .chain(w.defenders.iter())
+                    .any(|s| known.contains(&s.id))
+        })
+        .collect();
+    if eo.show_wars && !wars.is_empty() {
+        let _ = writeln!(o, "### Wars now ({})", wars.len());
+        let _ = writeln!(o);
+        for w in wars {
+            let side = |v: &[crate::empires::WarSide]| {
+                v.iter()
+                    .map(|s| format!("{} ({}, {})", s.name, num(s.power), s.call))
+                    .collect::<Vec<_>>()
+                    .join("; ")
+            };
+            let ex = |v: Option<f64>| v.map(pct).unwrap_or_else(|| "-".into());
+            let _ = writeln!(
+                o,
+                "- **{}**{}{}: attackers {} (power {}, war exhaustion {}) vs defenders {} (power {}, war exhaustion {}){}",
+                w.name,
+                w.start_date.as_deref().map(|d| format!(", since {d}")).unwrap_or_default(),
+                w.goal.as_deref().map(|g| format!(", goal {g}")).unwrap_or_default(),
+                side(&w.attackers),
+                num(w.attacker_power),
+                ex(w.attacker_exhaustion),
+                side(&w.defenders),
+                num(w.defender_power),
+                ex(w.defender_exhaustion),
+                if w.involves_you { ". YOU ARE IN THIS WAR" } else { "" }
+            );
+        }
+        let _ = writeln!(o);
+    }
+
+    let all: Vec<&EmpireCard> = e
+        .groups
+        .iter()
+        .flat_map(|g| g.empires.iter())
+        .filter(|c| eo.include_unmet || c.met)
+        .collect();
+    if eo.show_war_check && all.iter().any(|c| c.war.is_some()) {
+        let _ = writeln!(o, "### If you declared war on each empire");
+        let _ = writeln!(o);
+        let _ = writeln!(o, "_Who would fight follows the game's own call-to-arms rules: federation members, defensive pacts, guarantees, overlords and subjects whose agreements say they join. Federation associates stay out. Your side: you and subjects bound to join your wars._");
+        let _ = writeln!(o);
+        for c in &all {
+            let Some(w) = &c.war else { continue };
+            let mut t = format!("- **{}**: ", c.name);
+            if !w.blocked.is_empty() {
+                t.push_str(&format!("CAN'T DECLARE NOW ({}). ", w.blocked.join("; ")));
+            }
+            t.push_str(&format!(
+                "They fight {} (total {}). ",
+                joiners(&w.enemies),
+                num(w.enemy_power)
+            ));
+            if !w.stays_out.is_empty() {
+                t.push_str(&format!("Stay out: {}. ", joiners(&w.stays_out)));
+            }
+            t.push_str(&format!(
+                "Your side: {} (total {})",
+                joiners(&w.allies),
+                num(w.ally_power)
+            ));
+            if w.enemy_power > 0.0 {
+                let ratio = w.ally_power / w.enemy_power;
+                t.push_str(&format!(
+                    ", {}",
+                    if ratio >= 1.0 {
+                        format!("you outgun them {}×", num(ratio))
+                    } else {
+                        format!("they outgun you {}×", num(1.0 / ratio.max(1e-9)))
+                    }
+                ));
+            }
+            t.push('.');
+            if !w.notes.is_empty() {
+                t.push_str(&format!(" {}.", w.notes.join(". ")));
+            }
+            let _ = writeln!(o, "{t}");
+        }
+        let _ = writeln!(o);
+    }
+
+    if eo.show_species {
+        let _ = writeln!(o, "### Species and climate preference");
+        let _ = writeln!(o);
+        for c in std::iter::once(&e.you).chain(all.iter().copied()) {
+            if c.species.is_empty() {
+                continue;
+            }
+            let sp: Vec<String> = c
+                .species
+                .iter()
+                .take(4)
+                .map(|s| {
+                    let pref = s
+                        .preference
+                        .as_ref()
+                        .map(|p| p.name.clone())
+                        .unwrap_or_else(|| "no preference".into());
+                    format!(
+                        "{} ({}{}, {})",
+                        s.name,
+                        if s.founder { "founder, " } else { "" },
+                        pct(s.share),
+                        pref
+                    )
+                })
+                .collect();
+            let _ = writeln!(o, "- {}: {}", c.name, sp.join("; "));
+        }
+        let _ = writeln!(o);
+    }
+
+    if eo.show_economy {
+        let _ = writeln!(o, "### Their economies");
+        let _ = writeln!(o);
+        let amt = |v: &[crate::empires::Amount]| {
+            v.iter()
+                .filter(|a| a.amount.abs() >= 0.05)
+                .map(|a| format!("{} {}", num(a.amount), a.name))
+                .collect::<Vec<_>>()
+                .join(", ")
+        };
+        for c in &all {
+            let worlds: Vec<String> = c
+                .classes
+                .iter()
+                .map(|k| format!("{} {}", k.count, k.name))
+                .collect();
+            let top: Vec<String> = c
+                .top_colonies
+                .iter()
+                .take(3)
+                .map(|t| {
+                    format!(
+                        "{} ({}{})",
+                        t.name,
+                        t.class.as_ref().map(|x| x.name.clone()).unwrap_or_default(),
+                        t.pops
+                            .map(|p| format!(", {} pops", num(p)))
+                            .unwrap_or_default()
+                    )
+                })
+                .collect();
+            let _ = writeln!(
+                o,
+                "- **{}**: stock {}; net a month {}; worlds {}; biggest {}",
+                c.name,
+                if c.stock.is_empty() {
+                    "-".into()
+                } else {
+                    amt(&c.stock)
+                },
+                if c.net.is_empty() {
+                    "-".into()
+                } else {
+                    amt(&c.net)
+                },
+                if worlds.is_empty() {
+                    "-".into()
+                } else {
+                    worlds.join(", ")
+                },
+                if top.is_empty() {
+                    "-".into()
+                } else {
+                    top.join("; ")
+                }
+            );
+        }
+        let _ = writeln!(o);
+    }
+
+    if eo.show_designs {
+        let _ = writeln!(o, "### Ship designs in service");
+        let _ = writeln!(o);
+        for c in std::iter::once(&e.you).chain(all.iter().copied()) {
+            if c.designs.is_empty() {
+                continue;
+            }
+            let _ = writeln!(o, "- **{}**", c.name);
+            for d in &c.designs {
+                let fit: Vec<String> = d
+                    .fit
+                    .iter()
+                    .map(|g| {
+                        format!(
+                            "{}: {}",
+                            g.name,
+                            g.items
+                                .iter()
+                                .map(|i| format!("{}× {}", i.count, i.name))
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        )
+                    })
+                    .collect();
+                let _ = writeln!(
+                    o,
+                    "  - {} ({}, {} in service): {}",
+                    d.name,
+                    d.hull,
+                    d.count,
+                    fit.join("; ")
+                );
+            }
+        }
+        let _ = writeln!(o);
+    }
+}

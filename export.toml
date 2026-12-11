@@ -5,19 +5,23 @@
 # an error, so typos are caught.
 
 [sections]
-header = true        # game version, date, empire, ethics, civics, origin
-economy = true       # stockpiles, income/expenses by source, megastructures, colony output, policies, edicts
-research = true      # current research, options offered, researched count
-traditions = true    # tradition trees, picks, ascension perks
-planets = true       # one subsection per colony
-fleets = true        # military and civilian fleets
-starbases = true     # starbases with modules/buildings/platforms
-notes = true         # anything that could not be read from the save
+header = true          # game version, date, empire, ethics, civics, origin
+game_setup = true      # galaxy and game rules chosen at setup (with the header)
+economy = true         # stockpiles, income/expenses by source, colony output, policies, edicts
+research = true        # current research with your real cost and time left, options offered
+traditions = true      # tradition trees, picks, ascension perks
+planets = true         # one subsection per colony
+colonization = true    # worlds in your borders to settle or terraform, and the best you could have
+megastructures = true  # what yours make and are worth per stage, and what to build next
+fleets = true          # military and civilian fleets
+starbases = true       # starbases with modules/buildings/platforms
+empires = true         # every empire met, federations, wars, and who would fight a war you declare
+notes = true           # anything that could not be read from the save
 
 [economy]
 show_empire_stats = true         # empire size, colonies, pops, naval/starbase capacity
 show_budget_breakdown = true     # income and expenses per source (jobs, stations, megastructures, ...)
-show_megastructures = true       # owned megastructures, ones being built, their upkeep
+show_megastructures = true       # megastructures under construction and their recorded upkeep
 show_colony_production = true    # net production of every colony
 show_policies_and_edicts = true  # active policies and edicts
 
@@ -46,6 +50,26 @@ show_orders = true
 [starbases]
 include_outposts = false       # true: one table row per outpost; false: one summary line
 show_construction = true
+
+[megastructures]
+show_stages = true       # each stage of yours: makes, upkeep, worth, build cost, payback
+show_build_next = true   # what you can build now, best value first
+show_locked = true       # what is still locked, and what unlocks it
+show_places = true       # best places for the ones that need a particular place
+
+[colonization]
+max_rows = 10            # most worlds per list
+show_terraform = true
+show_best = true
+
+[empires]
+show_war_check = true    # for each empire met: if you declared war on it, who fights on each side
+show_federations = true
+show_wars = true
+show_species = true      # each empire's species and climate preference
+show_designs = false     # ship designs and what they carry (long)
+show_economy = false     # their stockpiles, monthly net, world types and biggest colonies
+include_unmet = false    # also list empires you have not met
 
 [format]
 decimals = 1                   # decimals shown in Markdown; JSON keeps full precision

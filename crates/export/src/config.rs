@@ -14,6 +14,9 @@ pub struct ExportConfig {
     pub planets: PlanetOpts,
     pub fleets: FleetOpts,
     pub starbases: StarbaseOpts,
+    pub megastructures: MegaOpts,
+    pub colonization: ColonizationOpts,
+    pub empires: EmpireOpts,
     pub format: FormatOpts,
 }
 
@@ -21,12 +24,20 @@ pub struct ExportConfig {
 #[serde(default, deny_unknown_fields)]
 pub struct Sections {
     pub header: bool,
+    /// The galaxy and game rules chosen at setup (part of the header).
+    pub game_setup: bool,
     pub economy: bool,
     pub research: bool,
     pub traditions: bool,
     pub planets: bool,
+    /// Worlds inside your borders to settle or terraform.
+    pub colonization: bool,
+    /// What your megastructures are worth, and what to build next.
+    pub megastructures: bool,
     pub fleets: bool,
     pub starbases: bool,
+    /// Other empires, federations, wars, and who would fight a war you declare.
+    pub empires: bool,
     pub notes: bool,
 }
 
@@ -34,12 +45,16 @@ impl Default for Sections {
     fn default() -> Self {
         Self {
             header: true,
+            game_setup: true,
             economy: true,
             research: true,
             traditions: true,
             planets: true,
+            colonization: true,
+            megastructures: true,
             fleets: true,
             starbases: true,
+            empires: true,
             notes: true,
         }
     }
@@ -52,7 +67,8 @@ pub struct EconomyOpts {
     pub show_empire_stats: bool,
     /// Income and expenses per budget line (jobs, stations, megastructures, ...).
     pub show_budget_breakdown: bool,
-    /// Owned megastructures, ones being built, and their recorded upkeep.
+    /// Megastructures under construction and the upkeep the save records for
+    /// them (what each one is worth is in the megastructures section).
     pub show_megastructures: bool,
     /// Net production of every colony (as recorded).
     pub show_colony_production: bool,
@@ -161,6 +177,80 @@ impl Default for StarbaseOpts {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
+pub struct MegaOpts {
+    /// What each stage of an owned megastructure makes, costs and pays back.
+    pub show_stages: bool,
+    /// Megastructures you can build now, best value first.
+    pub show_build_next: bool,
+    /// Megastructures still locked, and what unlocks each.
+    pub show_locked: bool,
+    /// Best places for the ones that need a particular place.
+    pub show_places: bool,
+}
+
+impl Default for MegaOpts {
+    fn default() -> Self {
+        Self {
+            show_stages: true,
+            show_build_next: true,
+            show_locked: true,
+            show_places: true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct ColonizationOpts {
+    /// Most worlds listed per list (settle now, terraform, best).
+    pub max_rows: usize,
+    pub show_terraform: bool,
+    pub show_best: bool,
+}
+
+impl Default for ColonizationOpts {
+    fn default() -> Self {
+        Self {
+            max_rows: 10,
+            show_terraform: true,
+            show_best: true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct EmpireOpts {
+    /// One line per empire you have met: if you declared war on it, who fights.
+    pub show_war_check: bool,
+    pub show_federations: bool,
+    pub show_wars: bool,
+    /// Each empire's species and climate preference.
+    pub show_species: bool,
+    /// Each empire's ship designs and what they carry (long).
+    pub show_designs: bool,
+    /// Each empire's stockpiles, monthly net, world types and biggest colonies.
+    pub show_economy: bool,
+    /// Include empires you have not met (the save knows them; in game you would not).
+    pub include_unmet: bool,
+}
+
+impl Default for EmpireOpts {
+    fn default() -> Self {
+        Self {
+            show_war_check: true,
+            show_federations: true,
+            show_wars: true,
+            show_species: true,
+            show_designs: false,
+            show_economy: false,
+            include_unmet: false,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct FormatOpts {
     /// Decimal places in Markdown (JSON always has full precision).
     pub decimals: usize,
@@ -185,14 +275,15 @@ impl ExportConfig {
         }
     }
 
-    /// Restricts sections to one of: all, economy, planets, fleets, starbases, research.
+    /// Restricts sections to one of the names [`ExportConfig::only_sections`] takes.
     pub fn only(self, section: &str) -> Result<Self> {
         self.only_sections(section)
     }
 
-    /// Restricts sections to a comma-separated list of economy, planets, fleets,
-    /// starbases and research (research includes traditions). `all` anywhere in
-    /// the list keeps every section. The header and notes stay as configured.
+    /// Restricts sections to a comma-separated list of economy, research (with
+    /// traditions), planets, colonization, megastructures, fleets, starbases and
+    /// empires. `all` anywhere in the list keeps every section. The header, game
+    /// setup and notes stay as configured.
     pub fn only_sections(mut self, list: &str) -> Result<Self> {
         let names: Vec<&str> = list
             .split(',')
@@ -202,17 +293,25 @@ impl ExportConfig {
         if let Some(bad) = names.iter().find(|n| {
             !matches!(
                 **n,
-                "all" | "economy" | "planets" | "fleets" | "starbases" | "research"
+                "all"
+                    | "economy"
+                    | "research"
+                    | "planets"
+                    | "colonization"
+                    | "megastructures"
+                    | "fleets"
+                    | "starbases"
+                    | "empires"
             )
         }) {
             return Err(AdvisorError::Config(format!(
-                "unknown section `{bad}` (use all, economy, planets, fleets, starbases, research)"
+                "unknown section `{bad}` (use {SECTION_NAMES})"
             )));
         }
         if names.is_empty() {
-            return Err(AdvisorError::Config(
-                "no section given (use all, economy, planets, fleets, starbases, research)".into(),
-            ));
+            return Err(AdvisorError::Config(format!(
+                "no section given (use {SECTION_NAMES})"
+            )));
         }
         if names.contains(&"all") {
             return Ok(self);
@@ -220,12 +319,16 @@ impl ExportConfig {
         let s = &mut self.sections;
         *s = Sections {
             header: s.header,
+            game_setup: s.game_setup,
             economy: false,
             research: false,
             traditions: false,
             planets: false,
+            colonization: false,
+            megastructures: false,
             fleets: false,
             starbases: false,
+            empires: false,
             notes: true,
         };
         for n in names {
@@ -234,6 +337,9 @@ impl ExportConfig {
                 "planets" => s.planets = true,
                 "fleets" => s.fleets = true,
                 "starbases" => s.starbases = true,
+                "colonization" => s.colonization = true,
+                "megastructures" => s.megastructures = true,
+                "empires" => s.empires = true,
                 "research" => {
                     s.research = true;
                     s.traditions = true;
@@ -244,6 +350,9 @@ impl ExportConfig {
         Ok(self)
     }
 }
+
+const SECTION_NAMES: &str =
+    "all, economy, research, planets, colonization, megastructures, fleets, starbases, empires";
 
 pub const DEFAULT_EXPORT_TOML: &str = include_str!("../../../export.toml");
 

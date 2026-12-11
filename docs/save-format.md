@@ -103,6 +103,11 @@ owned_planets= { 1526726656 129 173 176 187 203 }
 tradition_categories= { "tradition_discovery" "tradition_prosperity" "tradition_supremacy" }
 traditions= { "tr_discovery_adopt" "tr_discovery_to_boldly_go" ... }
 ascension_perks= { "ap_technological_ascendancy" "ap_executive_vigor" }
+flag= {
+    icon= { category="human" file="flag_human_4.dds" }
+    background= { category="backgrounds" file="stripe.dds" }
+    colors= { "red" "black" "null" "null" }
+}
 ```
 
 | Field | Meaning | Notes |
@@ -119,6 +124,9 @@ ascension_perks= { "ap_technological_ascendancy" "ap_executive_vigor" }
 | `tradition_categories` | Adopted tradition trees. | Absent at game start. |
 | `traditions` | Picked traditions, including `*_adopt` and `*_finish`. | Absent at game start. |
 | `ascension_perks` | Picked ascension perks. | Absent until the first perk. |
+| `flag.icon` | The emblem: `category` is a folder under `flags/`, `file` a DDS in it. | `flags/human/flag_human_4.dds`. |
+| `flag.background` | The background pattern, the same way (`flags/backgrounds/stripe.dds`). | |
+| `flag.colors` | Up to four colour names from `flags/colors.txt` (`"null"` = unused). | The background's red, green and blue channels pick colours 1, 2 and 3; see "Empire flag" below. |
 
 ### country.&lt;id&gt;.modules.standard_economy_module.resources: stockpile
 
@@ -377,6 +385,13 @@ rounding in the game). **Civilians** = Σ `amount` assigned to such jobs.
 plain totals of recorded numbers. In the 2264 fixture every capital pop is
 assigned (7928 of 7928).
 
+Some jobs are not work. Pops in `purge` are being purged; they are counted as
+**Being purged** and not as workers or civilians. Jobs whose type ends in
+`_unemployment` (`slave_unemployment`, `bio_trophy_unemployment`,
+`cruise_passenger_unemployment`) hold pops with no work, so their `amount` is
+added to **Unemployed**. Seen in the 2303 save: four conquered colonies whose
+pops all sat in `civilian` and `purge` while their fixed jobs stood empty.
+
 ## districts / zone_slots / zones / buildings
 
 ```
@@ -541,6 +556,10 @@ with `ship_class=shipclass_military_station` in the same system.
 | `coordinate.origin` | **SystemId** it is in. |
 | `planet` | **PlanetId** of the star/planet it is built at (none for gateways). |
 | `build_queue` | ConstructionQueueId when an upgrade is queued, else none. |
+| `upgrade.upgrade_to` | The next stage's type while an upgrade is under way. |
+| `upgrade.progress` | Days of that upgrade done. |
+| `upgrade.halted` | Non-zero when the upgrade is paused. |
+| `overclock_type` | The process an Arc Furnace runs (`common/megastructure_overclock_types`); from stage III one of them smelts alloys. |
 
 From the game files (`common/megastructures`): `build_time` (days),
 unconditional `resources.upkeep` (shown as "base upkeep", before modifiers),
@@ -576,6 +595,112 @@ current_order= { build_megastructure_fleet_order= {
 |-------|---------|
 | `name` | System name template. |
 | `starbases` | StarbaseIds in the system. |
+
+**Who owns a system.** The save stores no owner on the system. The owner is
+found through its starbase: `starbases` → `starbase_mgr.starbases.<id>.station`
+(a ShipId) → `ships.<id>.fleet` → the country whose
+`fleets_manager.owned_fleets` holds that fleet. A system with no starbase is
+unclaimed.
+
+### Planets inside the borders
+
+For every planet and star in a system the player owns (and, for megastructure
+sites, in every other system), the export reads from `planets.planet.<id>`:
+
+| Field | Meaning |
+|-------|---------|
+| `planet_class`, `planet_size` | World type (`pc_arid`, `pc_gas_giant`, ...) and size. |
+| `owner`, `controller` | CountryIds; a planet with an owner is someone's colony. |
+| `moon_of` | PlanetId of the body it orbits, for moons. |
+| `deposits` | DepositIds; `deposit.<id>.type` gives the deposit (`d_rich_mountain`, `d_minerals_3`, blockers such as `d_toxic_kelp`). |
+| `timed_modifier.items[].modifier` | Planet modifiers in force. |
+| `flags` | Planet flags (pre-FTL natives, special worlds). |
+| `terraformed_by` | CountryId that terraformed it, when someone did. |
+| `megastructures` | MegastructureIds built at it (`megastructures.<id>.type`). |
+| `shipclass_orbital_station` | The orbital mining or research station on it, if any. |
+
+Habitability for the player's species comes from the game files: the
+species' traits (`common/traits`: `pc_<class>_habitability`,
+`pop_environment_tolerance`, `habitability_floor_add`), the world type's own
+tolerance (`common/planet_classes`), and the `pop_environment_tolerance` of
+the planet's modifiers (`common/static_modifiers`) and deposits, kept
+between the floor and 100%. Techs, traditions, civics and buildings are not
+included, and the views say so. "Seen" habitability is the best
+value the save records for that species on a colony of the same type
+(`pop_groups.<id>.habitability`).
+
+## Empires and diplomacy
+
+### country.&lt;id&gt;: every empire
+
+Empires are countries whose `type` is `default` (normal empires),
+`fallen_empire` / `awakened_fallen_empire`, a marauder type
+(`dormant_marauders`, `awakened_marauders`, `ruined_marauders`,
+`marauder_raiders`), a crisis type, or `nomad`. Fauna, enclaves, pre-FTL
+civilisations, factions and event countries are left out.
+
+| Field | Meaning |
+|-------|---------|
+| `military_power` | Fleet power as the game shows it: warships only. |
+| `economy_power`, `tech_power` | The game's own ratings. |
+| `victory_rank` | Place in the victory score. |
+| `num_pops` | Pops in the empire. |
+| `used_naval_capacity` | Naval capacity in use. |
+| `owned_planets`, `controlled_colonies` | PlanetIds it owns and colonies it holds. |
+| `federation`, `associated_federation` | FederationId it is a member or an associate of. |
+| `overlord`, `subjects` | Its overlord's CountryId and its subjects. |
+| `fleets_manager.owned_fleets` | Its fleets: warships are fleets with `ship_class` `shipclass_military` or `shipclass_military_special`; a fleet with `properties.station` is a starbase. |
+
+A colony's `species_information` block lists `num_pops` per species, which
+gives each empire's species mix. Ship hulls come from each ship's
+`ship_design_implementation.design` and `growth_stage` →
+`ship_design.<id>.growth_stages[n].ship_size`. What a design carries is
+`growth_stages[n].section[].component[].template` plus
+`required_component`, named from `common/component_templates`.
+
+### country.&lt;id&gt;.relations_manager.relation
+
+One entry per country this empire knows, with `country` and yes/no flags:
+`contact`, `communications`, `is_rival`, `borders`, `closed_borders`,
+`defensive_pact`, `non_aggression_pledge`, `commercial_pact`,
+`research_agreement`, `migration_access`, `embassy`, `alliance`, `guarantee`
+(this empire guarantees the other's independence). `truce` is a TruceId:
+`truce.<id>` holds `start_date` and `truce_type`; the end date shown is the
+start plus the `TRUCE_YEARS` define (10 in 4.6.2).
+
+"Met" means the player's own relation with that country has `contact = yes`.
+`intel_manager.intel` holds the player's intel level on each country.
+
+### federation.&lt;id&gt;
+
+`name`, `leader` (the president's CountryId), `members` and `associates`
+(CountryIds).
+
+### agreements.agreements.&lt;id&gt;: overlords and subjects
+
+Only agreements with `active_status = active` count. `owner` is the overlord,
+`target` the subject. `term_data.agreement_preset` names the kind of subject
+(seen: `preset_vassal`, `preset_vassal_balanced`, `preset_vassal_oppressive_ai`,
+`preset_prospectorium_mean_01`, `preset_scholarium_mean_03`), and
+`term_data.discrete_terms[]` (`key` / `value`) holds the terms; the war ones
+are `joins_overlord_wars` and `joins_subject_wars` (values such as
+`joins_overlord_wars_defensive`, shown without the prefix).
+
+### war.&lt;id&gt;
+
+| Field | Meaning |
+|-------|---------|
+| `name`, `start_date` | War name template and start date. |
+| `attackers[]`, `defenders[]` | `country`, `call_type` (why it joined; seen: `primary`, `overlord`, `subject`, `defensive`, `trade_deal`) and `caller` (the CountryId that called it in; none for the main parties). |
+| `attacker_war_goal.type`, `defender_war_goal.type` | War goals (seen: `wg_subjugation`, `wg_conquest`, `wg_independence`, `wg_humiliation`, `wg_assert_overlordship_rebellion`). |
+| `attacker_war_exhaustion`, `defender_war_exhaustion` | 0 to 1; the game forces a status quo at 1. |
+
+### gamestate.galaxy: game setup
+
+`galaxy = { template="huge" difficulty=... crises=0.75 ... }` holds the
+settings chosen when the game was set up. Each key is named from the game's
+setup screen text, and the values are shown as the game shows them (sizes,
+multipliers, on/off, years). `meta.required_dlcs` lists the DLC the save uses.
 
 ---
 
@@ -667,6 +792,53 @@ appear in it. The meaning of the number is not documented, so the tool does
 not use this list. Availability comes from game-file prerequisites and
 conditions, the tier rule, and the save's researched/offered lists.
 
+## Empire flag (game files, not the save)
+
+The web UI draws the flag from `country.flag`. The background DDS is a mask:
+where a pixel is red it takes flag colour 1, green colour 2, blue colour 3
+(mixed by the channel values). Colour names resolve through
+`flags/colors.txt` (`red = { flag = rgb { 158 22 22 } ... }`; some colours are
+written as `hsv`). The emblem DDS (128×128, full colour) is drawn over the
+whole flag. The `flags/<category>/map/` versions of emblems are white masks in
+a different position and are not used.
+
+## Game art (game files, not the save)
+
+The web UI shows game art for resources, jobs, buildings, districts, zones,
+planet classes, ethics, civics, authorities, origins, traditions, ascension
+perks, megastructures and starbase parts. Names go to files in this order:
+the sprite of that name in `interface/**/*.gfx` (`spriteType = { name
+texturefile }`, first definition wins, animated sprites skipped), then the
+category's icon folder under `gfx/interface/icons/`. A megastructure stage
+without its own file (`dyson_sphere_1`) uses the family's file
+(`dyson_sphere.dds`). Planet scenes are `species_preview_bg_<class without
+pc_>`. The art is small (29 to 98 pixels for icons, 330×250 for planet
+scenes), so the server enlarges it by a whole factor with a Catmull-Rom filter
+(on premultiplied alpha, so transparent edges do not darken) until the long
+side reaches 160 pixels for icons, 384 for the flag emblem and 990 for planet
+scenes, and sends lossless PNG. The browser then only ever scales down, which
+keeps edges sharp on high-density screens and at any zoom.
+
+## Tech effects and dangerous techs (game files, not the save)
+
+A tech's `modifier = { key = value }` block is what researching it changes.
+The name shown is the localisation of `mod_<key>`, `MOD_<KEY>`, or for country
+modifiers `mod_country_<key>` / `MOD_COUNTRY_<KEY>`. Names that depend on the
+empire (`[GetFactorySwapPluralWithIcon]`, or a `$key$` with no entry) are not
+used: job output and upkeep fall back to the job's name ("Artisan Jobs
+output"), anything else to the key made readable. A key ending in `_mult` is a
+share and shows as a percentage; `_add` is a flat number.
+
+`is_dangerous = yes` marks a dangerous tech. The game stores no reason with
+the flag. The rules that react to it are read from `common/policies`,
+`common/ethics`, `common/governments/civics`, `common/traditions` and
+`common/ascension_perks`: any `modifier` or `country_modifier` whose key
+mentions `dangerous_tech` (in 4.6.2: the research policy options "Restrictions
+Imposed", `dangerous_tech_draw_chance_mult = -1`, and "Refactored
+Restrictions", and the Materialist ethic's
+`guaranteed_rare_or_dangerous_tech_add`). The tech record marks the ones the
+empire has, from the save's policies, ethics, civics, traditions and perks.
+
 ## Tech icons (game files, not the save)
 
 A tech's icon is `gfx/interface/icons/technologies/<tech key>.dds`, unless the
@@ -675,6 +847,81 @@ tech definition has an `icon` field. A bare name in `icon` points to
 path from the game folder. With the game files for 4.6.2, every tech resolves
 to a readable file (the test `every_tech_has_a_readable_icon_in_the_sheet`
 checks this). The files are square DDS images, almost all 52×52 pixels,
-stored as DXT1/DXT3/DXT5 or as uncompressed RGB(A). The tool scales the odd
-ones to 52×52 and packs all icons into one JPEG in the game-data cache. The
-cache is rebuilt when the files in that folder change.
+stored as DXT1/DXT3/DXT5 or as uncompressed RGB(A). For the exported
+`techtree.html` the tool scales the odd ones to 52×52 and packs all icons into
+one JPEG in the game-data cache. The cache is rebuilt when the files in that
+folder change. The web UI does not use the sheet: it asks for each icon as its
+own enlarged PNG (see "Game art").
+
+## Research cost for your empire (game files, not the save)
+
+The save stores only base costs. What a tech costs the empire is the
+game-file `cost` × the galaxy's `technology` cost setting × (1 +
+`EMPIRE_SIZE_TECH_COST_PENALTY` × (empire size − `EMPIRE_SIZE_BASE`)), with
+both defines read from `common/defines` (0.002 and 100 in 4.6.2). Empire size
+765 gives × 2.33. Repeatable techs add `cost_per_level` for each level.
+"Time left" is the cost still to pay divided by this month's research income
+for that area (`budget.current_month`). Other cost modifiers (traditions,
+edicts, research agreements) are not applied, and the brief says so.
+
+## Megastructure value (game files, not the save)
+
+Each stage's build cost, build time, upkeep and output come from
+`common/megastructures`. Where each one may go follows the placement
+conditions in its file (a black hole with no habitable planet for the Matter
+Decompressor, a neutron star or pulsar for the Quantum Catapult, a star with
+a deposit for the Dyson Swarm, and so on); the code cites the file for each.
+Dyson Swarm and Arc Furnace multiply the deposits of the body or system they
+are built at, so their output is worked out from that place's own deposits
+(`common/deposits`); the game books it under mining deposits, not under
+megastructures, in `budget.current_month`. Arc Furnace processes come from
+`common/megastructure_overclock_types` (from stage III one of them makes
+alloys).
+
+"Worth" is output minus upkeep, each valued at its galactic market base price
+in energy (`common/strategic_resources`: `market_price` / `market_amount`;
+energy = 1). "Pays back" is the build cost at those prices divided by worth.
+Effects that are not resources (research speed, naval capacity, fleet speed)
+are named but not priced.
+
+Caps: some megastructures may only be built a set number of times. The game's
+check is `counter <= limit`, where the limit is a script value that adds
+`<name>_limit_add` modifiers from civics, origins and perks. At counter =
+limit the game still lets one more start (its AI stops there), and the UI and
+brief say so.
+
+## Who would fight a war (game files and save)
+
+For a war declared on an empire, its side is: the target; its federation's
+full members (`federation.members`); countries with a defensive pact with
+it; countries guaranteeing it; its overlord when the agreement's
+`joins_subject_wars` is defensive or all; and subjects whose
+`joins_overlord_wars` is defensive or all. Calls chain: whoever joins brings
+in its own partners (a save records this as `caller` pointing at a party that
+was itself called in). Federation **associates** do not
+join: in 4.6.2 an associate has only a non-aggression pact with the members
+(the game's federation text), so neither side defends the other. Subjects
+with Secret Fealty switch to the attacker. Truces block a declaration until
+they end. Your own side is you plus subjects bound to join your wars.
+
+## Needs attention (game files and save)
+
+The alerts follow the game's own thresholds:
+
+- **Resources** (`common/alerts.txt`: shortage HIGH, low stockpile MEDIUM):
+  a stock at 0 that is falling is critical; one that runs out within 6
+  months is serious, within 24 months a warning. Slower drains are not shown.
+  Storage caps are not in the save, so "stock full" is not checked.
+- **War exhaustion** (`WAR_EXHAUSTION_HIGH_THRESHOLD` = 1.0): critical at
+  100% on your side of a war you are in, a warning from 75%. Wars you are not
+  in are not alerts.
+- **Stability** (`LOW_PLANET_STABILITY` = 25 "used for alert",
+  `BASE_PLANET_STABILITY` = 50): serious under 25, a warning under 50.
+  **Crime** (`HIGH_PLANET_CRIME` = 50) is a warning from 50.
+- **Housing** and **amenities** short, an **idle research area**, and naval or
+  starbase capacity **over** the limit are warnings.
+- **Jobs standing empty**: pops idle (civilian or unemployed) while paying
+  jobs on the same colony stay open, when it is at least 5% of the colony's
+  pops.
+- Three or more colonies with the same problem become one line.
+

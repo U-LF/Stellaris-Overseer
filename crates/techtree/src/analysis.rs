@@ -110,6 +110,42 @@ pub struct TechNode {
     pub source_file: String,
     /// Tile of this tech's icon in the icon sheet.
     pub icon: Option<u32>,
+    /// What researching it changes (`modifier` block), named as in the game.
+    pub effects: Vec<Effect>,
+    /// How the base cost is written (`@tier2cost1`, or "scripted").
+    pub cost_source: Option<String>,
+    /// `gateway`: the tech opens a group of techs (e.g. "robotics").
+    pub gateway: Option<String>,
+    /// `is_reverse_engineerable` as written (None = not set).
+    pub reverse_engineerable: Option<bool>,
+    pub feature_flags: Vec<String>,
+    /// Why a dangerous tech is dangerous, filled in with this game's settings.
+    pub danger: Option<crate::danger::DangerInfo>,
+}
+
+/// One line of a tech's `modifier` block.
+#[derive(Debug, Clone, Serialize)]
+pub struct Effect {
+    pub key: String,
+    /// The game's name for the modifier (`mod_<key>`), or the key made readable.
+    pub name: String,
+    pub value: f64,
+    /// The value is a share (`_mult`, or a fraction without `_add`): show as a percentage.
+    pub percent: bool,
+}
+
+/// A game rule that reacts to dangerous techs, and whether this empire has it.
+#[derive(Debug, Clone, Serialize)]
+pub struct DangerRuleView {
+    pub kind: String,
+    pub key: String,
+    pub name: String,
+    pub modifier: String,
+    /// The modifier's game name, if localised.
+    pub modifier_name: Option<String>,
+    pub value: f64,
+    /// None without a save.
+    pub active: Option<bool>,
 }
 
 /// Where the icons are in the sheet (the JPEG itself is in `icon_jpeg`).
@@ -153,6 +189,15 @@ pub struct TechTree {
     pub tiers: BTreeMap<i64, i64>,
     pub notes: Vec<String>,
     pub icon_sheet: Option<IconGeometry>,
+    /// Game rules that react to the "dangerous" flag.
+    pub danger_rules: Vec<DangerRuleView>,
+    /// What techs cost this empire relative to their base cost: the galaxy's
+    /// tech cost setting × (1 + EMPIRE_SIZE_TECH_COST_PENALTY × (empire size −
+    /// EMPIRE_SIZE_BASE)). None without a save.
+    pub cost_mult: Option<f64>,
+    pub empire_size: Option<f64>,
+    /// The galaxy setting `technology` (tech cost slider).
+    pub cost_setting: Option<f64>,
     /// The icon sheet image (embedded in the HTML page, not in the JSON).
     #[serde(skip)]
     pub icon_jpeg: Vec<u8>,
@@ -475,6 +520,20 @@ pub fn analyse(snap: Option<&Snapshot>, game: &GameData, dlc: &DlcConfig) -> Tec
             swaps: t.swaps.clone(),
             source_file: t.source_file.clone(),
             icon: game.tech_icons.index.get(&t.key).copied(),
+            effects: t
+                .modifiers
+                .iter()
+                .map(|(k, v)| effect(game, k, *v))
+                .collect(),
+            cost_source: t.cost_source.clone(),
+            gateway: t.gateway.clone(),
+            reverse_engineerable: t.is_reverse_engineerable,
+            feature_flags: t.feature_flags.clone(),
+            danger: if t.is_dangerous {
+                crate::danger::danger_info(&t.key, snap, game)
+            } else {
+                None
+            },
         });
     }
     nodes.sort_by(|a, b| {
@@ -580,7 +639,68 @@ pub fn analyse(snap: Option<&Snapshot>, game: &GameData, dlc: &DlcConfig) -> Tec
             }
         }),
         icon_jpeg: game.tech_icons.jpeg.clone(),
+        cost_mult: snap.and_then(|s| {
+            let size = s.economy.empire_size?;
+            let d = &game.world.defines;
+            let pen = d
+                .get("EMPIRE_SIZE_TECH_COST_PENALTY")
+                .copied()
+                .unwrap_or(0.002);
+            let base = d.get("EMPIRE_SIZE_BASE").copied().unwrap_or(100.0);
+            let setting = s
+                .galaxy
+                .iter()
+                .find(|(k, _)| k == "technology")
+                .and_then(|(_, v)| v.parse::<f64>().ok())
+                .unwrap_or(1.0);
+            Some(setting * (1.0 + pen * (size - base).max(0.0)))
+        }),
+        empire_size: snap.and_then(|s| s.economy.empire_size),
+        cost_setting: snap.and_then(|s| {
+            s.galaxy
+                .iter()
+                .find(|(k, _)| k == "technology")
+                .and_then(|(_, v)| v.parse::<f64>().ok())
+        }),
+        danger_rules: game
+            .danger_rules
+            .iter()
+            .map(|r| DangerRuleView {
+                kind: r.kind.clone(),
+                key: r.key.clone(),
+                name: r.name.clone(),
+                modifier: r.modifier.clone(),
+                modifier_name: Some(modifier_name(game, &r.modifier)),
+                value: r.value,
+                active: snap.map(|s| match r.kind.as_str() {
+                    "Policy" => s.policies.iter().any(|p| p.selected == r.key),
+                    "Ethic" => s.empire.ethics.contains(&r.key),
+                    "Civic" => s.empire.civics.contains(&r.key),
+                    "Tradition" => s.traditions.picks.contains(&r.key),
+                    "Ascension perk" => s.traditions.ascension_perks.contains(&r.key),
+                    _ => false,
+                }),
+            })
+            .collect(),
     }
+}
+
+/// A modifier line with the game's name for it.
+fn effect(game: &GameData, key: &str, value: f64) -> Effect {
+    let percent = key.ends_with("_mult")
+        || (!key.ends_with("_add") && value.abs() < 1.0 && value.fract() != 0.0);
+    let name = modifier_name(game, key);
+    Effect {
+        key: key.to_string(),
+        name,
+        value,
+        percent,
+    }
+}
+
+/// The game's name for a modifier (see `stellaris_gamedata::world::modifier_name`).
+pub fn modifier_name(game: &GameData, key: &str) -> String {
+    stellaris_gamedata::world::modifier_name(&game.loc, key)
 }
 
 fn area_rank(a: &str) -> usize {

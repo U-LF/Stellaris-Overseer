@@ -86,6 +86,17 @@ impl Localisation {
         Some(self.render(raw, &[], 0))
     }
 
+    /// Resolved text with `$NAME$` variables filled in, also inside any
+    /// key it refers to (`CALLED_BY_TRADE_DEAL` → `$CALLED_BY_ALLY$` → "Ally of $CALLER$").
+    pub fn text_with(&self, key: &str, vars: &[(&str, &str)]) -> Option<String> {
+        let raw = self.entries.get(key)?;
+        let vars: Vec<(String, String)> = vars
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        Some(self.render(raw, &vars, 0))
+    }
+
     /// Resolved text, or the key itself when localisation has no entry.
     pub fn display(&self, key: &str) -> String {
         self.text(key).unwrap_or_else(|| key.to_string())
@@ -244,7 +255,7 @@ impl Localisation {
                         out.push_str(v);
                     } else if depth < MAX_DEPTH && !name.is_empty() {
                         match self.entries.get(name) {
-                            Some(r) => out.push_str(&self.render(r, &[], depth + 1)),
+                            Some(r) => out.push_str(&self.render(r, vars, depth + 1)),
                             None => out.push_str(name),
                         }
                     }

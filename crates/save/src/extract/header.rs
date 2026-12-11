@@ -61,6 +61,43 @@ pub struct EmpireHeader {
     pub capital: Option<ColonyId>,
     pub founder_species: Option<SpeciesRef>,
     pub personality: Option<String>,
+    /// `flag`: the empire's flag (emblem, background, colour names).
+    pub flag: Option<EmpireFlag>,
+}
+
+/// `country.flag`: `icon` and `background` name files under `flags/`, and
+/// `colors` names the flag colours (`"null"` = unused slot).
+#[derive(Debug, Clone, Serialize, Default, PartialEq)]
+pub struct EmpireFlag {
+    pub emblem: Option<FlagLayer>,
+    pub background: Option<FlagLayer>,
+    pub colors: Vec<String>,
+}
+
+/// A flag texture: `flags/<category>/<file>`.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct FlagLayer {
+    pub category: String,
+    pub file: String,
+}
+
+fn flag(c: &Block) -> Option<EmpireFlag> {
+    let f = c.block("flag")?;
+    let layer = |k: &str| {
+        let b = f.block(k)?;
+        Some(FlagLayer {
+            category: b.string("category")?,
+            file: b.string("file")?,
+        })
+    };
+    Some(EmpireFlag {
+        emblem: layer("icon"),
+        background: layer("background"),
+        colors: f
+            .block("colors")
+            .map(|b| b.items_str().into_iter().map(String::from).collect())
+            .unwrap_or_default(),
+    })
 }
 
 pub fn empire_header(country_id: CountryId, c: &Block) -> EmpireHeader {
@@ -90,6 +127,7 @@ pub fn empire_header(country_id: CountryId, c: &Block) -> EmpireHeader {
         capital: c.u64("capital").map(ColonyId).and_then(ColonyId::some),
         founder_species: c.u64("founder_species_ref").map(SpeciesRef),
         personality: c.string("personality"),
+        flag: flag(c),
     }
 }
 

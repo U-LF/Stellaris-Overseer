@@ -85,7 +85,9 @@ fn mid_json() {
     let v: serde_json::Value = serde_json::from_str(&js).expect("valid json");
     assert_eq!(v["header"]["origin"]["key"], "origin_lost_colony");
     assert_eq!(v["header"]["origin"]["name"], "Lost Colony");
-    insta::assert_snapshot!("mid_json", js);
+    assert_eq!(js.lines().count(), 1, "the brief's JSON is compact");
+    // indented here so a change shows up as a readable diff
+    insta::assert_snapshot!("mid_json", serde_json::to_string_pretty(&v).unwrap());
 }
 
 #[test]
@@ -95,7 +97,7 @@ fn early_json() {
     };
     let v: serde_json::Value = serde_json::from_str(&js).expect("valid json");
     assert_eq!(v["header"]["date"], "2200.01.01");
-    insta::assert_snapshot!("early_json", js);
+    insta::assert_snapshot!("early_json", serde_json::to_string_pretty(&v).unwrap());
 }
 
 #[test]
@@ -246,7 +248,7 @@ fn megastructures_policies_and_edicts_in_economy() {
     for h in [
         "### Income by source",
         "### Expenses by source",
-        "### Megastructures",
+        "### Megastructure upkeep and construction",
         "### Colony production",
         "### Policies & edicts",
     ] {
@@ -255,6 +257,52 @@ fn megastructures_policies_and_edicts_in_economy() {
     assert!(md.contains(
         "- Being built: Dyson Swarm: Array at Angetenar by CNS Accommodator: 566 / 1080 days"
     ));
+    // what each one is worth is its own section, left out when only economy is asked for
+    assert!(!md.contains("## Megastructures"));
+
+    let cfg = ExportConfig::default().only("megastructures").unwrap();
+    let md = stellaris_export::render(&snap(MID), g, &cfg, Format::Markdown);
+    for h in ["## Megastructures", "### Yours", "### What to build next"] {
+        assert!(md.contains(h), "megastructures export misses {h}");
+    }
+    assert!(!md.contains("## Economy"));
+}
+
+#[test]
+fn brief_sections_follow_the_pick() {
+    let Some(g) = game() else {
+        return;
+    };
+    let cfg = ExportConfig::default()
+        .only_sections("empires,colonization")
+        .unwrap();
+    let md = stellaris_export::render(&snap(MID), g, &cfg, Format::Markdown);
+    assert!(md.contains("## Empires"));
+    assert!(md.contains("## New worlds in your borders"));
+    assert!(
+        md.contains("### Game setup"),
+        "the game setup comes with the header"
+    );
+    for absent in [
+        "## Economy",
+        "## Megastructures",
+        "## Planets",
+        "## Fleets",
+        "## Research",
+    ] {
+        assert!(!md.contains(absent), "{absent} was not asked for");
+    }
+    let js = stellaris_export::render(&snap(MID), g, &cfg, Format::Json);
+    let v: serde_json::Value = serde_json::from_str(&js).unwrap();
+    assert!(v.get("empires").is_some() && v.get("colonization").is_some());
+    assert!(v.get("megastructures").is_none() && v.get("economy").is_none());
+    // the JSON brief applies the same options as the Markdown: met empires only, no designs
+    for g in v["empires"]["groups"].as_array().unwrap() {
+        for c in g["empires"].as_array().unwrap() {
+            assert_eq!(c["met"], true);
+            assert!(c["designs"].as_array().unwrap().is_empty());
+        }
+    }
 }
 
 #[test]

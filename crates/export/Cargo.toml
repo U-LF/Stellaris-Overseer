@@ -7,6 +7,7 @@ edition.workspace = true
 stellaris-core.workspace = true
 stellaris-save.workspace = true
 stellaris-gamedata.workspace = true
+stellaris-techtree.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 toml.workspace = true
