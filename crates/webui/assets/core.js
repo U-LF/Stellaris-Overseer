@@ -1,5 +1,5 @@
 /* STATE WIRE core: state, routing + deep links, the top bar and live status, overlay windows
- * (Copy brief, save archive, manual) and the keyboard. Starts when the first save arrives. */
+ * (Copy brief, game setup, manual) and the keyboard. Starts when the first save arrives. */
 (function () {
   'use strict';
   const A = window.Overseer;
@@ -41,7 +41,25 @@
     info: '<circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M10.8 10.2h2.4v7.3h-2.4zM12 5.8a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z"/>',
     good: '<circle cx="12" cy="12" r="10"/><path class="k" d="M7 12.4l3.3 3.3L17.2 8.8l-1.7-1.7-5.2 5.2-1.6-1.6z"/>',
     copy: '<path d="M3 11.5L21 4l-5.5 16-4.2-6.3z"/>',
-    check: '<path d="M4 12.5l5 5L20.5 6l-2.4-2.4-9.1 9.1-2.6-2.6z"/>'
+    check: '<path d="M4 12.5l5 5L20.5 6l-2.4-2.4-9.1 9.1-2.6-2.6z"/>',
+    // wire control: the save being read (a dispatch sheet), follow the newest (a mast), a chosen save (a pin), every save (a cabinet)
+    save: '<path fill-rule="evenodd" d="M5 2h9.6L20 7.4V22H5zM14 3.6V8h4.4zM8 11.4h8.4v1.8H8zM8 14.8h8.4v1.8H8zM8 18.2h5.4V20H8z"/>',
+    live: '<path d="M12 7.25a2.1 2.1 0 1 1 0 4.2 2.1 2.1 0 0 1 0-4.2zM11 11.6h2l3.2 10.4h-2.5L12 16.6 10.3 22H7.8zM7.3 4.6l1.7 1.7a4.3 4.3 0 0 0 0 6.1l-1.7 1.7a6.7 6.7 0 0 1 0-9.5zM16.7 4.6a6.7 6.7 0 0 1 0 9.5l-1.7-1.7a4.3 4.3 0 0 0 0-6.1zM4.4 1.8l1.7 1.7a8.3 8.3 0 0 0 0 11.7l-1.7 1.7a10.7 10.7 0 0 1 0-15.1zM19.6 1.8a10.7 10.7 0 0 1 0 15.1l-1.7-1.7a8.3 8.3 0 0 0 0-11.7z"/>',
+    pin: '<path d="M8 2h8v2.2h-1.4v5l3.4 3.4V15h-4.8v7h-2.4v-7H6v-2.4l3.4-3.4v-5H8z"/>',
+    archive: '<path fill-rule="evenodd" d="M3 2.5h18V11H3zM3 13h18v8.5H3zM8.5 5.6h7v2.2h-7zM8.5 16.1h7v2.2h-7z"/>',
+    // whose empire (a pennant), human players (two busts), how things are shown (sliders), durations (an hourglass)
+    empire: '<path d="M4 2h2.4v20H4zM7.8 3.2H20l-3.4 4.6 3.4 4.6H7.8z"/>',
+    players: '<path d="M8 11a3.6 3.6 0 1 0 0-7.2A3.6 3.6 0 0 0 8 11zm8.5 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM1.5 20c0-3.6 2.9-6.6 6.5-6.6s6.5 3 6.5 6.6zm14 0c0-2.2-.8-4.2-2.2-5.6.9-.4 1.9-.6 3.2-.6 3 0 5.5 2.6 5.5 6.2z"/>',
+    display: '<path d="M3 6h9v2.4H3zM16.6 6H21v2.4h-4.4zM3 15.6h4.4V18H3zM12 15.6h9V18h-9zM12.2 3.6h4.2v7.2h-4.2zM7.6 13.2h4.2v7.2H7.6z"/>',
+    time: '<path d="M5 2h14v3.2c0 2.8-1.8 4.9-4.6 6.8 2.8 1.9 4.6 4 4.6 6.8V22H5v-3.2c0-2.8 1.8-4.9 4.6-6.8C6.8 10.1 5 8 5 5.2zm2.6 2.4v.8c0 1.8 1.5 3.4 4.4 5.2 2.9-1.8 4.4-3.4 4.4-5.2v-.8zm4.4 9.7c-2.4 1.5-3.7 2.8-4.2 4.3h8.4c-.5-1.5-1.8-2.8-4.2-4.3z"/>',
+    // intel (a telescope), everything the save knows (an eye), other empires off (a struck eye), needs more intel (a padlock)
+    intel: '<path d="M2.6 13.4l13-7.5 2.2 3.8-13 7.5zM15.66 5.4l3.46-2 2.6 4.5-3.46 2zM2.93 14.36l-1.73 1 1.2 2.08 1.73-1zM9.8 13h1.8l3.8 9h-2.3l-2.4-5.6L8.3 22H6z"/>',
+    look: '<path d="M12 5C6.6 5 3 9.6 1.6 12 3 14.4 6.6 19 12 19s9-4.6 10.4-7C21 9.6 17.4 5 12 5zm0 11.2a4.2 4.2 0 1 1 0-8.4 4.2 4.2 0 0 1 0 8.4zm0-2.4a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z"/>',
+    hidden: '<path d="M3.3 1.6L22.4 20.7l-1.7 1.7-3.6-3.6c-1.5.7-3.2 1.2-5.1 1.2-5.4 0-9-4.6-10.4-7 .9-1.5 2.5-3.8 4.9-5.4L1.6 3.3zM12 5c5.4 0 9 4.6 10.4 7-.7 1.2-1.8 2.8-3.3 4.2L16 13.1c.1-.4.2-.7.2-1.1A4.2 4.2 0 0 0 12 7.8c-.4 0-.8.1-1.1.2L8.6 5.7C9.7 5.3 10.8 5 12 5z"/>',
+    lock: '<path d="M6 10V7.5a6 6 0 0 1 12 0V10h1.5v12h-15V10zm2.6 0h6.8V7.5a3.4 3.4 0 0 0-6.8 0zM11 14.2v4h2v-4z"/>',
+    // search a list (a magnifier), back to your own empire (a return arrow)
+    find: '<path fill-rule="evenodd" d="M10 2.5a7.5 7.5 0 0 1 6 12l5.7 5.7-1.8 1.8-5.7-5.7A7.5 7.5 0 1 1 10 2.5zm0 2.6a4.9 4.9 0 1 0 0 9.8 4.9 4.9 0 0 0 0-9.8z"/>',
+    back: '<path d="M10 4L2 12l8 8v-5.2c5.4 0 9 1.6 12 5.2-1.2-5.6-4.8-10.4-12-11.2z"/>'
   };
   const H = MF.H = {
     esc, NF, LVG,
@@ -122,7 +140,7 @@
   let lastHash = null;
   function writeHash() {
     let h;
-    if (S.overlay === 'copy' || S.overlay === 'saves' || S.overlay === 'galaxy') h = S.overlay;
+    if (S.overlay === 'copy' || S.overlay === 'galaxy') h = S.overlay;
     else if (S.view === 'economy') h = 'economy/' + S.res;
     else if (S.view === 'planets' && S.planet != null) h = 'planets/' + S.planet;
     else if (S.view === 'planets' && S.ptab === 'new') h = 'planets/new';
@@ -138,7 +156,8 @@
     const h = decodeURIComponent(location.hash.slice(1));
     const i = h.indexOf('/');
     const a = (i < 0 ? h : h.slice(0, i)).toLowerCase(), b = i < 0 ? '' : h.slice(i + 1);
-    if (a === 'copy' || a === 'saves' || a === 'galaxy') { if (initial || !S.view) go('overview', {noHash: true}); openOverlay(a); return; }
+    if (a === 'copy' || a === 'galaxy') { if (initial || !S.view) go('overview', {noHash: true}); openOverlay(a); return; }
+    if (a === 'saves') { go(S.view || 'overview'); if (MF.ctl) MF.ctl.open('save'); return; }
     if (S.overlay && S.overlay !== 'help') closeOverlay(true);
     if (a === 'economy') { if (b && resList().some(r => r.key === b)) { S.res = b; LS.res = b; saveLS(); S.stale.add('economy'); } go('economy'); return; }
     if (a === 'planets') {
@@ -283,11 +302,7 @@
     const s = S.status, st = S.st;
     const mode = s.loading ? 'load' : s.error ? 'err' : s.pinned ? 'pin' : 'ok';
     document.body.dataset.status = mode;
-    $('#linkBtn').className = 'link ' + mode;
-    $('#lampTxt').textContent = {load: 'Receiving', err: 'No signal', pin: 'Fixed', ok: 'Live'}[mode];
-    $('#lkText').textContent = s.loading ? s.loading : s.error ? 'Problem loading the save' : s.pinned ? 'Showing a chosen save' : 'Following the newest save';
-    $('#lkSave').innerHTML = `<b>${esc(H.fileOf(st.save.name))}</b> · ${esc(st.save.modified)}`;
-    $('#lkSave').title = st.save.name;
+    if (MF.ctl) MF.ctl.status(mode);
     const b = $('#banner');
     b.classList.toggle('show', !!s.error && !s.loading);
     b.innerHTML = s.error && !s.loading ? `<b class="bn-tag">${H.g('critical')}NO SIGNAL</b><span class="bn-msg">${esc(s.error)}</span><span class="bn-note">Showing the last data received</span>` : '';
@@ -326,8 +341,7 @@
     renderView(S.view, false);
     if (S.planet != null) MF.views.planetWin && MF.views.planetWin(S.planet, true);
     if (S.overlay === 'copy') refreshCopy();
-    if (S.overlay === 'saves') renderSaves();
-    MF.toast('Updated from ' + H.fileOf(st.save.name));
+    if (!MF.ctl || !MF.ctl.state()) MF.toast('Updated from ' + H.fileOf(st.save.name));
   });
 
   // ------------------------------------------------------------------ windows
@@ -370,7 +384,6 @@
     if (S.overlay && S.overlay !== name) hideWin(S.overlay);
     S.overlay = name;
     if (name === 'copy') { renderCopy(); refreshCopy(); }
-    else if (name === 'saves') renderSaves();
     else if (name === 'help') renderHelp();
     else if (name === 'galaxy') MF.renderGalaxy();
     showWin(name);
@@ -441,37 +454,6 @@
     MF.toast(`Brief copied · ${copyText.length.toLocaleString('en-US')} characters · paste it into any AI chat`);
   }
 
-  // ---- save archive
-  let saveHi = 0, saveRows = [];
-  async function renderSaves() {
-    const w = $('#w-saves');
-    const d = await A.saves();
-    const cur = S.st.save.path;
-    saveRows = [null].concat(d.saves.map(s => s.path));
-    if (!w.innerHTML) saveHi = 0;
-    const rows = [`<button class="sv follow ${saveHi === 0 ? 'hi' : ''}" data-path="" data-i="0"><span class="mk">${d.pinned ? '○' : '●'}</span><span class="n"><b>FOLLOW THE NEWEST SAVE</b><span>Switches when the game writes a save or an autosave</span></span><span class="tags">${d.pinned ? '' : '<i class="stamp mini red">FOLLOWING</i>'}</span><span class="d"></span></button>`];
-    let dir = null;
-    d.saves.forEach((s, i) => {
-      const shown = s.path === cur, pin = d.pinned === s.path, dd = H.dirOf(s.name);
-      if (dd !== dir) { dir = dd; rows.push(`<div class="svdir">${esc(dd || 'save games')}</div>`); }
-      rows.push(`<button class="sv ${saveHi === i + 1 ? 'hi' : ''} ${shown ? 'shown' : ''}" data-path="${esc(s.path)}" data-i="${i + 1}" title="${esc(s.path)}"><span class="mk">${shown ? '▶' : ''}</span><span class="n"><b>${esc(H.fileOf(s.name))}</b></span><span class="tags">${shown ? '<i class="stamp mini ink">SHOWN NOW</i>' : ''}${pin ? '<i class="stamp mini">PINNED</i>' : ''}</span><span class="d">${esc(s.modified)}<small>${(s.size / 1048576).toFixed(1)} MB</small></span></button>`);
-    });
-    w.innerHTML = `${winTitle('ARCHIVE', 'SAVE ARCHIVE', `${d.saves.length} SAVES · ↑↓ ENTER`)}
-      <div class="wb" id="svList">${rows.join('')}${d.saves.length ? '' : '<div class="empty">No saves found.</div>'}</div>
-      <div class="wf"><p class="note"><b>▶</b> the save shown now · <b>PINNED</b> the save you chose · <kbd>F</kbd> follow the newest · picking one reloads the data</p></div>`;
-    w.querySelector('#svList').addEventListener('click', e => { const b = e.target.closest('.sv'); if (b) chooseSave(b.dataset.path || null); });
-    if (S.overlay === 'saves') { const hi = w.querySelector('.sv.hi'); if (hi) setTimeout(() => hi.focus({preventScroll: false}), 30); }
-  }
-  function chooseSave(path) {
-    closeOverlay();
-    A.selectSave(path);
-  }
-  function moveSave(d) {
-    saveHi = (saveHi + d + saveRows.length) % saveRows.length;
-    $$('#w-saves .sv').forEach(b => b.classList.toggle('hi', +b.dataset.i === saveHi));
-    const hi = $('#w-saves .sv.hi'); if (hi) { hi.focus({preventScroll: true}); hi.scrollIntoView({block: 'nearest'}); }
-  }
-
   // ---- manual: keys and marks only
   function renderHelp() {
     const states = Object.keys(MF.SG || {}).map(k => `<dt><span class="sgl s-${k}">${MF.SG[k]}</span></dt><dd>${esc(window.TT && TT.STATES[k] ? TT.STATES[k].label : k)}</dd>`).join('');
@@ -479,6 +461,7 @@
       <div class="wb" data-autofocus tabindex="-1"><div class="hlp">
         <div><div class="sub">KEYS</div><dl>
           <dt><kbd>1</kbd>–<kbd>${VIEWS.length}</kbd></dt><dd>switch view: ${VIEWS.map(v => v[1].toLowerCase()).join(' · ')}</dd>
+          <dt><kbd>O</kbd></dt><dd>wire control: which save, whose empire, how things are shown</dd>
           <dt><kbd>G</kbd></dt><dd>game setup: the galaxy settings of this save</dd>
           <dt><kbd>/</kbd></dt><dd>find: the planet filter on Planets, the tech search everywhere else</dd>
           <dt><kbd>ESC</kbd></dt><dd>close the top window · clear the tech selection</dd>
@@ -486,7 +469,6 @@
           <dt><kbd>?</kbd></dt><dd>this manual</dd>
           <dt><kbd>CTRL</kbd>+wheel</dt><dd>zoom the tech tree · drag to pan</dd>
           <dt><kbd>1</kbd>–<kbd>8</kbd> <kbd>M</kbd> <kbd>J</kbd> <kbd>P</kbd></dt><dd>in Copy brief: sections · markdown · JSON · preview; <kbd>ENTER</kbd> copies</dd>
-          <dt><kbd>↑</kbd> <kbd>↓</kbd> <kbd>F</kbd></dt><dd>in the save archive: pick a save · follow the newest</dd>
         </dl></div>
         <div><div class="sub">ALERTS</div><dl>
           <dt class="lvs">${H.lv('critical')}${H.lv('serious')}</dt><dd>critical · serious</dd>
@@ -507,6 +489,7 @@
   // ------------------------------------------------------------------ keyboard
   function escChain() {
     if (S.overlay) { closeOverlay(); return true; }
+    if (MF.ctl && MF.ctl.esc()) return true;
     if (S.planet != null) { closePlanet(); return true; }
     if (S.view === 'techtree' && MF.treeEsc && MF.treeEsc()) return true;
     return false;
@@ -520,7 +503,13 @@
   }
   document.addEventListener('keydown', e => {
     const t = e.target, inField = t && t.matches && t.matches('input, textarea, select');
-    if (e.key === 'Escape') { if (inField) { if (!t.value) { t.blur(); e.preventDefault(); } return; } if (escChain()) e.preventDefault(); return; }
+    if (e.key === 'Escape') {
+      // in wire control's find field Esc folds the band up, as the band says
+      if (inField && t.closest('#wc') && MF.ctl && MF.ctl.esc()) { e.preventDefault(); return; }
+      if (inField) { if (!t.value) { t.blur(); e.preventDefault(); } return; }
+      if (escChain()) e.preventDefault();
+      return;
+    }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     // overlay keys
     if (S.overlay === 'copy' && !inField) {
@@ -532,15 +521,10 @@
       if (e.key.length === 1) { e.preventDefault(); return; }
       return;
     }
-    if (S.overlay === 'saves' && !inField) {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); moveSave(e.key === 'ArrowDown' ? 1 : -1); return; }
-      if (e.key === 'f' || e.key === 'F') { e.preventDefault(); chooseSave(null); return; }
-      if (e.key.length === 1) { e.preventDefault(); return; }
-      return;
-    }
     if (inField) return;
     if (/^[1-9]$/.test(e.key) && VIEWS[+e.key - 1]) { e.preventDefault(); closeOverlay(true); go(VIEWS[+e.key - 1][0]); return; }
     if (e.key === 'g' || e.key === 'G') { e.preventDefault(); openOverlay('galaxy'); return; }
+    if ((e.key === 'o' || e.key === 'O') && MF.ctl) { e.preventDefault(); closeOverlay(true); MF.ctl.toggle(); return; }
     if (S.planet != null && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); MF.views.planetStep(e.key === 'ArrowRight' ? 1 : -1); return; }
     if (e.key === '?') { e.preventDefault(); openOverlay('help'); return; }
     if (e.key === '/') { e.preventDefault(); find(); return; }
@@ -549,8 +533,10 @@
   // ------------------------------------------------------------------ start (on the first save)
   MF.start = function () {
     document.body.classList.remove('booting');
+    if (MF.ctl) MF.ctl.mount();
     renderHeader();
     renderStatus();
     applyHash(true);
+    if (MF.ctl) MF.ctl.state();
   };
 })();

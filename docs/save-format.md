@@ -72,6 +72,10 @@ player= { { name="unknown" country=0 } }
 | `player[0].country` | The human player's country ID (**auto-detected player**). |
 | `player[0].name` | Multiplayer name (`"unknown"` in single player). |
 
+In multiplayer the block has one entry per human player, in the save's order,
+each with its own `name` and `country`. The dashboard lists them all and asks
+once per campaign which one is yours; with no answer it shows the first.
+
 Database blocks used: `country`, `colony`, `planets.planet`, `pop_groups`,
 `pop_jobs`, `districts`, `zone_slots`, `zones`, `buildings`,
 `construction.queue_mgr.queues`, `construction.item_mgr.items`, `species_db`,
@@ -676,6 +680,13 @@ start plus the `TRUCE_YEARS` define (10 in 4.6.2).
 
 "Met" means the player's own relation with that country has `contact = yes`.
 `intel_manager.intel` holds the player's intel level on each country.
+
+With **Your intel only** on, the Empires view shows each fact only at the intel
+level the game needs for it (from `common/intel_levels` and
+`common/intel_categories`, 4.6.2): government 10/40/70,
+diplomacy 20/50/80, economy, technology and military 30/60/90. Fleet power is
+exact at military 90, a word (Overwhelming to Pathetic, as in-game) from
+military 30, and hidden below. Empires you haven't met count as intel 0.
 
 ### federation.&lt;id&gt;
 

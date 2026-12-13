@@ -23,11 +23,7 @@
     </button></span>
     <span class="vw" id="verWarn"></span>
     <span class="sys-r">
-      <button class="link" id="linkBtn" data-act="overlay:saves" title="Choose a save">
-        <span class="lamp" id="lamp"><i></i><b id="lampTxt">LIVE</b></span>
-        <span class="lk-t"><b id="lkText">Following the newest save</b><span id="lkSave">–</span></span>
-        <span class="caretg" aria-hidden="true">▾</span>
-      </button>
+      <div class="ear" id="ctlEar"></div>
       <button class="cta" id="copyBtn" data-act="overlay:copy" title="Copy a status brief of your empire to paste into any AI chat">
         <svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5L21 4l-5.5 16-4.2-6.3z"/></svg><span>Copy brief</span>
       </button>
@@ -54,7 +50,6 @@
   <div class="scrim" id="scrim"></div>
   <section class="win win-planet" id="w-planet" role="dialog" aria-label="Planet record"></section>
   <section class="win win-copy" id="w-copy" role="dialog" aria-label="Copy brief"></section>
-  <section class="win win-saves" id="w-saves" role="dialog" aria-label="Choose a save"></section>
   <section class="win win-help" id="w-help" role="dialog" aria-label="Operator manual"></section>
   <section class="win win-galaxy" id="w-galaxy" role="dialog" aria-label="Game setup"></section>
   <div class="toast" id="toast" role="status"></div>
@@ -63,6 +58,7 @@
 <script src="/assets/overseer.js"></script>
 <script src="/assets/techtree.js"></script>
 <script src="/assets/core.js"></script>
+<script src="/assets/control.js"></script>
 <script src="/assets/views.js"></script>
 <script src="/assets/tree.js"></script>
 <script src="/assets/world.js"></script>

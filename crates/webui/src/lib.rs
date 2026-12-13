@@ -47,6 +47,11 @@ const ASSETS: &[(&str, &str, &str)] = &[
         include_str!("../assets/core.js"),
     ),
     (
+        "control.js",
+        "text/javascript; charset=utf-8",
+        include_str!("../assets/control.js"),
+    ),
+    (
         "views.js",
         "text/javascript; charset=utf-8",
         include_str!("../assets/views.js"),
@@ -103,6 +108,10 @@ struct Bundle {
     banner_png: Option<Vec<u8>>,
     /// Goes into art URLs, so a different game version gets fresh images.
     art_version: String,
+    /// The folder of the shown save: an empire choice holds for that campaign only.
+    campaign: Option<PathBuf>,
+    /// The empire chosen on the page couldn't be shown (the save's player is shown instead).
+    choice_failed: bool,
 }
 
 #[derive(Default)]
@@ -112,6 +121,9 @@ struct Shared {
     loading: Option<String>,
     error: Option<String>,
     pinned: Option<PathBuf>,
+    /// The empire chosen on the page, for the campaign (save folder) it was chosen in.
+    /// Unset: the save's own player (or `player_country` from the config).
+    empire: Option<(PathBuf, u64)>,
     wake: bool,
 }
 
@@ -212,11 +224,16 @@ fn bind(port: u16) -> Result<(tiny_http::Server, u16)> {
 /// bundle when the save or export.toml changes.
 fn loader(app: Arc<App>) {
     let interval = Duration::from_millis(app.cfg.raw.watch.poll_interval_ms.max(500));
-    let mut last_sig: Option<(PathBuf, SystemTime, u64, Option<SystemTime>)> = None;
+    type Sig = (PathBuf, SystemTime, u64, Option<SystemTime>, Option<u64>);
+    let mut last_sig: Option<Sig> = None;
     loop {
-        let (pinned, force) = {
+        let (pinned, empire, force) = {
             let mut s = app.lock();
-            (s.pinned.clone(), std::mem::take(&mut s.wake))
+            (
+                s.pinned.clone(),
+                s.empire.clone(),
+                std::mem::take(&mut s.wake),
+            )
         };
         let target = match &pinned {
             Some(p) => file_info(p),
@@ -224,20 +241,31 @@ fn loader(app: Arc<App>) {
         };
         match target {
             Ok(info) => {
-                let sig = (
+                let country = empire
+                    .as_ref()
+                    .filter(|(dir, _)| info.path.parent() == Some(dir.as_path()))
+                    .map(|(_, c)| *c);
+                let mut sig = (
                     info.path.clone(),
                     info.modified,
                     info.size,
                     mtime(app.cfg.export_config.as_deref()),
+                    country,
                 );
                 if force || last_sig.as_ref() != Some(&sig) {
                     app.lock().loading = Some(info.display_name());
                     let started = Instant::now();
-                    let result = build(&app.cfg, &info);
+                    let result = build(&app.cfg, &info, country);
                     let mut s = app.lock();
                     s.loading = None;
                     match result {
                         Ok(mut b) => {
+                            // a choice that can't be shown is dropped, so it isn't tried (and
+                            // warned about) again with every new save
+                            if b.choice_failed {
+                                s.empire = None;
+                                sig.4 = None;
+                            }
                             s.gen += 1;
                             b.state_json = finish_state(&b.state_json, s.gen, started.elapsed());
                             s.bundle = Some(Arc::new(b));
@@ -272,9 +300,30 @@ fn loader(app: Arc<App>) {
     }
 }
 
-fn build(cfg: &ResolvedConfig, info: &SaveFileInfo) -> Result<Bundle> {
+/// `country`: the empire chosen on the page, shown instead of the save's player.
+/// If it can't be shown (gone from this save, say), the save's player is shown
+/// and `viewing.note` says why.
+fn build(cfg: &ResolvedConfig, info: &SaveFileInfo, country: Option<u64>) -> Result<Bundle> {
     let save = load_save(&info.path).with_context(|| format!("loading {}", info.path.display()))?;
-    let snap = stellaris_save::snapshot(&save, cfg.raw.player_country)?;
+    let players = stellaris_save::extract::list_players(&save.gamestate)?;
+    let (snap, note) = match country {
+        Some(c) => match stellaris_save::snapshot(&save, Some(c)) {
+            Ok(s) => (s, None),
+            Err(e) => (
+                stellaris_save::snapshot(&save, cfg.raw.player_country)?,
+                Some(format!("Could not show that empire from this save ({e})")),
+            ),
+        },
+        None => (
+            stellaris_save::snapshot(&save, cfg.raw.player_country)?,
+            None,
+        ),
+    };
+    // whose empire the save shows when nothing is chosen on the page
+    let default_country = cfg
+        .raw
+        .player_country
+        .or_else(|| players.first().map(|p| p.country.0));
     let game = stellaris_gamedata::cache::load_cached(
         cfg.require_game_path()?,
         &cfg.cache_dir,
@@ -316,6 +365,21 @@ fn build(cfg: &ResolvedConfig, info: &SaveFileInfo) -> Result<Bundle> {
             "size": info.size,
         },
         "loaded_at": fmt_time(SystemTime::now()),
+        // human players in the save ("unknown" is the name single player records)
+        "players": players
+            .iter()
+            .map(|p| json!({
+                "name": p.name.as_deref().filter(|n| !n.is_empty() && *n != "unknown"),
+                "country": p.country.0,
+            }))
+            .collect::<Vec<_>>(),
+        // the empire this data is for, and whether the page chose it
+        "viewing": {
+            "country": snap.player.country.0,
+            "default": default_country,
+            "chosen": country.is_some() && note.is_none(),
+            "note": note,
+        },
         "report": report_json,
         "sections": SECTIONS,
         "next": next_summary(&tree),
@@ -340,6 +404,8 @@ fn build(cfg: &ResolvedConfig, info: &SaveFileInfo) -> Result<Bundle> {
         emblem_png,
         banner_png,
         art_version,
+        campaign: info.path.parent().map(Path::to_path_buf),
+        choice_failed: country.is_some() && note.is_some(),
     })
 }
 
@@ -894,6 +960,35 @@ fn handle(app: &App, mut req: tiny_http::Request, port: u16) -> Result<()> {
                 &json!({ "pinned": chosen.map(|p| p.display().to_string()) }),
             )
         }
+        (Post, "/api/empire") => {
+            let mut body = String::new();
+            req.as_reader().take(64 * 1024).read_to_string(&mut body)?;
+            let v: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
+            // a country ID from the save, or null for the save's own player
+            let country = match v.get("country") {
+                None | Some(Value::Null) => None,
+                Some(n) => match n.as_u64() {
+                    Some(c) => Some(c),
+                    None => {
+                        return send_json(
+                            req,
+                            400,
+                            &json!({ "error": "country must be a number or null" }),
+                        )
+                    }
+                },
+            };
+            let mut s = app.lock();
+            // the choice holds for the campaign of the save shown; before the first save there is none
+            let Some(campaign) = s.bundle.as_ref().map(|b| b.campaign.clone()) else {
+                drop(s);
+                return send_json(req, 503, &json!({ "error": "no save loaded yet" }));
+            };
+            s.empire = country.zip(campaign).map(|(c, dir)| (dir, c));
+            drop(s);
+            app.wake();
+            send_json(req, 200, &json!({ "country": country }))
+        }
         (Post, "/api/reload") => {
             app.wake();
             send_json(req, 200, &json!({ "ok": true }))
@@ -936,7 +1031,7 @@ mod tests {
             return;
         }
         let info = file_info(&root.join("tests/fixtures/mid_2264_06_07.sav")).unwrap();
-        let b = build(&cfg, &info).unwrap();
+        let b = build(&cfg, &info, None).unwrap();
         let v: Value =
             serde_json::from_str(&finish_state(&b.state_json, 7, Duration::from_millis(5)))
                 .unwrap();
@@ -1004,6 +1099,36 @@ mod tests {
         assert!(rules.iter().any(
             |r| r["key"] == "research_restriction_dangerous_forbidden" && r["kind"] == "Policy"
         ));
+
+        // single player: one player, no name; the save's own empire is shown and nothing was chosen
+        assert_eq!(v["players"], json!([{ "name": null, "country": 0 }]));
+        assert_eq!(v["viewing"]["country"], 0);
+        assert_eq!(v["viewing"]["default"], 0);
+        assert_eq!(v["viewing"]["chosen"], false);
+
+        // another empire chosen on the page: everything is built from its side
+        let other = v["report"]["empires"]["groups"][0]["empires"][0].clone();
+        let id = other["id"].as_u64().unwrap();
+        let b2 = build(&cfg, &info, Some(id)).unwrap();
+        let v2: Value = serde_json::from_str(&b2.state_json).unwrap();
+        assert_eq!(v2["viewing"]["country"], id);
+        assert_eq!(v2["viewing"]["chosen"], true);
+        assert_eq!(v2["report"]["header"]["empire_name"], other["name"]);
+        assert_eq!(v2["report"]["empires"]["you"]["id"], id);
+        // the save's player is now one of the others
+        assert!(v2["report"]["empires"]["groups"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .flat_map(|g| g["empires"].as_array().unwrap())
+            .any(|c| c["id"] == 0));
+
+        // a country the save doesn't have: back to the save's player, with a note
+        let b3 = build(&cfg, &info, Some(987_654_321)).unwrap();
+        let v3: Value = serde_json::from_str(&b3.state_json).unwrap();
+        assert_eq!(v3["viewing"]["country"], 0);
+        assert_eq!(v3["viewing"]["chosen"], false);
+        assert!(v3["viewing"]["note"].as_str().is_some());
     }
 
     /// The page and all its files, as served.
@@ -1029,6 +1154,11 @@ mod tests {
             "['techtree', 'TECH TREE']",
             "WHAT IT DOES",
             "DANGEROUS TECH",
+            // wire control: the masthead table, the band, the empire question
+            "id=\"ctlEar\"",
+            "/api/empire",
+            "WHICH EMPIRE IS YOURS?",
+            "FOLD UP",
         ] {
             assert!(all.contains(needle), "missing {needle}");
         }

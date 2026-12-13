@@ -42,12 +42,13 @@ It also builds a status brief you can paste into any AI chat.
 | | |
 |---|---|
 | **Live dashboard** | Follows your newest save and autosave and refreshes within seconds of the game writing one. Eight views, keyboard driven (keys 1 to 8). It prints in your empire's own flag colours, with your real flag pattern on the overview. |
+| **Wire control** | The small table in the masthead: which save to read (follow the newest, or pick any save from a list by day), whose side to see (view the game as any empire; in multiplayer it asks once which empire is yours), and how things are shown (durations in years and months or in decimal years; other empires in full, only as far as your intel reaches, or hidden). |
 | **Needs attention** | Alerts that follow the game's own thresholds: resources about to run out, war exhaustion in your wars, unstable or crime-ridden colonies, housing and amenity shortages, idle research, capacity over the limit, and pops idle while jobs stay open. Repeated problems collapse into one line. |
 | **Economy** | Every resource's income and spending by source, which colonies make or use it, and your policies and edicts. |
 | **Planets and new worlds** | Each colony's stability, housing, amenities, jobs, pops and districts. Worlds in your borders to settle now, to terraform first and into what, and the strongest worlds you could have. |
 | **Megastructures** | Yours, stage by stage, with output, upkeep, value and payback. What to build next, ranked by value, with the best sites in your borders, your neighbours' and the rest of the galaxy, plus what's still locked and what unlocks it. |
 | **Military** | Fleet power per fleet, hull mix, stations, civilian fleets, starbases and outposts. |
-| **Empires and war check** | Every empire grouped as normal, fallen or marauder, with fleet power, hulls, ship designs and their loadouts, species and habitability, planets and resources. **War check** shows who would fight on each side if you declared war on one of them, following the game's own rules for federations, defensive pacts, guarantees, overlords and subjects. |
+| **Empires and war check** | Every empire grouped as normal, fallen or marauder, with fleet power, hulls, ship designs and their loadouts, species and habitability, planets and resources. **War check** shows who would fight on each side if you declared war on one of them, following the game's own rules for federations, defensive pacts, guarantees, overlords and subjects. With **Your intel only** on, each empire shows only what your intel on it would show in-game, with an intel ladder of what unlocks next. |
 | **Research and tech tree** | What each tech costs *your* empire and how long it will take at your research income and speed bonuses. A left-to-right tech tree with real icons, which techs you can get, why some may be unavailable, what each tech does and unlocks, and for dangerous techs what the danger is. |
 | **Status brief** | One click copies your empire's state as Markdown or JSON, ready to paste into any AI chat. Pick the sections; `export.toml` controls the detail. |
 | **Offline tech tree page** | `techtree.html` is a single self-contained file that works without the app. |
@@ -60,6 +61,7 @@ It also builds a status brief you can paste into any AI chat.
 | ![Megastructures](docs/screenshots/megastructures.png) **Megastructures**: value stage by stage and the best place to build next. | ![Military](docs/screenshots/military.png) **Military**: your order of battle. |
 | ![War check](docs/screenshots/war-check.png) **War check**: who joins each side, and why. | ![Research](docs/screenshots/research.png) **Research**: real cost and time left, per area. |
 | ![Tech tree](docs/screenshots/tech-tree.png) **Tech tree**: a tech's cost, effects and dangers. | ![Copy brief](docs/screenshots/copy-brief.png) **Copy brief**: Markdown or JSON for any AI chat. |
+| ![Wire control](docs/screenshots/wire-control.png) **Wire control**: pick the save, whose side to see, and how things are shown. | ![Your intel only](docs/screenshots/intel.png) **Your intel only**: other empires as far as your intel reaches, and what unlocks next. |
 
 ### Your empire, your colours
 
@@ -108,7 +110,7 @@ The dashboard takes its colours from your empire's flag, and the overview shows 
    .\target\release\stellaris-overseer.exe ui
    ```
 
-The program is a single file, `stellaris-overseer.exe`, and can be copied anywhere. No config file is needed. To override a path, run `stellaris-overseer config init` and edit the `stellaris-overseer.toml` it writes (see [stellaris-overseer.example.toml](stellaris-overseer.example.toml)).
+The program is a single file, `stellaris-overseer.exe`, and can be copied anywhere. No config file is needed. If it can't find the game or your saves, the message says where it looked and what to put in the config. To override a path, run `stellaris-overseer config init` and edit the `stellaris-overseer.toml` it writes (see [stellaris-overseer.example.toml](stellaris-overseer.example.toml)).
 
 ## Usage
 
@@ -134,9 +136,9 @@ stellaris-overseer techtree --open
 
 ### Dashboard tips
 
-- **Keys:** `1`–`8` switch views, `/` searches, `Esc` closes, `?` shows every shortcut.
+- **Keys:** `1`–`8` switch views, `O` opens wire control, `/` searches, `Esc` closes, `?` shows every shortcut.
 - Click anything for its details: a colony, a megastructure, an empire, a tech.
-- The save box in the top bar pins an older save or goes back to following the newest.
+- Wire control (the table at the top right, or `O`) pins an older save or goes back to following the newest, switches whose empire you see, and changes how durations and other empires are shown. Your display choices are remembered in the browser.
 - **Tech tree:** click a tech to light its path back to the start in gold and its next steps in blue. The round button on a card folds the branch after it. Drag to move, `Ctrl` + wheel to zoom, **Hide researched** shows only what you can still get.
 
 ## The status brief

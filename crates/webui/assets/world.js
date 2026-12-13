@@ -163,7 +163,7 @@
   // a tiny bar per stage: how the value grows stage by stage
   const spark = rows => `<span class="spk" title="${esc(rows.map(r => `${ROMAN[r.stage]} ${worth(r.net_value)}`).join(' · '))}">${(() => { const mx = Math.max(1e-9, ...rows.map(r => Math.abs(r.net_value))); return rows.map(r => `<i class="${r.net_value < 0 ? 'neg' : ''}" style="height:${Math.max(8, Math.round(Math.abs(r.net_value) / mx * 100))}%"></i>`).join(''); })()}</span>`;
   // the long working, kept as a tooltip
-  const workNote = lines => lines.filter(Boolean).length ? `<span class="wk" tabindex="0" title="${esc(lines.filter(Boolean).join('\n'))}">ⓘ HOW THIS IS WORKED OUT</span>` : '';
+  const workNote = lines => lines.filter(Boolean).length ? `<span class="wk" tabindex="0" title="${esc(lines.filter(Boolean).map(TT.durWords).join('\n'))}">ⓘ HOW THIS IS WORKED OUT</span>` : '';
   // which prices every megastructure value uses, and the bonuses in its times and costs
   const trim2 = v => String(Math.round(v * 100) / 100);
   const priceNote = m => {
@@ -209,7 +209,7 @@
         <span class="mnm"><b>${esc(o.kind.name)}</b><small>${esc(o.location || o.system || '–')}${o.mode ? ` · ${esc(o.mode.replace(/^Process:\s*/, ''))}` : ''}</small>${o.stages ? `<span class="stp" title="Stage ${o.stage} of ${o.stages}">${H.cells(o.stage, o.stages)}</span>` : ''}</span>
         <span class="mflow">${Object.keys(gives).length ? `<span class="mg-in">${chips(gives, '+')}</span>` : '<span class="faint">no output</span>'}<span class="arr">for</span><span class="mg-out">${Object.keys(o.upkeep || {}).length ? chips(Object.fromEntries(Object.entries(o.upkeep).map(([k, x]) => [k, -x]))) : '<span class="faint">no upkeep</span>'}</span></span>
         <span class="mval"><span class="stamp mini ${VCLS[v.cls] || ''}">${esc(up(v.verdict || ''))}</span>${mx != null ? `<b title="Output worth ${A.num(v.output_value, 0)} trade a month at today's market prices, upkeep ${A.num(v.upkeep_value, 0)}">${ret(mx)}</b>` : ''}</span>
-        <span class="mwy">${esc(v.why || '')}${nextLine ? `<span class="nx">${nextLine}</span>` : ''}</span>
+        <span class="mwy">${esc(TT.durWords(v.why || ''))}${nextLine ? `<span class="nx">${nextLine}</span>` : ''}</span>
       </summary>
       <div class="mgd">
         ${ladderTable(st, o.ladder, o.family_name, o.stage, chips)}
@@ -272,7 +272,7 @@
         : c.effects.length ? `<small>${esc(c.effects.slice(0, 2).map(e => effVal(e) + ' ' + e.name).join(' · '))}</small>` : '';
       return `<details class="mgc ${lock ? 'off' : ''}"><summary>
         <span class="vd">${c.rank ? `<span class="crk">${String(c.rank).padStart(2, '0')}</span>` : `<span class="lck">${H.g('warning')}</span>`}</span>
-        <span class="nm">${H.img('megastructures', c.icon_key, 'mgi s') || ''}<span><b>${esc(c.name)}</b>${lock ? `<em class="need">${esc(lock.replace(/^Needs /, 'NEEDS ').replace(/^No site in your systems$/, 'NO SITE IN YOUR SYSTEMS').replace(/^At your cap/, 'AT YOUR CAP'))}</em>` : ''}<small><span class="stamp mini ${lock ? '' : vcls(c.verdict)}">${esc(up(c.verdict))}</span>${esc(c.why || '')}</small></span></span>
+        <span class="nm">${H.img('megastructures', c.icon_key, 'mgi s') || ''}<span><b>${esc(c.name)}</b>${lock ? `<em class="need">${esc(lock.replace(/^Needs /, 'NEEDS ').replace(/^No site in your systems$/, 'NO SITE IN YOUR SYSTEMS').replace(/^At your cap/, 'AT YOUR CAP'))}</em>` : ''}<small><span class="stamp mini ${lock ? '' : vcls(c.verdict)}">${esc(up(c.verdict))}</span>${esc(TT.durWords(c.why || ''))}</small></span></span>
         <span class="cs">${costChips(st, c.cost)}${c.alloy_months != null ? `<small>${c.alloy_months >= 24 ? A.num(c.alloy_months / 12, 1) + ' yrs' : Math.max(1, Math.round(c.alloy_months)) + ' mo'} of your alloys</small>` : ''}</span>
         <span class="tm"><b>${span(c.days)}</b><small>done ~${esc((dateAfter(st, c.days) || '').slice(0, 4))}</small></span>
         <span class="gv">${makes}</span>

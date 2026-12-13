@@ -17,7 +17,8 @@ use stellaris_core::name::NameTemplate;
 use stellaris_core::Result;
 
 pub use header::{
-    country_block, detect_player, empire_header, EmpireFlag, EmpireHeader, FlagLayer, PlayerInfo,
+    country_block, detect_player, empire_header, list_players, EmpireFlag, EmpireHeader, FlagLayer,
+    PlayerEntry, PlayerInfo,
 };
 
 use crate::gamestate::{Database, Gamestate};

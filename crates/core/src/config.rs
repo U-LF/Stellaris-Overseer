@@ -112,7 +112,16 @@ impl Config {
         let text = std::fs::read_to_string(path)
             .map_err(|e| OverseerError::Config(format!("cannot read {}: {e}", path.display())))?;
         Self::from_toml_str(&text).map_err(|e| match e {
-            OverseerError::Config(m) => OverseerError::Config(format!("{}: {m}", path.display())),
+            OverseerError::Config(m) => {
+                // the usual slip: a Windows path in double quotes, where \ starts an escape code
+                let hint = if m.contains("escape") {
+                    "\nIn TOML a backslash inside double quotes starts an escape code: write the path \
+                     in single quotes ('D:\\Games\\Stellaris') or with forward slashes (\"D:/Games/Stellaris\")."
+                } else {
+                    ""
+                };
+                OverseerError::Config(format!("{}: {m}{hint}", path.display()))
+            }
             other => other,
         })
     }
@@ -217,6 +226,122 @@ impl Config {
     }
 }
 
+/// A Stellaris install folder: the game's own definitions live in common/.
+fn is_install(p: &Path) -> bool {
+    p.join("common").join("technology").is_dir()
+}
+
+/// The config file sets no game_path but has one behind a `#`.
+fn game_path_commented_out(text: &str) -> bool {
+    let set = text
+        .lines()
+        .any(|l| l.trim_start().starts_with("game_path"));
+    !set && text.lines().any(|l| {
+        l.trim_start()
+            .strip_prefix('#')
+            .is_some_and(|r| r.trim_start().starts_with("game_path"))
+    })
+}
+
+/// Where a config file is looked for: the current folder, next to the exe and the
+/// app's folder in %APPDATA%.
+fn config_dirs() -> Vec<PathBuf> {
+    let mut v = vec![PathBuf::from(".")];
+    if let Some(dir) = std::env::current_exe()
+        .ok()
+        .and_then(|e| e.parent().map(Path::to_path_buf))
+    {
+        v.push(dir);
+    }
+    if let Some(cfg) = dirs::config_dir() {
+        v.push(cfg.join(APP_DIR));
+    }
+    v
+}
+
+/// stellaris-overseer.toml.txt files: Notepad adds .txt and Explorer hides it.
+fn toml_txt_near(dirs: &[PathBuf]) -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = Vec::new();
+    for d in dirs {
+        let p = d.join(format!("{CONFIG_FILE_NAME}.txt"));
+        if p.is_file() && !out.iter().any(|x| same_path(x, &p)) {
+            out.push(p);
+        }
+    }
+    out
+}
+
+/// A game_path that isn't the install folder is usually one level off, or the
+/// game's own data folder (saves, mods) in Documents.
+fn bad_game_path_hint(p: &Path) -> Option<String> {
+    if !p.is_dir() {
+        return Some("That folder doesn't exist. Check the spelling of the path.".into());
+    }
+    if let Some(g) = install_inside(p) {
+        return Some(format!(
+            "The game is in a folder inside it: {}",
+            slashed(&g)
+        ));
+    }
+    if let Some(up) = install_above(p) {
+        return Some(format!(
+            "That's a folder inside the install. Use the install folder itself: {}",
+            slashed(&up)
+        ));
+    }
+    if p.join("save games").is_dir() || p.join("settings.txt").is_file() {
+        return Some(
+            "That's the game's own data folder (saves, mods, settings), not the folder it is installed in."
+                .into(),
+        );
+    }
+    None
+}
+
+/// The install folder inside p (p is the Steam or steamapps folder).
+fn install_inside(p: &Path) -> Option<PathBuf> {
+    [
+        p.join("steamapps").join("common").join("Stellaris"),
+        p.join("common").join("Stellaris"),
+        p.join("Stellaris"),
+    ]
+    .into_iter()
+    .find(|g| is_install(g))
+}
+
+/// The install folder p is inside (p is its common or localisation folder).
+fn install_above(p: &Path) -> Option<PathBuf> {
+    p.ancestors()
+        .skip(1)
+        .take(2)
+        .find(|a| is_install(a))
+        .map(Path::to_path_buf)
+}
+
+/// A path the way the config file takes it.
+fn slashed(p: &Path) -> String {
+    p.display().to_string().replace('\\', "/")
+}
+
+/// The closing advice, with the right folder as the example when it was found.
+fn set_game_path_line(source: Option<&Path>, found: Option<&Path>) -> String {
+    let file = match source {
+        Some(p) => p.display().to_string(),
+        None => format!("a new {CONFIG_FILE_NAME} next to stellaris-overseer.exe"),
+    };
+    let (lead, example) = match found {
+        Some(g) => ("", slashed(g)),
+        None => (
+            ", for example",
+            "D:/SteamLibrary/steamapps/common/Stellaris".to_string(),
+        ),
+    };
+    format!(
+        "To fix it, set game_path in {file} to the folder that holds stellaris.exe and the \
+         common and localisation folders{lead}:\n  game_path = '{example}'"
+    )
+}
+
 fn same_path(a: &Path, b: &Path) -> bool {
     let norm = |p: &Path| p.to_string_lossy().replace('\\', "/").to_lowercase();
     norm(a).trim_end_matches('/') == norm(b).trim_end_matches('/')
@@ -224,18 +349,69 @@ fn same_path(a: &Path, b: &Path) -> bool {
 
 impl ResolvedConfig {
     pub fn require_game_path(&self) -> Result<&Path> {
-        let p = self.game_path.as_deref().ok_or_else(|| {
-            OverseerError::Config(
-                "Stellaris install not found. Set game_path in stellaris-overseer.toml".into(),
-            )
-        })?;
-        if !p.join("common").join("technology").is_dir() {
-            return Err(OverseerError::Config(format!(
-                "game_path {} does not look like a Stellaris install (no common/technology)",
-                p.display()
-            )));
+        match self.game_path.as_deref() {
+            Some(p) if is_install(p) => Ok(p),
+            Some(p) => Err(OverseerError::Config(self.bad_game_path_help(p))),
+            None => Err(OverseerError::Config(self.no_game_path_help())),
         }
-        Ok(p)
+    }
+
+    /// What to tell someone whose Stellaris install wasn't found: where it looked,
+    /// the usual slips it can spot, and the line to add.
+    fn no_game_path_help(&self) -> String {
+        let mut s = String::from("Stellaris install not found.\n");
+        match crate::paths::detect_steam_path() {
+            Some(steam) => {
+                s.push_str("Looked for steamapps/common/Stellaris in these Steam libraries:\n");
+                for lib in crate::paths::steam_libraries(&steam) {
+                    s.push_str(&format!("  {}\n", lib.display()));
+                }
+            }
+            None => s.push_str(
+                "Steam wasn't found either (not in the registry or C:/Program Files (x86)/Steam).\n",
+            ),
+        }
+        let mut hints = Vec::new();
+        if let Some(src) = &self.source {
+            if game_path_commented_out(&std::fs::read_to_string(src).unwrap_or_default()) {
+                hints.push(format!(
+                    "game_path is commented out in {}: delete the # at the start of that line and put your install folder in it.",
+                    src.display()
+                ));
+            }
+        }
+        for txt in toml_txt_near(&config_dirs()) {
+            hints.push(format!(
+                "Found {}: Windows hid its .txt ending, so it isn't read. Rename it to {CONFIG_FILE_NAME}.",
+                txt.display()
+            ));
+        }
+        hints.push(
+            "Not playing through Steam (GOG, Microsoft Store/Xbox app, a standalone copy)? \
+             Set game_path to wherever that copy is installed."
+                .into(),
+        );
+        for h in hints {
+            s.push_str(&format!("- {h}\n"));
+        }
+        s.push_str(&set_game_path_line(self.source.as_deref(), None));
+        s
+    }
+
+    fn bad_game_path_help(&self, p: &Path) -> String {
+        let mut s = format!(
+            "game_path {} is not a Stellaris install folder: it has no common/technology folder.\n",
+            p.display()
+        );
+        if let Some(h) = bad_game_path_hint(p) {
+            s.push_str(&format!("- {h}\n"));
+        }
+        let found = install_inside(p).or_else(|| install_above(p));
+        s.push_str(&set_game_path_line(
+            self.source.as_deref(),
+            found.as_deref(),
+        ));
+        s
     }
 
     /// Default config text with the detected paths filled in.
@@ -299,6 +475,102 @@ mod tests {
     fn rejects_unknown_keys() {
         let e = Config::from_toml_str("gmae_path = 'x'").unwrap_err();
         assert!(e.to_string().contains("gmae_path"), "{e}");
+    }
+
+    /// A fresh folder under the system temp dir, removed when dropped.
+    struct Scratch(PathBuf);
+    impl Scratch {
+        fn new(name: &str) -> Self {
+            let p =
+                std::env::temp_dir().join(format!("overseer-cfg-{name}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&p);
+            std::fs::create_dir_all(&p).unwrap();
+            Scratch(p)
+        }
+        fn install(&self, rel: &str) -> PathBuf {
+            let g = rel.split('/').fold(self.0.clone(), |p, c| p.join(c));
+            std::fs::create_dir_all(g.join("common").join("technology")).unwrap();
+            g
+        }
+    }
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn spots_a_commented_out_game_path() {
+        assert!(game_path_commented_out(
+            "# game_path = 'C:/x'\nsave_dirs = []\n"
+        ));
+        assert!(game_path_commented_out("  #game_path='C:/x'"));
+        assert!(!game_path_commented_out(
+            "# game_path = 'C:/x'\ngame_path = 'D:/y'"
+        ));
+        assert!(!game_path_commented_out("save_dirs = []"));
+    }
+
+    #[test]
+    fn points_one_level_off_paths_at_the_install() {
+        let t = Scratch::new("hint");
+        let game = t.install("Steam/steamapps/common/Stellaris");
+        let steam = t.0.join("Steam");
+        let h = bad_game_path_hint(&steam).unwrap();
+        assert!(h.contains(&slashed(&game)), "{h}");
+        let h = bad_game_path_hint(&steam.join("steamapps")).unwrap();
+        assert!(h.contains("inside it"), "{h}");
+        let inner = game.join("localisation");
+        std::fs::create_dir_all(&inner).unwrap();
+        let h = bad_game_path_hint(&inner).unwrap();
+        assert!(
+            h.contains("folder inside the install") && h.contains(&slashed(&game)),
+            "{h}"
+        );
+        let data = t.0.join("Documents/Paradox Interactive/Stellaris");
+        std::fs::create_dir_all(data.join("save games")).unwrap();
+        assert!(bad_game_path_hint(&data).unwrap().contains("data folder"));
+        assert!(bad_game_path_hint(&t.0.join("nope"))
+            .unwrap()
+            .contains("doesn't exist"));
+        assert_eq!(bad_game_path_hint(&t.0), None);
+    }
+
+    #[test]
+    fn finds_a_config_saved_as_txt() {
+        let t = Scratch::new("txt");
+        assert!(toml_txt_near(std::slice::from_ref(&t.0)).is_empty());
+        std::fs::write(t.0.join("stellaris-overseer.toml.txt"), "game_path = 'x'").unwrap();
+        assert_eq!(toml_txt_near(&[t.0.clone(), t.0.clone()]).len(), 1);
+    }
+
+    #[test]
+    fn explains_a_wrong_game_path() {
+        let t = Scratch::new("bad");
+        t.install("Steam/steamapps/common/Stellaris");
+        let cfg = Config {
+            game_path: Some(t.0.join("Steam")),
+            auto_detect_save_dirs: Some(false),
+            ..Config::default()
+        }
+        .resolve_with(Some(t.0.join(CONFIG_FILE_NAME)), &t.0);
+        let e = cfg.require_game_path().unwrap_err().to_string();
+        assert!(e.contains("not a Stellaris install folder"), "{e}");
+        assert!(e.contains("inside it"), "{e}");
+        assert!(e.contains("set game_path in"), "{e}");
+        assert!(
+            e.contains("game_path = '") && e.contains("steamapps/common/Stellaris'"),
+            "{e}"
+        );
+    }
+
+    #[test]
+    fn hints_at_backslashes_in_double_quotes() {
+        let t = Scratch::new("toml");
+        let f = t.0.join(CONFIG_FILE_NAME);
+        std::fs::write(&f, "game_path = \"D:\\Games\\Stellaris\"\n").unwrap();
+        let e = Config::load(&f).unwrap_err().to_string();
+        assert!(e.contains("single quotes"), "{e}");
     }
 
     #[test]

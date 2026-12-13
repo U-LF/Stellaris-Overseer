@@ -159,7 +159,12 @@
   };
   // "15 months" under two years, then years and months ("3 years 10 months"), never decimal years
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-  const yearsMonths = mo => mo < 24 ? plural(mo, 'month') : plural(Math.floor(mo / 12), 'year') + (mo % 12 ? ' ' + plural(mo % 12, 'month') : '');
+  // durations: years and months, or decimal years when wire control's display says so (under two years: months either way)
+  const decimal = () => !!(window.MF && window.MF.pref && window.MF.pref('time') === 'dec');
+  const decYears = mo => { const y = Math.round(mo / 1.2) / 10; return `${y} ${y === 1 ? 'year' : 'years'}`; };
+  const yearsMonths = mo => mo < 24 ? plural(mo, 'month') : decimal() ? decYears(mo) : plural(Math.floor(mo / 12), 'year') + (mo % 12 ? ' ' + plural(mo % 12, 'month') : '');
+  // the same for a sentence the server wrote ("All stages take 13 years 7 months …")
+  const durWords = text => !decimal() || text == null ? text : String(text).replace(/(?<![\d.])(\d+) years?(?: (\d+) months?)?\b/g, (_, y, m) => decYears(+y * 12 + (+m || 0)));
   const timeText = m => m == null ? null : m < 1 ? 'under a month' : yearsMonths(Math.ceil(m));
   // Research speed for a tech: its area's bonus plus its categories' bonuses
   // (progress a month = research a month × (1 + speed), as the game counts it).
@@ -188,6 +193,6 @@
   window.TT = {
     data: D, techs: T, byKey, areas, AREA_NAME, STATES, RANK, order, WEIGHT_NOTE,
     stateOf: k => (byKey.get(k) || {}).state,
-    layout, elbow, ancestors, extraPrereqs, nextTier, progressText, costFor, costWhy, monthsFor, speedFor, speedWhy, timeText, yearsMonths, search, load
+    layout, elbow, ancestors, extraPrereqs, nextTier, progressText, costFor, costWhy, monthsFor, speedFor, speedWhy, timeText, yearsMonths, durWords, search, load
   };
 })();

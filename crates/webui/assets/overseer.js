@@ -10,6 +10,7 @@
  *   Overseer.status()            -> {loading, error, pinned}
  *   Overseer.saves()             -> Promise<{pinned, saves:[{name, path, modified, size}]}>
  *   Overseer.selectSave(path)    -> Promise; null = follow the newest save
+ *   Overseer.selectEmpire(id)    -> Promise; show the save from that country's side; null = the save's own player
  *   Overseer.exportText(sections, 'md'|'json') -> Promise<string>
  *   Overseer.copyText(text)      -> Promise; clipboard copy
  *   Overseer.alerts(state)       -> [{lv, text, act, target}] the "needs attention" list, worst first
@@ -234,6 +235,17 @@
     pollT = setTimeout(poll, 300);
   }
 
+  // the server rebuilds everything (header, flag, colours, every view) from the chosen empire's side
+  async function selectEmpire(country, label) {
+    setStatus({loading: label || 'Switching empire', error: null});
+    try {
+      await getJSON('/api/empire', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({country: country == null ? null : country})});
+    } catch (e) {
+      setStatus({loading: null, error: 'Could not switch empire: ' + e.message});
+    }
+    pollT = setTimeout(poll, 300);
+  }
+
   // ---------------------------------------------------------------- export (Copy brief)
   // in the brief's own order (the game setup always comes with the empire summary)
   const SECTIONS = [
@@ -267,7 +279,7 @@
     state: () => state, report: () => state && state.report, status: () => ({...status}),
     on(ev, cb) { subs[ev].add(cb); return () => subs[ev].delete(cb); },
     saves: () => getJSON('/api/saves'),
-    selectSave, exportText, copyText, SECTIONS,
+    selectSave, selectEmpire, exportText, copyText, SECTIONS,
     exportNote: 'The empire summary is always included. Fields follow export.toml.',
     start: poll,
     // helpers

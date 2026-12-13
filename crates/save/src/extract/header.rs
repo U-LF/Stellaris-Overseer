@@ -48,6 +48,35 @@ pub fn detect_player(gs: &Gamestate, override_country: Option<u64>) -> Result<Pl
     })
 }
 
+/// One entry of the save's `player` block: a human player and their country.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct PlayerEntry {
+    /// The player's name (`"unknown"` in single player).
+    pub name: Option<String>,
+    pub country: CountryId,
+}
+
+/// Every human player in the save, in the save's order: one entry in single
+/// player, one per player in multiplayer. Empty for an observer game.
+pub fn list_players(gs: &Gamestate) -> Result<Vec<PlayerEntry>> {
+    let Some(player) = gs.parse_top("player")? else {
+        return Ok(Vec::new());
+    };
+    Ok(player
+        .as_block()
+        .map(|b| {
+            b.item_blocks()
+                .filter_map(|e| {
+                    Some(PlayerEntry {
+                        name: e.string("name"),
+                        country: CountryId(e.u64("country")?),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default())
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct EmpireHeader {
     pub country: CountryId,
@@ -142,5 +171,42 @@ pub fn country_block(gs: &Gamestate, id: CountryId) -> Result<Block> {
             format!("country.{id}"),
             "country entry is not a block (deleted country?)",
         )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn gs(text: &str) -> Gamestate {
+        Gamestate::new(text.as_bytes().to_vec()).unwrap()
+    }
+
+    #[test]
+    fn lists_every_player() {
+        let g = gs("version=\"x\"\nplayer={\n{\nname=\"Kestrel\"\ncountry=0\n}\n{\nname=\"OldMoth\"\ncountry=16777236\n}\n}\nflag=1\n");
+        let p = list_players(&g).unwrap();
+        assert_eq!(
+            p,
+            vec![
+                PlayerEntry {
+                    name: Some("Kestrel".into()),
+                    country: CountryId(0)
+                },
+                PlayerEntry {
+                    name: Some("OldMoth".into()),
+                    country: CountryId(16777236)
+                },
+            ]
+        );
+        // the first player is the one shown by default
+        assert_eq!(detect_player(&g, None).unwrap().country, CountryId(0));
+    }
+
+    #[test]
+    fn no_player_block_means_no_players() {
+        assert!(list_players(&gs("version=\"x\"\nflag=1\n"))
+            .unwrap()
+            .is_empty());
     }
 }
