@@ -4,7 +4,8 @@ use std::path::{Path, PathBuf};
 
 pub const STELLARIS_APP_ID: &str = "281990";
 
-/// Steam's install folder, from the registry (Windows) or common defaults.
+/// Steam's install folder, from the registry (Windows) or common defaults
+/// (`~/Library/Application Support/Steam` on macOS).
 pub fn detect_steam_path() -> Option<PathBuf> {
     #[cfg(windows)]
     {
@@ -18,6 +19,14 @@ pub fn detect_steam_path() -> Option<PathBuf> {
                 if p.is_dir() {
                     return Some(p);
                 }
+            }
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        if let Some(p) = dirs::data_dir().map(|d| d.join("Steam")) {
+            if p.is_dir() {
+                return Some(p);
             }
         }
     }

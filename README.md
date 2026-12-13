@@ -77,7 +77,7 @@ The dashboard takes its colours from your empire's flag, and the overview shows 
 | | |
 |---|---|
 | **Game version** | Stellaris **4.6.2 "Corona Borealis"** (also tested with 4.6.1). Other versions load, and the header shows a warning when the save and the installed game differ. Each game patch can change the save format, so expect to update the tool after major patches. |
-| **Platform** | Windows 10/11 with the Steam version of the game. The game folder and save folders (Documents and Steam Cloud) are found automatically. |
+| **Platform** | Windows 10/11 with the Steam version of the game. The game folder and save folders (Documents and Steam Cloud) are found automatically. **macOS** with the Steam version also works when built from source (see [CONTRIBUTING.md](CONTRIBUTING.md#building)): Steam is found in `~/Library/Application Support/Steam`. There is no macOS download yet. |
 | **DLC** | Uses the DLC the save records. List DLC you don't own in the config so locked techs are marked correctly. |
 | **Mods** | **Not supported yet.** Definitions come from the base game only, so a modded game can show missing techs, raw names or wrong values. |
 | **Saves** | Regular single-player saves and autosaves. Tested on a 2200 start, a 2264 mid-game and a 2303 late-game save. The dashboard is also checked as 13 different empires from the late-game save, including hive minds, megacorporations and void dwellers. |
