@@ -271,11 +271,17 @@ impl ResolvedConfig {
 mod tests {
     use super::*;
 
+    /// An absolute path on the platform running the tests.
+    #[cfg(windows)]
+    const GAME: &str = "D:/Games/Stellaris";
+    #[cfg(not(windows))]
+    const GAME: &str = "/Games/Stellaris";
+
     #[test]
     fn parses_full_config() {
-        let c = Config::from_toml_str(
+        let c = Config::from_toml_str(&format!(
             r#"
-            game_path = 'D:/Games/Stellaris'
+            game_path = '{GAME}'
             save_dirs = ['saves']
             auto_detect_save_dirs = false
             player_country = 3
@@ -283,8 +289,8 @@ mod tests {
             copy_to_clipboard = true
             [ui]
             port = 9000
-            "#,
-        )
+            "#
+        ))
         .unwrap();
         assert_eq!(c.player_country, Some(3));
         assert!(c.watch.copy_to_clipboard);
@@ -292,7 +298,7 @@ mod tests {
         assert_eq!(c.ui.port, 9000);
         let r = c.resolve_with(None, Path::new("C:/base"));
         assert_eq!(r.save_dirs, vec![PathBuf::from("C:/base").join("saves")]);
-        assert_eq!(r.game_path, Some(PathBuf::from("D:/Games/Stellaris")));
+        assert_eq!(r.game_path, Some(PathBuf::from(GAME)));
     }
 
     #[test]
