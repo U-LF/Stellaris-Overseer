@@ -1,0 +1,71 @@
+name: Build and Release
+
+# Push a version tag (v1, v2, v2.1.0, ...) to build the Windows exe, run the
+# tests and publish a GitHub release with generated release notes. A tag with
+# a "-" in it (v2-beta) is published as a pre-release.
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      actions: read
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+
+    - name: Set up Rust
+      uses: dtolnay/rust-toolchain@stable
+
+    # The exe reports the tag as its version (v1 -> 1.0.0, v2.1 -> 2.1.0,
+    # v2-beta -> 2.0.0-beta). Only this build is changed, not the repository.
+    - name: Set version from tag
+      shell: pwsh
+      run: |
+        $tag = "${{ github.ref_name }}".TrimStart('v')
+        $core, $suffix = $tag -split '-', 2
+        $parts = @($core -split '\.')
+        while ($parts.Count -lt 3) { $parts += '0' }
+        $version = ($parts[0..2] -join '.') + $(if ($suffix) { "-$suffix" } else { '' })
+        if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "Tag '${{ github.ref_name }}' is not a version" }
+        $toml = (Get-Content Cargo.toml -Raw) -replace '(?m)^version = "[^"]*"', "version = `"$version`""
+        if ($toml -notmatch "(?m)^version = `"$([regex]::Escape($version))`"") { throw "Could not set the version in Cargo.toml" }
+        Set-Content Cargo.toml $toml -NoNewline
+        cargo update --workspace
+        Write-Host "Version $version"
+
+    - name: Build
+      run: cargo build --release --locked
+
+    - name: Test
+      run: cargo test --release --locked
+
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: '3.12'
+
+    - name: Install dependencies
+      run: python -m pip install --upgrade "google-genai>=3.9,<4"
+
+    - name: Generate Custom Release Notes
+      run: python scripts/generate_release_notes.py
+      env:
+        GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        PYTHONIOENCODING: utf-8
+
+    - name: Release
+      uses: softprops/action-gh-release@v3
+      with:
+        files: target/release/stellaris-advisor.exe
+        body_path: RELEASE_NOTES.md
+        prerelease: ${{ contains(github.ref_name, '-') }}
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

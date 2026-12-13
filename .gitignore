@@ -31,3 +31,6 @@
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Written by scripts/generate_release_notes.py (the release workflow makes it on GitHub)
+/RELEASE_NOTES.md

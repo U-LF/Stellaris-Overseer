@@ -80,7 +80,9 @@ It also builds a status brief you can paste into any AI chat.
 
 ## Getting started
 
-There are no prebuilt downloads yet, so you build it with Rust:
+**Download:** get `stellaris-advisor.exe` from the [latest release](https://github.com/U-LF/Stellaris-Overseer/releases/latest), put it in any folder and run it with `ui` (step 3). Windows may show an "unknown publisher" warning the first time, because the exe isn't code-signed: choose **More info**, then **Run anyway**.
+
+**Build from source** with Rust instead:
 
 1. Install Rust (stable, 1.80 or newer) from [rustup.rs](https://rustup.rs).
 2. Build the app:
@@ -97,7 +99,9 @@ There are no prebuilt downloads yet, so you build it with Rust:
    .\target\release\stellaris-advisor.exe ui
    ```
 
-The program is `target\release\stellaris-advisor.exe` and can be copied anywhere. No config file is needed. To override a path, run `stellaris-advisor config init` and edit the `stellaris-advisor.toml` it writes (see [stellaris-advisor.example.toml](stellaris-advisor.example.toml)).
+   With the downloaded exe, run `.\stellaris-advisor.exe ui` in its folder.
+
+The program is a single file, `stellaris-advisor.exe`, and can be copied anywhere. No config file is needed. To override a path, run `stellaris-advisor config init` and edit the `stellaris-advisor.toml` it writes (see [stellaris-advisor.example.toml](stellaris-advisor.example.toml)).
 
 ## Usage
 
@@ -153,10 +157,75 @@ Markdown is the compact choice for chats (about 80,000 characters for a late-gam
 
 [docs/save-format.md](docs/save-format.md) documents every formula and threshold, with the game file or save field it comes from.
 
+## Configuration
+
+`export.toml` decides what the status brief includes: one switch per section and per detail, each with a comment. Changes apply on the next export or copy, with no restart.
+
+```toml
+[sections]
+fleets = false              # leave fleets out entirely
+
+[empires]
+show_designs = true         # add every empire's ship designs and loadouts
+
+[research]
+show_researched_list = true # add the full list of researched techs
+```
+
+`stellaris-advisor.toml` (optional) holds paths and app settings: game folder, extra save folders, the web UI port, and the DLC you don't own:
+
+```toml
+[dlc]
+not_owned = ['Nomads', 'Willpower']
+assume_others_owned = true
+```
+
+The config is looked up in this order: `--config <path>`, `.\stellaris-advisor.toml`, next to the exe, then `%APPDATA%\stellaris-advisor\`.
+
+**Game data cache:** parsed game files are cached in `%LOCALAPPDATA%\stellaris-advisor\cache`. The cache rebuilds by itself after a patch or DLC install, when a save from another game version is loaded, or when the tool's cache format changes. Deleting it is always safe; a rebuild takes well under a second.
+
+## Development
+
+```powershell
+cargo test --workspace
+cargo clippy --workspace --all-targets
+```
+
+Tests use the fixture saves in `tests/fixtures` and your installed game (set `STELLARIS_GAME_PATH` if it isn't found; tests that need the game skip themselves without it). Snapshot tests use [insta](https://insta.rs): review intended output changes with `cargo insta review`.
+
+| Crate | Purpose |
+|---|---|
+| `crates/core` | Config, path detection, Clausewitz text parsing, typed IDs |
+| `crates/save` | Safe save loading (temp copy, retry) and extraction into a snapshot |
+| `crates/gamedata` | Game files: localisation, technologies, conditions, megastructures, art, cache |
+| `crates/export` | Report building, Markdown and JSON rendering, `export.toml` |
+| `crates/techtree` | Tech states for an empire, dangerous techs, text view, offline HTML page |
+| `crates/webui` | Local web server and the dashboard (plain HTML, CSS and JS, no build step) |
+| `crates/cli` | The `stellaris-advisor` command |
+
+How tech availability is decided:
+
+- **Prerequisites** come from `common/technology`.
+- **Tier rule:** tiers 2 to 5 need 6 techs of the previous tier, counted per research area.
+- **Conditions** (a tech's `potential`) are checked against what the save records: ethics, civics, origin, authority, government, traditions, ascension perks, researched techs, flags, country type and DLC. A tech that fails, or can't be decided from the save, is marked **"may not be available"** with the reason.
+- **Unlocks** list the buildings, components, ships and edicts that name the tech as a prerequisite. Items added by inline scripts may be missing.
+
+### Releases
+
+Pushing a version tag builds and publishes a release with GitHub Actions ([.github/workflows/release.yml](.github/workflows/release.yml)):
+
+```powershell
+git tag v2
+git push origin v2
+```
+
+- **Tags:** anything starting with `v`. `v2`, `v2.1` and `v2.1.0` all work, and the exe reports the tag as its version. A tag with a `-` in it, such as `v3-beta`, is published as a pre-release.
+- **What it does:** builds `stellaris-advisor.exe` on Windows, runs the tests (a failing test stops the release), writes the release notes and attaches the exe to a new release.
+- **Release notes:** [scripts/generate_release_notes.py](scripts/generate_release_notes.py) collects the commits and code changes since the previous tag. With a `GEMINI_API_KEY` repository secret, Gemini turns them into plain-language notes for players; without one, or if the call fails, the notes list the commit messages grouped by their prefix (`feat:`, `fix:`, `refactor:`).
+
 ## Known limitations and roadmap
 
 - **Mods:** not supported yet. Planned: read the active playset, or at least warn when mods are enabled.
-- **Prebuilt releases:** planned, built by GitHub Actions for each release.
 - **More saves:** gestalt, megacorp and other playstyles need testing as the player's own empire. Bug reports with a save attached are very welcome.
 - **Game patches:** each patch can change save fields and rules; the tool is checked against 4.6.2.
 - **Other empires' bonuses:** their species habitability uses their techs, traditions, perks, civics and ethics; their policies, edicts and council are not read.
