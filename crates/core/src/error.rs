@@ -2,10 +2,10 @@
 
 use std::path::PathBuf;
 
-pub type Result<T, E = AdvisorError> = std::result::Result<T, E>;
+pub type Result<T, E = OverseerError> = std::result::Result<T, E>;
 
 #[derive(Debug, thiserror::Error)]
-pub enum AdvisorError {
+pub enum OverseerError {
     #[error("configuration error: {0}")]
     Config(String),
 
@@ -32,21 +32,21 @@ pub enum AdvisorError {
     },
 }
 
-impl AdvisorError {
+impl OverseerError {
     pub fn io(path: impl Into<PathBuf>, source: std::io::Error) -> Self {
-        AdvisorError::Io {
+        OverseerError::Io {
             path: path.into(),
             source,
         }
     }
     pub fn format(field: impl Into<String>, message: impl Into<String>) -> Self {
-        AdvisorError::SaveFormat {
+        OverseerError::SaveFormat {
             field: field.into(),
             message: message.into(),
         }
     }
     pub fn missing(field: impl Into<String>) -> Self {
-        AdvisorError::MissingField {
+        OverseerError::MissingField {
             field: field.into(),
         }
     }

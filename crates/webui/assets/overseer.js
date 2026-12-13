@@ -1,20 +1,20 @@
-/* Stellaris Advisor: the page's link to the local server.
+/* Stellaris Overseer: the page's link to the local server.
  *
  * Polls /api/poll; when a new save has been loaded it fetches /api/state and /api/techtree,
  * hands the tree to TT.load() and tells the views. Also: the save list (/api/saves,
  * /api/select), the export text for Copy brief (/api/export) and the URLs of game art
  * (/gfx/...), which the server reads from the game install.
  *
- *   Advisor.state()             -> the full state ({save, report, next, art, gen, ...}) or null
- *   Advisor.on('state'|'status', cb) -> subscribe; returns an unsubscribe function
- *   Advisor.status()            -> {loading, error, pinned}
- *   Advisor.saves()             -> Promise<{pinned, saves:[{name, path, modified, size}]}>
- *   Advisor.selectSave(path)    -> Promise; null = follow the newest save
- *   Advisor.exportText(sections, 'md'|'json') -> Promise<string>
- *   Advisor.copyText(text)      -> Promise; clipboard copy
- *   Advisor.alerts(state)       -> [{lv, text, act, target}] the "needs attention" list, worst first
- *   Advisor.gfx(kind, key)      -> URL of game art for that key, or null when the game has none
- *   Advisor.techIcon(tech)      -> URL of a tech's icon, or null
+ *   Overseer.state()             -> the full state ({save, report, next, art, gen, ...}) or null
+ *   Overseer.on('state'|'status', cb) -> subscribe; returns an unsubscribe function
+ *   Overseer.status()            -> {loading, error, pinned}
+ *   Overseer.saves()             -> Promise<{pinned, saves:[{name, path, modified, size}]}>
+ *   Overseer.selectSave(path)    -> Promise; null = follow the newest save
+ *   Overseer.exportText(sections, 'md'|'json') -> Promise<string>
+ *   Overseer.copyText(text)      -> Promise; clipboard copy
+ *   Overseer.alerts(state)       -> [{lv, text, act, target}] the "needs attention" list, worst first
+ *   Overseer.gfx(kind, key)      -> URL of game art for that key, or null when the game has none
+ *   Overseer.techIcon(tech)      -> URL of a tech's icon, or null
  */
 (function () {
   'use strict';
@@ -191,7 +191,7 @@
     if (next.loading === status.loading && next.error === status.error && next.pinned === status.pinned) return;
     status = next; emit('status', {...status});
   }
-  const LOST = 'Lost contact with the Stellaris Advisor program. Is it still running?';
+  const LOST = 'Lost contact with the Stellaris Overseer program. Is it still running?';
 
   async function getJSON(url, opts) {
     const r = await fetch(url, opts);
@@ -260,7 +260,7 @@
     }
   }
 
-  window.Advisor = {
+  window.Overseer = {
     // data
     state: () => state, report: () => state && state.report, status: () => ({...status}),
     on(ev, cb) { subs[ev].add(cb); return () => subs[ev].delete(cb); },

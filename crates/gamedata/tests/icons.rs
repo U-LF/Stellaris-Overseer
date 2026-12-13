@@ -9,7 +9,7 @@ fn game_path() -> Option<PathBuf> {
     if let Ok(p) = std::env::var("STELLARIS_GAME_PATH") {
         return Some(PathBuf::from(p));
     }
-    let cfg = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../stellaris-advisor.toml");
+    let cfg = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../stellaris-overseer.toml");
     stellaris_core::Config::resolve(Some(&cfg))
         .ok()
         .and_then(|r| r.game_path)

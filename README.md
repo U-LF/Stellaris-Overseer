@@ -32,7 +32,6 @@ It also builds a status brief you can paste into any AI chat.
 - [The status brief](#the-status-brief)
 - [Where the numbers come from](#where-the-numbers-come-from)
 - [Configuration](#configuration)
-- [Development](#development)
 - [Known limitations and roadmap](#known-limitations-and-roadmap)
 - [Contributing](#contributing)
 - [License](#license)
@@ -80,7 +79,7 @@ It also builds a status brief you can paste into any AI chat.
 
 ## Getting started
 
-**Download:** get `stellaris-advisor.exe` from the [latest release](https://github.com/U-LF/Stellaris-Overseer/releases/latest), put it in any folder and run it with `ui` (step 3). Windows may show an "unknown publisher" warning the first time, because the exe isn't code-signed: choose **More info**, then **Run anyway**.
+**Download:** get `stellaris-overseer.exe` from the [latest release](https://github.com/U-LF/Stellaris-Overseer/releases/latest), put it in any folder and double-click it. The dashboard opens in your browser and follows your newest save; keep the small console window open while you use it, and close it to stop. Windows may show an "unknown publisher" warning the first time, because the exe isn't code-signed: choose **More info**, then **Run anyway**.
 
 **Build from source** with Rust instead:
 
@@ -96,12 +95,10 @@ It also builds a status brief you can paste into any AI chat.
 3. Start the dashboard. It opens in your browser and follows your newest save:
 
    ```powershell
-   .\target\release\stellaris-advisor.exe ui
+   .\target\release\stellaris-overseer.exe ui
    ```
 
-   With the downloaded exe, run `.\stellaris-advisor.exe ui` in its folder.
-
-The program is a single file, `stellaris-advisor.exe`, and can be copied anywhere. No config file is needed. To override a path, run `stellaris-advisor config init` and edit the `stellaris-advisor.toml` it writes (see [stellaris-advisor.example.toml](stellaris-advisor.example.toml)).
+The program is a single file, `stellaris-overseer.exe`, and can be copied anywhere. No config file is needed. To override a path, run `stellaris-overseer config init` and edit the `stellaris-overseer.toml` it writes (see [stellaris-overseer.example.toml](stellaris-overseer.example.toml)).
 
 ## Usage
 
@@ -109,7 +106,7 @@ Every command uses the newest save unless you pass `--save <file.sav>`. Add `-v`
 
 | Command | What it does |
 |---|---|
-| `ui` | Opens the dashboard in your browser (port 7878; change with `--port` or `[ui] port`). |
+| `ui` | Opens the dashboard in your browser (port 7878; change with `--port` or `[ui] port`). This is also what the exe does with no command, such as a double-click. |
 | `export [sections]` | Prints the status brief. Sections: `all` (default), or a comma-separated list of `economy`, `megastructures`, `research`, `planets`, `colonization`, `fleets`, `starbases`, `empires`. Options: `--format json`, `--copy` (to the clipboard), `--out file.md`. |
 | `watch` | Waits for new saves and autosaves, then rewrites `output\empire_status.md` and `output\techtree.html`. Options: `--copy`, `--format json`, `--once`. |
 | `tech <name>` | One technology: area, tier, cost, weight, prerequisites, what it leads to and unlocks, and whether your empire meets its conditions. Accepts part of the English name or the `tech_` key. `--json`, `--no-save`. |
@@ -120,9 +117,9 @@ Every command uses the newest save unless you pass `--save <file.sav>`. Add `-v`
 | `bench` | Times loading and parsing. A late-game save (76 MB of game state) loads in about 0.2 s. |
 
 ```powershell
-stellaris-advisor export economy,megastructures --copy
-stellaris-advisor tech "cold fusion"
-stellaris-advisor techtree --open
+stellaris-overseer export economy,megastructures --copy
+stellaris-overseer tech "cold fusion"
+stellaris-overseer techtree --open
 ```
 
 ### Dashboard tips
@@ -155,6 +152,13 @@ Markdown is the compact choice for chats (about 80,000 characters for a late-gam
 - **Checked against the save:** computed habitability matches what the game records on your own colonies; research speed matches the progress between consecutive autosaves; megastructure upkeep matches the budget's Megastructures line; station output is calibrated from the save's own mining income.
 - **Market value:** megastructure worth and payback are in trade, the market's currency, at today's prices from the save (the galactic market where you can trade, otherwise your internal market), before trade fees.
 
+**How tech availability is decided:**
+
+- **Prerequisites** come from `common/technology`.
+- **Tier rule:** tiers 2 to 5 need 6 techs of the previous tier, counted per research area.
+- **Conditions** (a tech's `potential`) are checked against what the save records: ethics, civics, origin, authority, government, traditions, ascension perks, researched techs, flags, country type and DLC. A tech that fails, or can't be decided from the save, is marked **"may not be available"** with the reason.
+- **Unlocks** list the buildings, components, ships and edicts that name the tech as a prerequisite. Items added by inline scripts may be missing.
+
 [docs/save-format.md](docs/save-format.md) documents every formula and threshold, with the game file or save field it comes from.
 
 ## Configuration
@@ -172,7 +176,7 @@ show_designs = true         # add every empire's ship designs and loadouts
 show_researched_list = true # add the full list of researched techs
 ```
 
-`stellaris-advisor.toml` (optional) holds paths and app settings: game folder, extra save folders, the web UI port, and the DLC you don't own:
+`stellaris-overseer.toml` (optional) holds paths and app settings: game folder, extra save folders, the web UI port, and the DLC you don't own:
 
 ```toml
 [dlc]
@@ -180,48 +184,9 @@ not_owned = ['Nomads', 'Willpower']
 assume_others_owned = true
 ```
 
-The config is looked up in this order: `--config <path>`, `.\stellaris-advisor.toml`, next to the exe, then `%APPDATA%\stellaris-advisor\`.
+The config is looked up in this order: `--config <path>`, `.\stellaris-overseer.toml`, next to the exe, then `%APPDATA%\stellaris-overseer\`. A config from before the rename (`stellaris-advisor.toml`, or in `%APPDATA%\stellaris-advisor\`) is still read when there's no new one.
 
-**Game data cache:** parsed game files are cached in `%LOCALAPPDATA%\stellaris-advisor\cache`. The cache rebuilds by itself after a patch or DLC install, when a save from another game version is loaded, or when the tool's cache format changes. Deleting it is always safe; a rebuild takes well under a second.
-
-## Development
-
-```powershell
-cargo test --workspace
-cargo clippy --workspace --all-targets
-```
-
-Tests use the fixture saves in `tests/fixtures` and your installed game (set `STELLARIS_GAME_PATH` if it isn't found; tests that need the game skip themselves without it). Snapshot tests use [insta](https://insta.rs): review intended output changes with `cargo insta review`.
-
-| Crate | Purpose |
-|---|---|
-| `crates/core` | Config, path detection, Clausewitz text parsing, typed IDs |
-| `crates/save` | Safe save loading (temp copy, retry) and extraction into a snapshot |
-| `crates/gamedata` | Game files: localisation, technologies, conditions, megastructures, art, cache |
-| `crates/export` | Report building, Markdown and JSON rendering, `export.toml` |
-| `crates/techtree` | Tech states for an empire, dangerous techs, text view, offline HTML page |
-| `crates/webui` | Local web server and the dashboard (plain HTML, CSS and JS, no build step) |
-| `crates/cli` | The `stellaris-advisor` command |
-
-How tech availability is decided:
-
-- **Prerequisites** come from `common/technology`.
-- **Tier rule:** tiers 2 to 5 need 6 techs of the previous tier, counted per research area.
-- **Conditions** (a tech's `potential`) are checked against what the save records: ethics, civics, origin, authority, government, traditions, ascension perks, researched techs, flags, country type and DLC. A tech that fails, or can't be decided from the save, is marked **"may not be available"** with the reason.
-- **Unlocks** list the buildings, components, ships and edicts that name the tech as a prerequisite. Items added by inline scripts may be missing.
-
-### Releases
-
-Pushing a version tag builds and publishes a release with GitHub Actions ([.github/workflows/release.yml](.github/workflows/release.yml)):
-
-```powershell
-git tag v2
-git push origin v2
-```
-
-- **Tags:** anything starting with `v`. `v2`, `v2.1` and `v2.1.0` all work, and the exe reports the tag as its version. A tag with a `-` in it, such as `v3-beta`, is published as a pre-release.
-- **What it does:** builds `stellaris-advisor.exe` on Windows, runs the tests (a failing test stops the release), writes the release notes and attaches the exe to a new release.
-- **Release notes:** [scripts/generate_release_notes.py](scripts/generate_release_notes.py) collects the commits and code changes since the previous tag. With a `GEMINI_API_KEY` repository secret, Gemini turns them into plain-language notes for players; without one, or if the call fails, the notes list the commit messages grouped by their prefix (`feat:`, `fix:`, `refactor:`).
+**Game data cache:** parsed game files are cached in `%LOCALAPPDATA%\stellaris-overseer\cache`. The cache rebuilds by itself after a patch or DLC install, when a save from another game version is loaded, or when the tool's cache format changes. Deleting it is always safe; a rebuild takes well under a second.
 
 ## Known limitations and roadmap
 
@@ -233,11 +198,7 @@ git push origin v2
 
 ## Contributing
 
-Issues and pull requests are welcome.
-
-- **Bug reports:** include the game version, what you expected and what you saw, and attach the save if you can (a single-player save holds only game data, with the player recorded as "unknown").
-- **Pull requests:** run `cargo test --workspace` and `cargo clippy --workspace --all-targets` first, and keep the read-only rules in [Safety](#safety).
-- **New save fields:** document them in [docs/save-format.md](docs/save-format.md) with an example from a real save. Never guess a field's meaning.
+Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains what to include in a bug report, how to build and test the project, how it's laid out, and how releases are made.
 
 ## License
 

@@ -9,7 +9,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime};
 
-use stellaris_core::{AdvisorError, Result};
+use stellaris_core::{OverseerError, Result};
 
 use crate::gamestate::Gamestate;
 use crate::meta::Meta;
@@ -75,7 +75,7 @@ pub fn newest_save(dirs: &[PathBuf]) -> Result<SaveFileInfo> {
     find_saves(dirs)
         .into_iter()
         .next()
-        .ok_or_else(|| AdvisorError::NoSaveFound {
+        .ok_or_else(|| OverseerError::NoSaveFound {
             dirs: dirs.to_vec(),
         })
 }
@@ -146,19 +146,19 @@ pub fn load_save_with(path: &Path, opts: &LoadOptions) -> Result<LoadedSave> {
             }
         }
     }
-    Err(last_err.unwrap_or_else(|| AdvisorError::SaveRead {
+    Err(last_err.unwrap_or_else(|| OverseerError::SaveRead {
         path: path.into(),
         message: "unknown error".into(),
     }))
 }
 
 enum LoadFailure {
-    Retry(AdvisorError),
-    Fatal(AdvisorError),
+    Retry(OverseerError),
+    Fatal(OverseerError),
 }
 
-fn read_err(path: &Path, msg: impl Into<String>) -> AdvisorError {
-    AdvisorError::SaveRead {
+fn read_err(path: &Path, msg: impl Into<String>) -> OverseerError {
+    OverseerError::SaveRead {
         path: path.to_path_buf(),
         message: msg.into(),
     }
@@ -196,7 +196,7 @@ fn try_load(
 
     let t = Instant::now();
     let tmp = tempfile::Builder::new()
-        .prefix("stellaris-advisor-")
+        .prefix("stellaris-overseer-")
         .tempdir()
         .map_err(|e| LoadFailure::Fatal(read_err(path, format!("cannot create temp dir: {e}"))))?;
     let copy = tmp.path().join("save.sav");

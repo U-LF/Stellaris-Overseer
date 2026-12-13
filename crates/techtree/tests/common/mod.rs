@@ -17,7 +17,7 @@ pub fn game_path() -> Option<PathBuf> {
     if let Ok(p) = std::env::var("STELLARIS_GAME_PATH") {
         return Some(PathBuf::from(p));
     }
-    let cfg = root().join("stellaris-advisor.toml");
+    let cfg = root().join("stellaris-overseer.toml");
     if let Ok(r) = stellaris_core::Config::resolve(Some(&cfg)) {
         if let Some(p) = r.game_path {
             return Some(p);

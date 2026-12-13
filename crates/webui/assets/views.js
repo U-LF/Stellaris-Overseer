@@ -2,7 +2,7 @@
  * Same grids, ledgers and windows as the CM-6000 terminal; printed on the state wire's newsprint. */
 (function () {
   'use strict';
-  const A = window.Advisor, MF = window.MF, H = MF.H, S = MF.S, $ = MF.$, $$ = MF.$$;
+  const A = window.Overseer, MF = window.MF, H = MF.H, S = MF.S, $ = MF.$, $$ = MF.$$;
   const esc = A.esc, named = A.named;
   const RESEARCH = A.RESEARCH;
   const up = s => String(s == null ? '' : s).toUpperCase();

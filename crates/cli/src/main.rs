@@ -1,4 +1,4 @@
-//! `stellaris-advisor`: read-only Stellaris save exporter and tech tree viewer.
+//! `stellaris-overseer`: read-only Stellaris save exporter and tech tree viewer.
 
 mod commands;
 mod context;
@@ -10,12 +10,13 @@ use clap::{Parser, Subcommand};
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "stellaris-advisor",
+    name = "stellaris-overseer",
     version,
-    about = "Read-only Stellaris save exporter and tech tree viewer"
+    about = "Read-only Stellaris companion: a live dashboard, status brief and tech tree from your saves",
+    after_help = "Run it without a command (or double-click the exe) to open the dashboard."
 )]
 pub struct Cli {
-    /// Path to stellaris-advisor.toml (default: ./stellaris-advisor.toml, next to the exe, or %APPDATA%)
+    /// Path to stellaris-overseer.toml (default: ./stellaris-overseer.toml, next to the exe, or %APPDATA%)
     #[arg(long, global = true)]
     pub config: Option<PathBuf>,
 
@@ -27,8 +28,9 @@ pub struct Cli {
     #[arg(short, long, global = true, action = clap::ArgAction::Count)]
     pub verbose: u8,
 
+    /// What to do; without one it opens the dashboard, as `ui` does
     #[command(subcommand)]
-    pub command: Command,
+    pub command: Option<Command>,
 }
 
 #[derive(Subcommand, Debug)]
@@ -126,7 +128,7 @@ pub enum Command {
 pub enum ConfigAction {
     /// Print the resolved configuration (default)
     Show,
-    /// Write stellaris-advisor.toml with detected paths to the current folder
+    /// Write stellaris-overseer.toml with detected paths to the current folder
     Init {
         #[arg(long)]
         force: bool,
@@ -134,6 +136,9 @@ pub enum ConfigAction {
 }
 
 fn main() -> ExitCode {
+    // Started without arguments, as a double-click from Explorer does: open the
+    // dashboard, and keep the window open on an error so it can be read.
+    let double_clicked = std::env::args_os().len() <= 1;
     let cli = Cli::parse();
     let level = match cli.verbose {
         0 => "warn",
@@ -152,6 +157,10 @@ fn main() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("error: {e:#}");
+            if double_clicked {
+                eprintln!("\nPress Enter to close this window.");
+                let _ = std::io::stdin().read_line(&mut String::new());
+            }
             ExitCode::FAILURE
         }
     }

@@ -1,4 +1,4 @@
-/* Stellaris Advisor: tech tree data and layout engine for the page's tree view.
+/* Stellaris Overseer: tech tree data and layout engine for the page's tree view.
  *
  * The layout is the one the user approved: every tech hangs off one prerequisite (its
  * highest-tier one in the same area), children sit in the next column with the first child

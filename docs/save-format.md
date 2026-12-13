@@ -1,4 +1,4 @@
-# Stellaris save format: fields used by Stellaris Advisor
+# Stellaris save format: fields used by Stellaris Overseer
 
 Every gamestate field the tool reads is listed here, with a real snippet and
 what it means. The snippets come from the fixture saves in `tests/fixtures/`
@@ -765,7 +765,7 @@ get it. The tool checks it against these recorded facts:
 About `required_dlcs`: it lists the DLCs the save uses, **not** every DLC you
 own (the 2264 fixture does not list Utopia, for example). So a DLC listed there
 counts as active, and for other DLCs the `[dlc]` section of
-stellaris-advisor.toml decides (`not_owned`, `assume_others_owned`).
+stellaris-overseer.toml decides (`not_owned`, `assume_others_owned`).
 
 Conditions the save cannot answer (for example `uses_ship_category`,
 `is_nomadic`, scope changes like `any_owned_planet = { ... }`, comparisons like

@@ -1,15 +1,105 @@
 name: Build and Release
 
-# Push a version tag (v1, v2, v2.1.0, ...) to build the Windows exe, run the
-# tests and publish a GitHub release with generated release notes. A tag with
-# a "-" in it (v2-beta) is published as a pre-release.
+# Push a version tag to build the Windows exe, run the tests and publish a
+# GitHub release with generated release notes.
+#
+# Short tags are completed to three numbers, and the release uses the full tag:
+# v1 is released as v1.0.0 and v1.1 as v1.1.0 (the short tag is then replaced
+# by the full one), while v1.1.2 stays as it is. A tag with a "-" in it, such
+# as v2-beta (released as v2.0.0-beta), is published as a pre-release.
 on:
   push:
     tags:
       - 'v*'
 
+# Runs for the same commit wait for each other, so pushing v1 and then v1.0
+# releases v1.0.0 once.
+concurrency:
+  group: release-${{ github.sha }}
+
 jobs:
+  version:
+    name: Work out the version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+      tag: ${{ steps.tag.outputs.tag }}
+      name: ${{ steps.tag.outputs.name }}
+      renamed: ${{ steps.tag.outputs.renamed }}
+      created: ${{ steps.tag.outputs.created }}
+      skip: ${{ steps.tag.outputs.skip }}
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+
+    - name: Complete the tag to three numbers
+      id: tag
+      shell: pwsh
+      env:
+        PUSHED: ${{ github.ref_name }}
+        REPO: ${{ github.repository }}
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        $pushed = $env:PUSHED
+        if ($pushed -notmatch '^v(\d+)(?:\.(\d+))?(?:\.(\d+))?(-[0-9A-Za-z][0-9A-Za-z.-]*)?$') {
+          Write-Host "::error::Tag '$pushed' is not a version. Use v1, v1.1 or v1.1.2, optionally with a suffix such as v2-beta."
+          exit 1
+        }
+        $m = $Matches
+        $numbers = foreach ($i in 1..3) { if ($m[$i]) { [int64]$m[$i] } else { 0 } }
+        $version = ($numbers -join '.') + $m[4]
+        $full = "v$version"
+        $commit = git rev-parse HEAD
+        $tag = $pushed         # the tag the release is made on
+        $renamed = $false      # the pushed tag is replaced by the full one after the release
+        $created = $false      # this run created the full tag (removed again if the build fails)
+        $skip = $false
+
+        if ($full -ne $pushed) {
+          $existing = git rev-parse -q --verify "refs/tags/$full^{commit}"
+          if ($existing -and $existing -ne $commit) {
+            Write-Host "::error::$pushed would be released as $full, but $full already exists on another commit ($existing). Push a different version, or delete $full first."
+            exit 1
+          }
+          if ($existing) {
+            gh release view $full --repo $env:REPO --json tagName *> $null
+            if ($LASTEXITCODE -eq 0) {
+              Write-Host "::notice::$full is already released from this commit, so there is nothing to build. Removing the duplicate tag $pushed."
+              gh api -X DELETE "repos/$env:REPO/git/refs/tags/$pushed" | Out-Null
+              if ($LASTEXITCODE -ne 0) { exit 1 }
+              $skip = $true
+            }
+            $tag = $full; $renamed = $true
+          } else {
+            # GitHub lets this token create a tag only where the workflow files match the default branch
+            # (true for a commit on main); otherwise the release keeps the pushed tag.
+            $out = gh api "repos/$env:REPO/git/refs" -f "ref=refs/tags/$full" -f "sha=$commit" 2>&1
+            if ($LASTEXITCODE -eq 0) {
+              $tag = $full; $renamed = $true; $created = $true
+            } else {
+              Write-Host "::warning::Could not create the tag $full ($out). The release keeps the tag $pushed and is titled $full. This happens when the tagged commit's workflow files differ from the default branch."
+            }
+          }
+        }
+
+        Write-Host "Pushed $pushed -> release $full on tag $tag (version $version)"
+        "version=$version" >> $env:GITHUB_OUTPUT
+        "tag=$tag" >> $env:GITHUB_OUTPUT
+        "name=$full" >> $env:GITHUB_OUTPUT
+        "renamed=$($renamed.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+        "created=$($created.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+        "skip=$($skip.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+        exit 0
+
   build:
+    name: Build and release
+    needs: version
+    if: needs.version.outputs.skip != 'true'
     runs-on: windows-latest
     permissions:
       contents: write
@@ -24,17 +114,13 @@ jobs:
     - name: Set up Rust
       uses: dtolnay/rust-toolchain@stable
 
-    # The exe reports the tag as its version (v1 -> 1.0.0, v2.1 -> 2.1.0,
-    # v2-beta -> 2.0.0-beta). Only this build is changed, not the repository.
-    - name: Set version from tag
+    # The exe reports the release's version. Only this build is changed, not the repository.
+    - name: Set the version
       shell: pwsh
+      env:
+        VERSION: ${{ needs.version.outputs.version }}
       run: |
-        $tag = "${{ github.ref_name }}".TrimStart('v')
-        $core, $suffix = $tag -split '-', 2
-        $parts = @($core -split '\.')
-        while ($parts.Count -lt 3) { $parts += '0' }
-        $version = ($parts[0..2] -join '.') + $(if ($suffix) { "-$suffix" } else { '' })
-        if ($version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$') { throw "Tag '${{ github.ref_name }}' is not a version" }
+        $version = $env:VERSION
         $toml = (Get-Content Cargo.toml -Raw) -replace '(?m)^version = "[^"]*"', "version = `"$version`""
         if ($toml -notmatch "(?m)^version = `"$([regex]::Escape($version))`"") { throw "Could not set the version in Cargo.toml" }
         Set-Content Cargo.toml $toml -NoNewline
@@ -62,10 +148,26 @@ jobs:
         PYTHONIOENCODING: utf-8
 
     - name: Release
+      id: release
       uses: softprops/action-gh-release@v3
       with:
-        files: target/release/stellaris-advisor.exe
+        tag_name: ${{ needs.version.outputs.tag }}
+        name: ${{ needs.version.outputs.name }}
+        files: target/release/stellaris-overseer.exe
         body_path: RELEASE_NOTES.md
-        prerelease: ${{ contains(github.ref_name, '-') }}
+        prerelease: ${{ contains(needs.version.outputs.name, '-') }}
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Replace the short tag
+      if: needs.version.outputs.renamed == 'true'
+      run: gh api -X DELETE "repos/${{ github.repository }}/git/refs/tags/${{ github.ref_name }}"
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    # Nothing was released, so take back the full tag this run made; pushing the tag again then starts over.
+    - name: Remove the unreleased tag
+      if: failure() && needs.version.outputs.created == 'true' && steps.release.outcome != 'success'
+      run: gh api -X DELETE "repos/${{ github.repository }}/git/refs/tags/${{ needs.version.outputs.tag }}"
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

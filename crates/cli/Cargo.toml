@@ -1,10 +1,10 @@
 [package]
-name = "stellaris-advisor"
+name = "stellaris-overseer"
 version.workspace = true
 edition.workspace = true
 
 [[bin]]
-name = "stellaris-advisor"
+name = "stellaris-overseer"
 path = "src/main.rs"
 
 [dependencies]

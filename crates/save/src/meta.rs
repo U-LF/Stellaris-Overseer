@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 use stellaris_core::clausewitz::parse_document;
-use stellaris_core::{AdvisorError, Result};
+use stellaris_core::{OverseerError, Result};
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Meta {
@@ -18,10 +18,10 @@ pub struct Meta {
 impl Meta {
     pub fn parse(text: &str) -> Result<Self> {
         let doc = parse_document(text.as_bytes())
-            .map_err(|e| AdvisorError::format("meta", e.to_string()))?;
+            .map_err(|e| OverseerError::format("meta", e.to_string()))?;
         let req = |k: &str| {
             doc.string(k)
-                .ok_or_else(|| AdvisorError::missing(format!("meta.{k}")))
+                .ok_or_else(|| OverseerError::missing(format!("meta.{k}")))
         };
         Ok(Meta {
             version: req("version")?,

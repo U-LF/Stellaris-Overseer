@@ -1,5 +1,5 @@
-# Copy to stellaris-advisor.toml and edit, or run `stellaris-advisor config init`.
-# Stellaris Advisor configuration. Every setting is optional; anything left
+# Copy to stellaris-overseer.toml and edit, or run `stellaris-overseer config init`.
+# Stellaris Overseer configuration. Every setting is optional; anything left
 # out is auto-detected. Relative paths are relative to this file.
 
 # game_path = 'D:/SteamLibrary/steamapps/common/Stellaris'   # leave out to auto-detect

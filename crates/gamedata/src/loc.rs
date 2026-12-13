@@ -10,7 +10,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 use stellaris_core::name::NameTemplate;
-use stellaris_core::{AdvisorError, Result};
+use stellaris_core::{OverseerError, Result};
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Localisation {
@@ -32,7 +32,7 @@ impl Localisation {
     pub fn load_english(game: &Path) -> Result<Self> {
         let root = game.join("localisation").join("english");
         if !root.is_dir() {
-            return Err(AdvisorError::GameData(format!(
+            return Err(OverseerError::GameData(format!(
                 "localisation folder not found: {}",
                 root.display()
             )));
@@ -49,7 +49,7 @@ impl Localisation {
         });
         let mut loc = Localisation::default();
         for f in files {
-            let bytes = std::fs::read(&f).map_err(|e| AdvisorError::io(&f, e))?;
+            let bytes = std::fs::read(&f).map_err(|e| OverseerError::io(&f, e))?;
             let text = String::from_utf8_lossy(&bytes);
             loc.parse_into(&text);
         }

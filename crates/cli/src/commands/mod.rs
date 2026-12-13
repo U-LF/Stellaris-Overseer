@@ -14,7 +14,11 @@ mod techtree;
 mod watch;
 
 pub fn run(cli: &Cli) -> Result<()> {
-    match &cli.command {
+    let dashboard = Command::Ui {
+        port: None,
+        no_open: false,
+    };
+    match cli.command.as_ref().unwrap_or(&dashboard) {
         Command::Export {
             section,
             format,

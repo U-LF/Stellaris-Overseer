@@ -3,7 +3,7 @@
  * installed game files (see docs/save-format.md). */
 (function () {
   'use strict';
-  const A = window.Advisor, MF = window.MF, H = MF.H, S = MF.S, $ = MF.$;
+  const A = window.Overseer, MF = window.MF, H = MF.H, S = MF.S, $ = MF.$;
   const esc = A.esc;
   const up = s => String(s == null ? '' : s).toUpperCase();
   const resIcon = (k, cls) => H.img('resources', k, cls || 'ico s');

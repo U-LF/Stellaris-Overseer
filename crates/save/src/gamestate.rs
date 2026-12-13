@@ -6,7 +6,7 @@ use std::ops::Range;
 use stellaris_core::clausewitz::{
     block_body, key_str, parse_value, scalar_str, scan_entries, Node, RawEntry,
 };
-use stellaris_core::{AdvisorError, Result};
+use stellaris_core::{OverseerError, Result};
 
 pub struct Gamestate {
     data: Vec<u8>,
@@ -34,7 +34,7 @@ pub struct Database<'a> {
 impl Gamestate {
     pub fn new(data: Vec<u8>) -> Result<Self> {
         let top = scan_entries(&data, 0..data.len())
-            .map_err(|e| AdvisorError::format("gamestate", e.to_string()))?;
+            .map_err(|e| OverseerError::format("gamestate", e.to_string()))?;
         let mut top_index: HashMap<String, Vec<usize>> = HashMap::new();
         for (i, e) in top.iter().enumerate() {
             top_index
@@ -82,7 +82,7 @@ impl Gamestate {
             None => Ok(None),
             Some(e) => parse_value(&self.data[e.value.clone()])
                 .map(Some)
-                .map_err(|err| AdvisorError::format(key, err.to_string())),
+                .map_err(|err| OverseerError::format(key, err.to_string())),
         }
     }
 
@@ -100,7 +100,7 @@ impl Gamestate {
             }
             let body = block_body(&cur, &self.data);
             let entries = scan_entries(&self.data, body)
-                .map_err(|e| AdvisorError::format(path[..=depth].join("."), e.to_string()))?;
+                .map_err(|e| OverseerError::format(path[..=depth].join("."), e.to_string()))?;
             match entries.into_iter().find(|e| key_str(&self.data, e) == *key) {
                 Some(e) => cur = e,
                 None => return Ok(None),
@@ -115,7 +115,7 @@ impl Gamestate {
             None => Ok(None),
             Some(e) => parse_value(&self.data[e.value.clone()])
                 .map(Some)
-                .map_err(|err| AdvisorError::format(path.join("."), err.to_string())),
+                .map_err(|err| OverseerError::format(path.join("."), err.to_string())),
         }
     }
 
@@ -124,13 +124,13 @@ impl Gamestate {
         let joined = path.join(".");
         let e = self
             .find(path)?
-            .ok_or_else(|| AdvisorError::missing(&joined))?;
+            .ok_or_else(|| OverseerError::missing(&joined))?;
         if !e.is_block {
-            return Err(AdvisorError::format(&joined, "expected a block"));
+            return Err(OverseerError::format(&joined, "expected a block"));
         }
         let body = block_body(&e, &self.data);
         let entries = scan_entries(&self.data, body)
-            .map_err(|err| AdvisorError::format(&joined, err.to_string()))?;
+            .map_err(|err| OverseerError::format(&joined, err.to_string()))?;
         let mut map = HashMap::with_capacity(entries.len());
         let mut order = Vec::with_capacity(entries.len());
         for en in &entries {
@@ -174,7 +174,7 @@ impl<'a> Database<'a> {
             return Ok(None);
         };
         let node = parse_value(raw)
-            .map_err(|e| AdvisorError::format(format!("{}.{}", self.path, key), e.to_string()))?;
+            .map_err(|e| OverseerError::format(format!("{}.{}", self.path, key), e.to_string()))?;
         if node.is_none_marker() {
             return Ok(None);
         }

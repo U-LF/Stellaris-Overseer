@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use stellaris_core::{AdvisorError, Result};
+use stellaris_core::{OverseerError, Result};
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
@@ -264,8 +264,8 @@ impl Default for FormatOpts {
 
 impl ExportConfig {
     pub fn load(path: &Path) -> Result<Self> {
-        let text = std::fs::read_to_string(path).map_err(|e| AdvisorError::io(path, e))?;
-        toml::from_str(&text).map_err(|e| AdvisorError::Config(format!("{}: {e}", path.display())))
+        let text = std::fs::read_to_string(path).map_err(|e| OverseerError::io(path, e))?;
+        toml::from_str(&text).map_err(|e| OverseerError::Config(format!("{}: {e}", path.display())))
     }
 
     pub fn load_or_default(path: Option<&Path>) -> Result<Self> {
@@ -304,12 +304,12 @@ impl ExportConfig {
                     | "empires"
             )
         }) {
-            return Err(AdvisorError::Config(format!(
+            return Err(OverseerError::Config(format!(
                 "unknown section `{bad}` (use {SECTION_NAMES})"
             )));
         }
         if names.is_empty() {
-            return Err(AdvisorError::Config(format!(
+            return Err(OverseerError::Config(format!(
                 "no section given (use {SECTION_NAMES})"
             )));
         }

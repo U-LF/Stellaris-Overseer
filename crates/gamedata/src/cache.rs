@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use serde::{Deserialize, Serialize};
-use stellaris_core::{AdvisorError, Result};
+use stellaris_core::{OverseerError, Result};
 
 use crate::{GameData, LoadSource};
 
@@ -209,12 +209,12 @@ pub fn load_cached(game: &Path, cache_dir: &Path, meta_version: Option<&str>) ->
 }
 
 fn write(cache_dir: &Path, path: &Path, file: &CacheFile) -> Result<()> {
-    std::fs::create_dir_all(cache_dir).map_err(|e| AdvisorError::io(cache_dir, e))?;
+    std::fs::create_dir_all(cache_dir).map_err(|e| OverseerError::io(cache_dir, e))?;
     let bytes = bincode::serialize(file)
-        .map_err(|e| AdvisorError::GameData(format!("serializing cache: {e}")))?;
+        .map_err(|e| OverseerError::GameData(format!("serializing cache: {e}")))?;
     let tmp = path.with_extension("tmp");
-    std::fs::write(&tmp, &bytes).map_err(|e| AdvisorError::io(&tmp, e))?;
-    std::fs::rename(&tmp, path).map_err(|e| AdvisorError::io(path, e))?;
+    std::fs::write(&tmp, &bytes).map_err(|e| OverseerError::io(&tmp, e))?;
+    std::fs::rename(&tmp, path).map_err(|e| OverseerError::io(path, e))?;
     // Remove caches for other versions/fingerprints (only our own files).
     if let Ok(rd) = std::fs::read_dir(cache_dir) {
         for e in rd.flatten() {

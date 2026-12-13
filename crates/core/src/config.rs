@@ -1,4 +1,4 @@
-//! Tool configuration (`stellaris-advisor.toml`).
+//! Tool configuration (`stellaris-overseer.toml`).
 //!
 //! Every path is optional: anything left out is auto-detected (Steam install
 //! via the registry + libraryfolders.vdf, saves in Documents and Steam Cloud).
@@ -7,9 +7,13 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::error::{AdvisorError, Result};
+use crate::error::{OverseerError, Result};
 
-pub const CONFIG_FILE_NAME: &str = "stellaris-advisor.toml";
+pub const CONFIG_FILE_NAME: &str = "stellaris-overseer.toml";
+/// The tool's earlier name ("Stellaris Advisor"): its config file and folder are still read.
+pub const LEGACY_CONFIG_FILE_NAME: &str = "stellaris-advisor.toml";
+const APP_DIR: &str = "stellaris-overseer";
+const LEGACY_APP_DIR: &str = "stellaris-advisor";
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(default, deny_unknown_fields)]
@@ -101,32 +105,39 @@ pub struct ResolvedConfig {
 
 impl Config {
     pub fn from_toml_str(s: &str) -> Result<Self> {
-        toml::from_str(s).map_err(|e| AdvisorError::Config(format!("invalid TOML: {e}")))
+        toml::from_str(s).map_err(|e| OverseerError::Config(format!("invalid TOML: {e}")))
     }
 
     pub fn load(path: &Path) -> Result<Self> {
         let text = std::fs::read_to_string(path)
-            .map_err(|e| AdvisorError::Config(format!("cannot read {}: {e}", path.display())))?;
+            .map_err(|e| OverseerError::Config(format!("cannot read {}: {e}", path.display())))?;
         Self::from_toml_str(&text).map_err(|e| match e {
-            AdvisorError::Config(m) => AdvisorError::Config(format!("{}: {m}", path.display())),
+            OverseerError::Config(m) => OverseerError::Config(format!("{}: {m}", path.display())),
             other => other,
         })
     }
 
-    /// Search order: explicit path, ./stellaris-advisor.toml, next to the exe,
-    /// %APPDATA%/stellaris-advisor/stellaris-advisor.toml.
+    /// Search order: explicit path, ./stellaris-overseer.toml, next to the exe,
+    /// %APPDATA%/stellaris-overseer/stellaris-overseer.toml. In each place a
+    /// config under the tool's earlier name (stellaris-advisor.toml, in
+    /// %APPDATA%/stellaris-advisor/) is used when there is no new one.
     pub fn find_config_file(explicit: Option<&Path>) -> Option<PathBuf> {
         if let Some(p) = explicit {
             return Some(p.to_path_buf());
         }
-        let mut candidates = vec![PathBuf::from(CONFIG_FILE_NAME)];
+        let mut candidates = vec![
+            PathBuf::from(CONFIG_FILE_NAME),
+            PathBuf::from(LEGACY_CONFIG_FILE_NAME),
+        ];
         if let Ok(exe) = std::env::current_exe() {
             if let Some(dir) = exe.parent() {
                 candidates.push(dir.join(CONFIG_FILE_NAME));
+                candidates.push(dir.join(LEGACY_CONFIG_FILE_NAME));
             }
         }
         if let Some(cfg) = dirs::config_dir() {
-            candidates.push(cfg.join("stellaris-advisor").join(CONFIG_FILE_NAME));
+            candidates.push(cfg.join(APP_DIR).join(CONFIG_FILE_NAME));
+            candidates.push(cfg.join(LEGACY_APP_DIR).join(LEGACY_CONFIG_FILE_NAME));
         }
         candidates.into_iter().find(|p| p.is_file())
     }
@@ -135,7 +146,7 @@ impl Config {
         let source = Self::find_config_file(explicit);
         if let (Some(p), Some(_)) = (&source, explicit) {
             if !p.is_file() {
-                return Err(AdvisorError::Config(format!(
+                return Err(OverseerError::Config(format!(
                     "config file {} does not exist",
                     p.display()
                 )));
@@ -181,7 +192,7 @@ impl Config {
         let cache_dir = self.cache_dir.as_ref().map(abs).unwrap_or_else(|| {
             dirs::cache_dir()
                 .unwrap_or_else(std::env::temp_dir)
-                .join("stellaris-advisor")
+                .join(APP_DIR)
                 .join("cache")
         });
         let output_dir = self
@@ -214,12 +225,12 @@ fn same_path(a: &Path, b: &Path) -> bool {
 impl ResolvedConfig {
     pub fn require_game_path(&self) -> Result<&Path> {
         let p = self.game_path.as_deref().ok_or_else(|| {
-            AdvisorError::Config(
-                "Stellaris install not found. Set game_path in stellaris-advisor.toml".into(),
+            OverseerError::Config(
+                "Stellaris install not found. Set game_path in stellaris-overseer.toml".into(),
             )
         })?;
         if !p.join("common").join("technology").is_dir() {
-            return Err(AdvisorError::Config(format!(
+            return Err(OverseerError::Config(format!(
                 "game_path {} does not look like a Stellaris install (no common/technology)",
                 p.display()
             )));
@@ -231,7 +242,7 @@ impl ResolvedConfig {
     pub fn default_toml(game: Option<&Path>, saves: &[PathBuf]) -> String {
         let q = |p: &Path| format!("'{}'", p.display());
         let mut s = String::new();
-        s.push_str("# Stellaris Advisor configuration. Every setting is optional.\n");
+        s.push_str("# Stellaris Overseer configuration. Every setting is optional.\n");
         s.push_str("# Paths left out are auto-detected.\n\n");
         match game {
             Some(g) => s.push_str(&format!("game_path = {}\n", q(g))),

@@ -4,7 +4,7 @@
  * only redraws the few highlight paths. The data (TT) is replaced in place on every new save. */
 (function () {
   'use strict';
-  const A = window.Advisor, MF = window.MF, H = MF.H, S = MF.S, $ = MF.$, $$ = MF.$$;
+  const A = window.Overseer, MF = window.MF, H = MF.H, S = MF.S, $ = MF.$, $$ = MF.$$;
   const esc = A.esc, D = TT.data, byKey = TT.byKey;
   const NW = 236, NH = 52, GX = 60, VG = 10, FAM = 28, ICON = 38;
   const SG = MF.SG;

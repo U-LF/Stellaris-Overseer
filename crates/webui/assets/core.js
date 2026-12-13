@@ -2,7 +2,7 @@
  * (Copy brief, save archive, manual) and the keyboard. Starts when the first save arrives. */
 (function () {
   'use strict';
-  const A = window.Advisor;
+  const A = window.Overseer;
   const MF = window.MF = {};
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
@@ -190,7 +190,7 @@
     $('#empName').textContent = h.empire_name || '–';
     $('#empMeta').innerHTML = `<span>State Wire</span><span title="In-game date of this save"><b>${esc(h.date || '–')}</b></span><span title="Game version of this save">${esc(h.game_version || '–')}</span>`;
     $('#verWarn').innerHTML = h.version_mismatch ? `<span class="vwarn" title="This save is from ${esc(h.game_version)}; names and costs come from the installed game files (${esc(h.installed_game_version || '?')})">${H.g('warning')}<span>Save ${esc(h.game_version)} · game files ${esc(h.installed_game_version || '?')}</span></span>` : '';
-    document.title = `${h.empire_name} (${h.date}) · State Wire · Stellaris Advisor`;
+    document.title = `${h.empire_name} (${h.date}) · State Wire · Stellaris Overseer`;
     const f = A.flag();
     const fi = $('#flagImg');
     fi.closest('.flagbox').style.display = f ? '' : 'none';
@@ -241,7 +241,7 @@
     m.className = 'boot-msg' + (s.error && !s.loading ? ' err' : '');
     m.innerHTML = s.error && !s.loading
       ? `<span class="bz-k">${H.g('critical')}NO SIGNAL</span><b>${esc(s.error)}</b><span class="bn-note">Retrying every 2 seconds</span>`
-      : `<span class="bz-k">RECEIVING</span><b>${esc(s.loading ? 'Loading ' + s.loading : 'Connecting to the advisor program')}</b><span class="marq" aria-hidden="true"></span>`;
+      : `<span class="bz-k">RECEIVING</span><b>${esc(s.loading ? 'Loading ' + s.loading : 'Connecting to Stellaris Overseer')}</b><span class="marq" aria-hidden="true"></span>`;
   }
   A.on('status', s => { S.status = s; if (started) renderStatus(); else renderBoot(); });
   A.on('state', st => {

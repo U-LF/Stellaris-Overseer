@@ -32,9 +32,9 @@ const ASSETS: &[(&str, &str, &str)] = &[
         include_str!("../assets/wire.css"),
     ),
     (
-        "advisor.js",
+        "overseer.js",
         "text/javascript; charset=utf-8",
-        include_str!("../assets/advisor.js"),
+        include_str!("../assets/overseer.js"),
     ),
     (
         "techtree.js",
@@ -171,7 +171,8 @@ pub fn serve(cfg: ResolvedConfig, opts: Options) -> Result<()> {
             .spawn(move || loader(app))
             .context("starting the save loader")?;
     }
-    eprintln!("Stellaris Advisor UI: {url}  (press Ctrl+C to stop)");
+    eprintln!("Stellaris Overseer dashboard: {url}");
+    eprintln!("Keep this window open while you use it. Close it or press Ctrl+C to stop.");
     if port != opts.port {
         eprintln!("note: port {} was busy, using {port}", opts.port);
     }
@@ -911,7 +912,7 @@ mod tests {
     #[test]
     fn bundle_for_fixture() {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let Ok(cfg) = stellaris_core::Config::resolve(Some(&root.join("stellaris-advisor.toml")))
+        let Ok(cfg) = stellaris_core::Config::resolve(Some(&root.join("stellaris-overseer.toml")))
         else {
             return;
         };

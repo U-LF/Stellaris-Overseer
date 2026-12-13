@@ -4,7 +4,7 @@ use serde::Serialize;
 use stellaris_core::clausewitz::Block;
 use stellaris_core::ids::{ColonyId, CountryId, SpeciesRef};
 use stellaris_core::name::NameTemplate;
-use stellaris_core::{AdvisorError, Result};
+use stellaris_core::{OverseerError, Result};
 
 use crate::gamestate::Gamestate;
 
@@ -28,19 +28,19 @@ pub fn detect_player(gs: &Gamestate, override_country: Option<u64>) -> Result<Pl
     }
     let player = gs
         .parse_top("player")?
-        .ok_or_else(|| AdvisorError::missing("player"))?;
+        .ok_or_else(|| OverseerError::missing("player"))?;
     let first = player
         .as_block()
         .and_then(|b| b.item_blocks().next())
         .ok_or_else(|| {
-            AdvisorError::format(
+            OverseerError::format(
                 "player",
                 "no player entry (observer game?). Set player_country in the config",
             )
         })?;
     let country = first
         .u64("country")
-        .ok_or_else(|| AdvisorError::missing("player[0].country"))?;
+        .ok_or_else(|| OverseerError::missing("player[0].country"))?;
     Ok(PlayerInfo {
         country: CountryId(country),
         name: first.string("name"),
@@ -135,10 +135,10 @@ pub fn empire_header(country_id: CountryId, c: &Block) -> EmpireHeader {
 pub fn country_block(gs: &Gamestate, id: CountryId) -> Result<Block> {
     let node = gs
         .parse_path(&["country", &id.key()])?
-        .ok_or_else(|| AdvisorError::missing(format!("country.{id}")))?;
+        .ok_or_else(|| OverseerError::missing(format!("country.{id}")))?;
     match node {
         stellaris_core::clausewitz::Node::Block(b) => Ok(b),
-        _ => Err(AdvisorError::format(
+        _ => Err(OverseerError::format(
             format!("country.{id}"),
             "country entry is not a block (deleted country?)",
         )),

@@ -8,7 +8,8 @@
 /cache/
 
 # Machine-specific config (game path, save folders). Create your own with
-# `stellaris-advisor config init`; see stellaris-advisor.example.toml.
+# `stellaris-overseer config init`; see stellaris-overseer.example.toml.
+/stellaris-overseer.toml
 /stellaris-advisor.toml
 
 # Save files: only the test fixtures are tracked

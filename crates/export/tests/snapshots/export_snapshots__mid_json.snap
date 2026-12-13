@@ -4365,7 +4365,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
       }
     ]
   },
-  "generated_by": "stellaris-advisor 0.1.0",
+  "generated_by": "stellaris-overseer 0.1.0",
   "header": {
     "authority": {
       "key": "auth_dictatorial",

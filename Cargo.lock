@@ -1189,28 +1189,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3244542535d5de959d90ec55d1b5ff0fd2bb7b1310223907d5f11932847f7b59"
 
 [[package]]
-name = "stellaris-advisor"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "arboard",
- "chrono",
- "clap",
- "comfy-table",
- "notify",
- "open",
- "serde_json",
- "stellaris-core",
- "stellaris-export",
- "stellaris-gamedata",
- "stellaris-save",
- "stellaris-techtree",
- "stellaris-webui",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
 name = "stellaris-core"
 version = "0.1.0"
 dependencies = [
@@ -1248,6 +1226,28 @@ dependencies = [
  "stellaris-core",
  "tempfile",
  "tracing",
+]
+
+[[package]]
+name = "stellaris-overseer"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "arboard",
+ "chrono",
+ "clap",
+ "comfy-table",
+ "notify",
+ "open",
+ "serde_json",
+ "stellaris-core",
+ "stellaris-export",
+ "stellaris-gamedata",
+ "stellaris-save",
+ "stellaris-techtree",
+ "stellaris-webui",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]

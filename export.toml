@@ -1,4 +1,4 @@
-# Stellaris Advisor: what the status export includes.
+# Stellaris Overseer: what the status export includes.
 #
 # Edit and save. Changes apply the next time you run `export` or `watch`
 # (no recompiling). Any setting you remove keeps its default. Unknown keys are

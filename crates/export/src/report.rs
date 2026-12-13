@@ -1180,7 +1180,7 @@ pub fn build(snap: &Snapshot, game: &GameData, cfg: &ExportConfig) -> Report {
     });
 
     Report {
-        generated_by: format!("stellaris-advisor {}", env!("CARGO_PKG_VERSION")),
+        generated_by: format!("stellaris-overseer {}", env!("CARGO_PKG_VERSION")),
         header,
         economy,
         research,
