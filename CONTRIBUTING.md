@@ -91,6 +91,13 @@ In GitHub Desktop: open **History**, right-click the commit, choose **Create Tag
   | `v3-beta` | `v3.0.0-beta`, as a pre-release |
 
   The short tag is replaced by the full one once the release is out, and the exe reports the same version. Pushing a tag again for a version that's already released from that commit just removes the duplicate tag. If the full version already exists on a different commit, the run stops and says so.
+- **Your own copy:** the workflow can only remove the short tag on GitHub. To have your clone drop it too, and pick up the full tag, whenever you fetch (GitHub Desktop fetches by itself), run this once in the repository:
+
+  ```powershell
+  git config fetch.prune true; git config fetch.pruneTags true
+  ```
+
+  Fetching then also deletes any local tag that isn't on GitHub, so push a new tag right after creating it.
 - **Tag a commit on `main`.** GitHub only lets the workflow create the full tag where the commit's workflow file matches `main`'s. Elsewhere the release keeps the tag you pushed, titled with the full version, and the run shows a warning.
 - **What it does:** builds `stellaris-overseer.exe` on Windows, runs the tests (a failing test stops the release and removes the full tag it made), writes the release notes and attaches the exe to a new release.
 - **Release notes:** [scripts/generate_release_notes.py](scripts/generate_release_notes.py) collects the commits and code changes since the previous release. With a `GEMINI_API_KEY` repository secret, Gemini turns them into plain-language notes for players; without one, or if the call fails, the notes list the commit messages grouped by their prefix.

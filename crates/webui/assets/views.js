@@ -21,11 +21,13 @@
 
     // ---- dossier: identity + size
     const em = emblem();
-    const item = (cat, x) => x ? `<span class="it" title="${esc(x.name)}">${H.img(cat, x.key, 'ico')}<span>${esc(x.name)}</span></span>` : H.na();
+    // a modded or new key the game files have no icon for keeps its place in the column
+    const item = (cat, x) => x ? `<span class="it" title="${esc(x.name)}">${H.img(cat, x.key, 'ico') || '<i class="ico" aria-hidden="true"></i>'}<span>${esc(x.name)}</span></span>` : H.na();
     const cap = (u, m) => u == null ? H.na() : `${A.num(u, 0)}<small>/ ${m == null ? `<span class="na" title="${H.NF}">–</span>` : A.num(m, 0)}</small>`;
     const sbC = e.starbase_capacity_used, sbM = e.starbase_capacity_max, nvC = e.naval_capacity_used, nvM = e.naval_capacity_max;
     const fc = A.flagColors(), rgb = c => c ? `rgb(${c.join(',')})` : null;
-    const fstyle = `--f1:${rgb(fc[0]) || 'var(--red)'};--f2:${rgb(fc[1]) || 'var(--ink)'}`;
+    const bn = A.banner();
+    const fstyle = `--f1:${rgb(fc[0]) || 'var(--acc)'};--f2:${rgb(fc[1]) || 'var(--ink)'}${bn ? `;background-image:url('${bn}')` : ''}`;
     out.push(`<section class="box dbl dos">${H.ttl('Empire', `<span title="In-game date">${esc(h.date || '–')}</span>`)}
       <div class="crest"><div class="flagban" style="${fstyle}" title="The empire's flag">${em ? `<img src="${em}" alt="Empire emblem">` : ''}</div><div class="ename">${esc(up(h.empire_name))}</div><div class="gov"><span class="stamp">${esc(up(named(h.government)))}</span></div></div>
       <dl class="kvi">
@@ -57,7 +59,7 @@
       : `<div class="al good">${H.lv('good')}<span class="tx">Nothing needs attention</span><span></span></div>`}</div></section>`);
 
     // ---- resources ledger
-    const res = (e.resources || []).filter(x => !RESEARCH.includes(x.key) && (x.stockpile != null || x.net != null));
+    const res = (e.resources || []).filter(x => !RESEARCH.includes(x.key) && (x.stockpile != null || x.net != null) && !MF.unusedRes(x));
     out.push(`<section class="box res ledger">${H.ttl('Resources', '<a data-act="view:economy" href="#economy">ECONOMY ▸</a>')}
       <div class="hd"><span></span><span>RESOURCE</span><span>STOCK</span><span>NET / MO</span></div>
       ${res.map(x => `<div class="row ${x.net < 0 ? 'neg' : ''}" data-act="res:${esc(x.key)}" tabindex="0" role="button" title="${esc(`${x.name}\nStockpile ${A.num(x.stockpile)}\nIncome ${A.num(x.income)} · expenses ${A.num(x.expense)} a month\nNet ${A.signed(x.net, A.num)} (last month ${A.signed(x.net_last_month, A.num)})`)}">${resIcon(x.key, 'ico')}<span class="nm">${esc(x.name)}</span><span class="stk num">${H.sh(x.stockpile)}</span><span class="net num">${H.sg(x.net)}</span></div>`).join('') || '<div class="empty">No resources recorded</div>'}

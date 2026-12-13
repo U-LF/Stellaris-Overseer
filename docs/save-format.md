@@ -808,6 +808,21 @@ written as `hsv`). The emblem DDS (128×128, full colour) is drawn over the
 whole flag. The `flags/<category>/map/` versions of emblems are white masks in
 a different position and are not used.
 
+The overview's wide banner is the background alone, coloured the same way and
+widened to 3:1: the square pattern sits in the middle at full height and its
+left and right edge columns run on to the sides, so stripes, circles and plain
+fields keep their shape at any width.
+
+**The dashboard's colour.** The page prints in one of the flag's colours, so
+each empire's dashboard wears its own colours. The colour is picked from flag
+colours 1 to 3 that have colour at all (OKLCH chroma 0.055 or more; black,
+grey and white don't count), preferring the one whose lightness needs the
+least change to sit between 0.34 and 0.54, with a small preference for colour
+1. Its lightness is then lowered until bone-coloured text on it has a contrast
+of at least 5:1. A flag with no such colour, or one in (nearly) the State Wire
+red, keeps the State Wire red. Red that means "bad" (losses, alerts,
+dangerous techs, rivals) is a separate, fixed colour.
+
 ## Game art (game files, not the save)
 
 The web UI shows game art for resources, jobs, buildings, districts, zones,

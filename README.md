@@ -32,7 +32,8 @@ It also builds a status brief you can paste into any AI chat.
 - [The status brief](#the-status-brief)
 - [Where the numbers come from](#where-the-numbers-come-from)
 - [Configuration](#configuration)
-- [Known limitations and roadmap](#known-limitations-and-roadmap)
+- [Roadmap](#roadmap)
+- [Known limitations](#known-limitations)
 - [Contributing](#contributing)
 - [License](#license)
 
@@ -40,7 +41,7 @@ It also builds a status brief you can paste into any AI chat.
 
 | | |
 |---|---|
-| **Live dashboard** | Follows your newest save and autosave and refreshes within seconds of the game writing one. Eight views, keyboard driven (keys 1 to 8). |
+| **Live dashboard** | Follows your newest save and autosave and refreshes within seconds of the game writing one. Eight views, keyboard driven (keys 1 to 8). It prints in your empire's own flag colours, with your real flag pattern on the overview. |
 | **Needs attention** | Alerts that follow the game's own thresholds: resources about to run out, war exhaustion in your wars, unstable or crime-ridden colonies, housing and amenity shortages, idle research, capacity over the limit, and pops idle while jobs stay open. Repeated problems collapse into one line. |
 | **Economy** | Every resource's income and spending by source, which colonies make or use it, and your policies and edicts. |
 | **Planets and new worlds** | Each colony's stability, housing, amenities, jobs, pops and districts. Worlds in your borders to settle now, to terraform first and into what, and the strongest worlds you could have. |
@@ -59,6 +60,15 @@ It also builds a status brief you can paste into any AI chat.
 | ![Megastructures](docs/screenshots/megastructures.png) **Megastructures**: value stage by stage and the best place to build next. | ![Military](docs/screenshots/military.png) **Military**: your order of battle. |
 | ![War check](docs/screenshots/war-check.png) **War check**: who joins each side, and why. | ![Research](docs/screenshots/research.png) **Research**: real cost and time left, per area. |
 | ![Tech tree](docs/screenshots/tech-tree.png) **Tech tree**: a tech's cost, effects and dangers. | ![Copy brief](docs/screenshots/copy-brief.png) **Copy brief**: Markdown or JSON for any AI chat. |
+
+### Your empire, your colours
+
+The dashboard takes its colours from your empire's flag, and the overview shows your real flag pattern, whether it's stripes, a circle or a plain field. Red is kept for bad news only. These are four empires from the same game:
+
+| | |
+|---|---|
+| ![United Nations of Earth: blue](docs/screenshots/colors-une.png) **United Nations of Earth**: a democracy in blue. | ![Saiiban Accord: green](docs/screenshots/colors-hive.png) **Saiiban Accord**: a hive mind in green. |
+| ![Xanid Suzerainty: purple](docs/screenshots/colors-xanid.png) **Xanid Suzerainty**: purple on gold. | ![United Akkano Autocracy: orange](docs/screenshots/colors-akkano.png) **United Akkano Autocracy**: orange and violet. |
 
 ## Compatibility
 
@@ -188,10 +198,21 @@ The config is looked up in this order: `--config <path>`, `.\stellaris-overseer.
 
 **Game data cache:** parsed game files are cached in `%LOCALAPPDATA%\stellaris-overseer\cache`. The cache rebuilds by itself after a patch or DLC install, when a save from another game version is loaded, or when the tool's cache format changes. Deleting it is always safe; a rebuild takes well under a second.
 
-## Known limitations and roadmap
+## Roadmap
 
-- **Mods:** not supported yet. Planned: read the active playset, or at least warn when mods are enabled.
-- **More saves:** gestalt, megacorp and other playstyles need testing as the player's own empire. Bug reports with a save attached are very welcome.
+Planned features, in no particular order. Ideas are welcome: open an issue.
+
+| Planned | What it will do |
+|---|---|
+| **Map explorer** | An interactive galaxy map from your save, to help you plan, with insights and guidance on it. |
+| **History** | Show how your empire has changed over the course of the game. |
+| **Ship design for a war** | Suggest how to design your ships for a specific war, using the parts you have available. |
+| **Economy optimising** | Show how to optimise and grow your economy. |
+
+## Known limitations
+
+- **Mods:** not supported. Definitions come from the base game only.
+- **More saves:** the dashboard has been checked to display correctly with hive minds, megacorporations, void dwellers, necrophages and other empire types as the player's own empire, but all from one game. Bug reports with a save attached are very welcome.
 - **Game patches:** each patch can change save fields and rules; the tool is checked against 4.6.2.
 - **Other empires' bonuses:** their species habitability uses their techs, traditions, perks, civics and ethics; their policies, edicts and council are not read.
 - **Freshly conquered worlds:** the game can keep a pop group's old habitability for a while after a planet changes hands, so the app's value can differ there until the game updates it.

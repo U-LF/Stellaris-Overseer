@@ -616,9 +616,43 @@ pub fn compose_flag(
     })
 }
 
+/// Widens a square flag background to `w` x `h` the way a banner hangs it: the
+/// square sits in the middle at full height and its left and right edge columns
+/// run on to the sides, so stripes, circles and plain fields keep their shape.
+pub fn widen(img: &Rgba, w: u32, h: u32) -> Rgba {
+    let sq = resample(img, h, h);
+    let off = (w.saturating_sub(h) / 2) as i64;
+    let mut px = vec![0u8; (w * h * 4) as usize];
+    for y in 0..h {
+        for x in 0..w {
+            let sx = (x as i64 - off).clamp(0, h as i64 - 1) as u32;
+            let s = ((y * h + sx) * 4) as usize;
+            let d = ((y * w + x) * 4) as usize;
+            px[d..d + 4].copy_from_slice(&sq.px[s..s + 4]);
+        }
+    }
+    Rgba { w, h, px }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn widened_banners_run_the_edges_on() {
+        // left half red, right half blue
+        let mut sq = solid(4, 4, [255, 0, 0, 255]);
+        for y in 0..4 {
+            for x in 2..4 {
+                sq.px[((y * 4 + x) * 4) as usize..][..4].copy_from_slice(&[0, 0, 255, 255]);
+            }
+        }
+        let b = widen(&sq, 12, 4);
+        assert_eq!((b.w, b.h), (12, 4));
+        let at = |x: u32| &b.px[(x * 4) as usize..(x * 4 + 3) as usize];
+        assert_eq!(at(0), &[255, 0, 0]);
+        assert_eq!(at(11), &[0, 0, 255]);
+    }
 
     fn solid(w: u32, h: u32, p: [u8; 4]) -> Rgba {
         Rgba {

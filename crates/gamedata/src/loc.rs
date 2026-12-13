@@ -97,9 +97,11 @@ impl Localisation {
         Some(self.render(raw, &vars, 0))
     }
 
-    /// Resolved text, or the key itself when localisation has no entry.
+    /// Resolved text, or the key made readable when localisation has no entry
+    /// (a mod's civic, say): `civic_machine_replication` → "Machine Replication".
+    /// Anything that isn't a script key, such as a player's own empire name, stays as it is.
     pub fn display(&self, key: &str) -> String {
-        self.text(key).unwrap_or_else(|| key.to_string())
+        self.text(key).unwrap_or_else(|| readable_key(key))
     }
 
     /// First candidate key that exists, else the last fallback (the raw key).
@@ -111,7 +113,10 @@ impl Localisation {
                 }
             }
         }
-        candidates.last().map(|s| s.to_string()).unwrap_or_default()
+        candidates
+            .last()
+            .map(|s| readable_key(s))
+            .unwrap_or_default()
     }
 
     /// Resolves a save name template.
@@ -410,7 +415,7 @@ mod tests {
         assert_eq!(l.text("energy").unwrap(), "Energy Credits");
         assert_eq!(l.text("col_capital").unwrap().trim(), "Empire Capital");
         assert_eq!(l.text("desc").unwrap(), "Has  \"quotes\"");
-        assert_eq!(l.display("missing_key"), "missing_key");
+        assert_eq!(l.display("missing_key"), "Missing Key");
         assert_eq!(l.display_any(&["nope", "NAME_Unity"]), "Unity");
     }
 
@@ -480,5 +485,71 @@ mod tests {
         assert_eq!(ordinal(12), "12th");
         assert_eq!(ordinal(23), "23rd");
         assert_eq!(roman(14), "XIV");
+    }
+}
+
+/// A script key turned into words for display when the game has no text for it.
+/// Only lowercase keys with underscores are changed; the type prefix is dropped.
+pub fn readable_key(key: &str) -> String {
+    let is_key = key.contains('_')
+        && key
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
+    if !is_key {
+        return key.to_string();
+    }
+    const PREFIXES: &[&str] = &[
+        "civic_",
+        "ethic_",
+        "auth_",
+        "origin_",
+        "gov_",
+        "trait_",
+        "tech_",
+        "building_",
+        "job_",
+        "district_",
+        "pc_",
+        "ap_",
+        "tr_",
+        "policy_",
+        "edict_",
+        "megastructure_",
+        "ship_size_",
+    ];
+    let rest = PREFIXES
+        .iter()
+        .find_map(|p| key.strip_prefix(p).filter(|r| !r.is_empty()))
+        .unwrap_or(key);
+    rest.split('_')
+        .filter(|w| !w.is_empty())
+        .map(|w| {
+            let mut c = w.chars();
+            c.next()
+                .map(|f| f.to_ascii_uppercase().to_string() + c.as_str())
+                .unwrap_or_default()
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+#[cfg(test)]
+mod readable_tests {
+    use super::readable_key;
+
+    #[test]
+    fn script_keys_become_words_and_names_stay() {
+        assert_eq!(
+            readable_key("civic_machine_replication"),
+            "Machine Replication"
+        );
+        assert_eq!(readable_key("pc_gaia"), "Gaia");
+        assert_eq!(readable_key("Most Serene Hegemony"), "Most Serene Hegemony");
+        assert_eq!(
+            readable_key("EMPIRE_DESIGN_humans2"),
+            "EMPIRE_DESIGN_humans2"
+        );
+        assert_eq!(readable_key("Объединённое"), "Объединённое");
+        assert_eq!(readable_key("energy"), "energy");
     }
 }

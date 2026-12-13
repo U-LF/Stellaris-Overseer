@@ -20,7 +20,8 @@
   'use strict';
 
   // ---------------------------------------------------------------- numbers
-  const num = (v, d = 1) => v == null ? '–' : (Math.round(v * 10 ** d) / 10 ** d).toLocaleString('en-US');
+  // (+ 0 turns a rounded -0 into 0, so an empty fleet list never reads "−0")
+  const num = (v, d = 1) => v == null ? '–' : (Math.round(v * 10 ** d) / 10 ** d + 0).toLocaleString('en-US');
   function short(v) {
     if (v == null) return '–';
     const a = Math.abs(v);
@@ -178,6 +179,7 @@
   const techIcon = t => t && t.icon != null ? `/gfx/tech/${encodeURIComponent(t.key)}.png?v=${encodeURIComponent(art().v || '')}` : null;
   const flag = () => art().flag ? `/gfx/flag.png?g=${state.gen}` : null;
   const emblem = () => art().emblem ? `/gfx/emblem.png?g=${state.gen}` : null;
+  const banner = () => art().banner ? `/gfx/banner.png?g=${state.gen}` : null;
   const flagColors = () => art().flag_colors || [];
   const planetArt = p => p && p.class ? (gfx('planet_scenes', p.class.key) || gfx('planets', p.class.key)) : null;
 
@@ -272,6 +274,6 @@
     num, short, signed, clamp, pct, esc, named, NOT_FOUND,
     RESEARCH, stabLevel, catchAll, jobsTotals, countNamed, researchNet, alerts, parseAct,
     // art
-    gfx, techIcon, flag, emblem, flagColors, planetArt
+    gfx, techIcon, flag, emblem, banner, flagColors, planetArt
   };
 })();

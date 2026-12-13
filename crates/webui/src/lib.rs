@@ -99,6 +99,8 @@ struct Bundle {
     /// The empire flag (256 px) and its emblem alone, as PNG.
     flag_png: Option<Vec<u8>>,
     emblem_png: Option<Vec<u8>>,
+    /// The flag's background alone, widened into a banner (3:1), for the overview.
+    banner_png: Option<Vec<u8>>,
     /// Goes into art URLs, so a different game version gets fresh images.
     art_version: String,
 }
@@ -303,7 +305,8 @@ fn build(cfg: &ResolvedConfig, info: &SaveFileInfo) -> Result<Bundle> {
     .collect();
     let report_json = serde_json::to_value(&overview).context("report as JSON")?;
     let index = art_index(&game, &report_json);
-    let (flag_png, emblem_png, flag_colors) = flag_art(&game, snap.empire.flag.as_ref());
+    let (flag_png, emblem_png, banner_png, flag_colors) =
+        flag_art(&game, snap.empire.flag.as_ref());
 
     let state = json!({
         "save": {
@@ -322,6 +325,7 @@ fn build(cfg: &ResolvedConfig, info: &SaveFileInfo) -> Result<Bundle> {
             "index": index,
             "flag": flag_png.is_some(),
             "emblem": emblem_png.is_some(),
+            "banner": banner_png.is_some(),
             "flag_colors": flag_colors,
         },
     });
@@ -334,6 +338,7 @@ fn build(cfg: &ResolvedConfig, info: &SaveFileInfo) -> Result<Bundle> {
         tree_json,
         flag_png,
         emblem_png,
+        banner_png,
         art_version,
     })
 }
@@ -549,13 +554,15 @@ fn flag_png(game: &GameData, f: &EmpireFlag, size: u32) -> Option<Vec<u8>> {
     .and_then(|i| art::encode_png(&i))
 }
 
-/// The flag as PNG, the emblem alone (enlarged for big display) and the flag colours.
+/// The flag as PNG, the emblem alone (enlarged for big display), the background
+/// widened into a banner, and the flag colours.
+#[allow(clippy::type_complexity)]
 fn flag_art(
     game: &GameData,
     flag: Option<&EmpireFlag>,
-) -> (Option<Vec<u8>>, Option<Vec<u8>>, Value) {
+) -> (Option<Vec<u8>>, Option<Vec<u8>>, Option<Vec<u8>>, Value) {
     let Some(f) = flag else {
-        return (None, None, json!([]));
+        return (None, None, None, json!([]));
     };
     let layer = |l: &Option<stellaris_save::extract::FlagLayer>| {
         l.as_ref()
@@ -569,8 +576,12 @@ fn flag_art(
         .collect();
     let flag =
         art::compose_flag(bg.as_ref(), em.as_ref(), &colors, 256).and_then(|i| art::encode_png(&i));
+    let banner = bg.as_ref().and_then(|b| {
+        let field = art::compose_flag(Some(b), None, &colors, 256)?;
+        art::encode_png(&art::widen(&field, 768, 256))
+    });
     let emblem = em.and_then(|e| art::encode_png(&art::enlarge(e, art::min_side("emblem"))));
-    (flag, emblem, json!(colors))
+    (flag, emblem, banner, json!(colors))
 }
 
 /// Adds the generation and load time to the prepared state JSON.
@@ -780,6 +791,7 @@ fn handle(app: &App, mut req: tiny_http::Request, port: u16) -> Result<()> {
             let png = match rest {
                 "flag.png" => b.flag_png.clone().map(Arc::new),
                 "emblem.png" => b.emblem_png.clone().map(Arc::new),
+                "banner.png" => b.banner_png.clone().map(Arc::new),
                 _ => rest
                     .strip_suffix(".png")
                     .and_then(|r| r.split_once('/'))

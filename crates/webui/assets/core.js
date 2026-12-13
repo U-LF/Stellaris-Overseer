@@ -154,7 +154,17 @@
     go(MF.views[a] ? a : 'overview');
   }
   window.addEventListener('hashchange', () => { const h = decodeURIComponent(location.hash.slice(1)); if (h !== lastHash) applyHash(false); });
-  const resList = () => ((S.st.report.economy || {}).resources || []).filter(x => x.stockpile != null || x.net != null);
+  // Gestalt empires have no use for consumer goods, and machine intelligences none for food: the game's
+  // own top bar leaves them out, so a frozen stockpile of either is hidden while nothing flows in or out.
+  function unusedRes(x) {
+    const h = S.st.report.header || {}, ks = (h.ethics || []).map(e => e.key);
+    const unused = ks.includes('ethic_gestalt_consciousness') && x.key === 'consumer_goods'
+      || (h.authority || {}).key === 'auth_machine_intelligence' && x.key === 'food';
+    const flow = v => v != null && Math.abs(v) >= 0.05;
+    return unused && !flow(x.income) && !flow(x.expense) && !flow(x.net);
+  }
+  MF.unusedRes = unusedRes;
+  const resList = () => ((S.st.report.economy || {}).resources || []).filter(x => (x.stockpile != null || x.net != null) && !unusedRes(x));
   MF.resList = resList;
 
   // ------------------------------------------------------------------ actions (anything that leads somewhere)
@@ -184,8 +194,71 @@
     row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash');
   }
 
+  // ------------------------------------------------------------------ the empire's colour
+  // The paper prints in the empire's own colour: the flag colour that needs the least change to read
+  // well on the newsprint (dark enough for bone text on it, light enough to tell from the ink),
+  // with the primary colour preferred. Grey, black and white flags keep the State Wire red.
+  const lin = c => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const gam = c => 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+  function toLch([r, g, b]) {
+    const [R, G2, B] = [lin(r), lin(g), lin(b)];
+    const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G2 + 0.0514459929 * B);
+    const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G2 + 0.1073969566 * B);
+    const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G2 + 0.6299787005 * B);
+    const L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
+    const a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+    const bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+    return [L, Math.hypot(a, bb), Math.atan2(bb, a)];
+  }
+  function fromLch(L, C, h) {
+    const a = C * Math.cos(h), b = C * Math.sin(h);
+    const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+    const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+    const s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+    const R = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+    const G2 = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+    const B = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
+    return [R, G2, B];
+  }
+  // the most chroma the colour keeps at this lightness while staying inside sRGB
+  function inGamut(L, C, h) {
+    const ok = c => fromLch(L, c, h).every(v => v >= -1e-4 && v <= 1.0001);
+    if (ok(C)) return fromLch(L, C, h).map(v => Math.round(gam(Math.min(1, Math.max(0, v)))));
+    let lo = 0, hi = C;
+    for (let i = 0; i < 18; i++) { const mid = (lo + hi) / 2; if (ok(mid)) lo = mid; else hi = mid; }
+    return fromLch(L, lo, h).map(v => Math.round(gam(Math.min(1, Math.max(0, v)))));
+  }
+  const lum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  const contrast = (x, y) => { const a = lum(x), b = lum(y); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+  const BONE = [239, 230, 214], INK = [18, 17, 16];
+  const ACC_DEFAULT = {acc: [158, 22, 22], hi: [184, 29, 29], lt: [255, 138, 118]};
+  function empireAccent(colors) {
+    const cands = (colors || []).map((c, i) => c && {c, i, lch: toLch(c)}).filter(x => x && x.lch[1] >= 0.055);
+    if (!cands.length) return ACC_DEFAULT;
+    const band = L => Math.min(0.54, Math.max(0.34, L));
+    cands.sort((a, b) => (Math.abs(a.lch[0] - band(a.lch[0])) + a.i * 0.1) - (Math.abs(b.lch[0] - band(b.lch[0])) + b.i * 0.1));
+    // a flag in (nearly) the State Wire red keeps the paper exactly as designed
+    if (cands[0].c.every((v, k) => Math.abs(v - ACC_DEFAULT.acc[k]) <= 6)) return ACC_DEFAULT;
+    const [L0, C, h] = cands[0].lch;
+    let L = band(L0), acc = inGamut(L, C, h);
+    while (contrast(acc, BONE) < 5 && L > 0.2) { L -= 0.01; acc = inGamut(L, C, h); }
+    let Lh = L + 0.05, hi = inGamut(Lh, C, h);
+    while (contrast(hi, BONE) < 4.5 && Lh > L) { Lh -= 0.01; hi = inGamut(Lh, C, h); }
+    let Ll = 0.8, lt = inGamut(Ll, Math.min(C, 0.14), h);
+    while (contrast(lt, INK) < 7 && Ll < 0.95) { Ll += 0.01; lt = inGamut(Ll, Math.min(C, 0.14), h); }
+    return {acc, hi, lt};
+  }
+  MF.empireAccent = empireAccent;
+  function applyAccent() {
+    const {acc, hi, lt} = empireAccent(A.flagColors());
+    const rs = document.documentElement.style, rgb = c => `rgb(${c.join(',')})`;
+    rs.setProperty('--acc', rgb(acc)); rs.setProperty('--acc-hi', rgb(hi)); rs.setProperty('--acc-lt', rgb(lt));
+    rs.setProperty('--acc-rgb', acc.join(',')); rs.setProperty('--acc-wash', `rgba(${acc.join(',')},.075)`);
+  }
+
   // ------------------------------------------------------------------ top bar, section bar, status
   function renderHeader() {
+    applyAccent();
     const h = S.st.report.header;
     $('#empName').textContent = h.empire_name || '–';
     $('#empMeta').innerHTML = `<span>State Wire</span><span title="In-game date of this save"><b>${esc(h.date || '–')}</b></span><span title="Game version of this save">${esc(h.game_version || '–')}</span>`;
