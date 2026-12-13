@@ -168,7 +168,7 @@ pub fn render(r: &Report, cfg: &ExportConfig) -> String {
                         };
                         let left = match c.months_left {
                             Some(m) if m < 1.0 => "under a month".to_string(),
-                            Some(m) => format!("{} months", m.ceil() as i64),
+                            Some(m) => crate::years_months(m.ceil() as i64),
                             None => NOT_FOUND.to_string(),
                         };
                         let _ = writeln!(

@@ -14,8 +14,8 @@
     return m;
   };
   const readable = k => { const s = String(k).replace(/_/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); };
-  // "5,000 days" → "14 years"; under two years in months
-  const span = days => days == null ? '–' : days >= 720 ? `${A.num(days / 360, days % 360 ? 1 : 0)} years` : `${Math.max(1, Math.round(days / 30))} months`;
+  // "5,000 days" → "13 years 11 months"; under two years in months
+  const span = days => days == null ? '–' : TT.yearsMonths(Math.max(1, Math.round(days / 30)));
   // the in-game month `days` after the save's date
   function dateAfter(st, days) {
     const d = (st.report.header.date || '').split('.').map(Number);

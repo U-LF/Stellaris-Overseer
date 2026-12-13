@@ -31,13 +31,13 @@ fn pct(v: f64) -> String {
     format!("{}%", (v * 100.0).round() as i64)
 }
 
-/// "3 months", "2.5 years", "never".
+/// "3 months", "3 years", "never". Payback is an estimate, so whole years past two.
 fn months(m: Option<f64>) -> String {
     match m {
         None => "never".into(),
         Some(m) if m < 1.0 => "under a month".into(),
         Some(m) if m < 24.0 => format!("{} months", m.ceil() as i64),
-        Some(m) => format!("{} years", num((m / 12.0 * 10.0).round() / 10.0)),
+        Some(m) => format!("{} years", num((m / 12.0).round())),
     }
 }
 

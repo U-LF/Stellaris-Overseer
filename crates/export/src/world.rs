@@ -2920,8 +2920,8 @@ fn judge(
     }
     if days > 0.0 {
         r.push(format!(
-            "All stages take {} years at base speed; started now it would finish around {}.",
-            num_text((years * 10.0).round() / 10.0),
+            "All stages take {} at base speed; started now it would finish around {}.",
+            crate::years_months((days / 30.0).round() as i64),
             year + years.round() as i64
         ));
     }

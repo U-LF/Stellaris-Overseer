@@ -31,6 +31,21 @@ impl std::str::FromStr for Format {
     }
 }
 
+/// A whole number of months as the game would say it: "15 months" under two
+/// years, then "3 years 10 months" (never decimal years).
+pub(crate) fn years_months(total_months: i64) -> String {
+    let plural = |n: i64, w: &str| format!("{n} {w}{}", if n == 1 { "" } else { "s" });
+    if total_months < 24 {
+        return plural(total_months.max(1), "month");
+    }
+    let (y, m) = (total_months / 12, total_months % 12);
+    if m == 0 {
+        plural(y, "year")
+    } else {
+        format!("{} {}", plural(y, "year"), plural(m, "month"))
+    }
+}
+
 /// Renders the export in the requested format.
 pub fn render(snap: &Snapshot, game: &GameData, cfg: &ExportConfig, format: Format) -> String {
     let mut report = build(snap, game, cfg);
@@ -142,5 +157,20 @@ fn trim_for_brief(r: &mut Report, cfg: &ExportConfig) {
         if !cfg.colonization.show_best {
             c.best.clear();
         }
+    }
+}
+
+#[cfg(test)]
+mod duration_tests {
+    use super::years_months;
+
+    #[test]
+    fn durations_read_as_years_and_months() {
+        assert_eq!(years_months(1), "1 month");
+        assert_eq!(years_months(15), "15 months");
+        assert_eq!(years_months(24), "2 years");
+        assert_eq!(years_months(46), "3 years 10 months");
+        assert_eq!(years_months(25), "2 years 1 month");
+        assert_eq!(years_months(163), "13 years 7 months");
     }
 }

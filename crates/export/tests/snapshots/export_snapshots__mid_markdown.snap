@@ -168,41 +168,41 @@ _Monthly amounts from the game files for your empire; you have no megastructure 
 |---|---|---|---:|---|---|
 | 1. Arc Furnace: Equatorial Band (built, current) | 36.1 Minerals | 20 Energy Credits | 16 | 500 Alloys, 500 Unity (360 days) | done |
 | 2. Arc Furnace: Borehole Pumps | 81.6 Minerals | 40 Energy Credits | 41.6 | 1000 Alloys, 1000 Unity (1080 days) | 13 years |
-| 3. Arc Furnace: Mohole Extractors [Alloy Forging] | 83.6 Alloys, 11.3 Minerals | 100 Energy Credits | 246 | 2000 Unity, 1500 Alloys (1080 days) | 2.5 years |
-| 4. Arc Furnace [Alloy Forging] | 140 Alloys, 15 Minerals | 125 Energy Credits | 449 | 4000 Unity, 2000 Alloys (1080 days) | 3.3 years |
+| 3. Arc Furnace: Mohole Extractors [Alloy Forging] | 83.6 Alloys, 11.3 Minerals | 100 Energy Credits | 246 | 2000 Unity, 1500 Alloys (1080 days) | 2 years |
+| 4. Arc Furnace [Alloy Forging] | 140 Alloys, 15 Minerals | 125 Energy Credits | 449 | 4000 Unity, 2000 Alloys (1080 days) | 3 years |
 
 ### What to build next (2 you can build now, best value first)
 
 | # | Megastructure | Verdict | Makes when finished | Upkeep | Total cost | Pays back | Built / cap |
 |---:|---|---|---|---|---|---|---|
 | 1 | Arc Furnace | Best value | 132 Alloys, 8 Minerals, 7 Trade, 2 Energy Credits | 100 Energy Credits | 7500 Unity, 5000 Alloys (3600 days) | 4 years | 1 / 3 |
-| 2 | Dyson Swarm | Best value | 240 Energy Credits | 20 Alloys | 8500 Unity, 3000 Alloys (3240 days) | 6.3 years | 1 / 3 |
+| 2 | Dyson Swarm | Best value | 240 Energy Credits | 20 Alloys | 8500 Unity, 3000 Alloys (3240 days) | 6 years | 1 / 3 |
 
 - **Arc Furnace**: Every planet, moon and asteroid in its system becomes a bigger mine. It pays for itself in about 4 years. At your best site, Suyo I in Suyo, fully built in the Alloy Forging process: 18 bodies there get a furnace deposit, 7 of them have a mining station now.
-  - Best in your space (23 places): Suyo I in Suyo, 18 bodies, 7 mined: worth 421 a month when finished, pays back in 4 years; Sigma Draconis I in Sigma Draconis, 15 bodies, 7 mined: worth 332 a month when finished, pays back in 5 years; Ijax I in Ijax, 15 bodies, 2 mined: worth 319 a month when finished, pays back in 5.2 years
-  - Best in neighbours' space (55 places): Lachium I in Lachium (held by Xanid Suzerainty): worth 515 a month when finished, pays back in 3.2 years; Ynessa I in Ynessa (held by Rukkari Consciousness): worth 515 a month when finished, pays back in 3.2 years; Mercury in Sol (held by United Nations of Earth): worth 484 a month when finished, pays back in 3.4 years
-  - Best in rest of the galaxy (619 places): Xirak I in Xirak (held by Tortoka Foundation): worth 573 a month when finished, pays back in 2.9 years; Obrium I in Obrium (held by Kazam Freebooters): worth 540 a month when finished, pays back in 3.1 years; Vohkinne Ia in Vohkinne (held by Pyrrag'Thul Progenitors): worth 502 a month when finished, pays back in 3.3 years
+  - Best in your space (23 places): Suyo I in Suyo, 18 bodies, 7 mined: worth 421 a month when finished, pays back in 4 years; Sigma Draconis I in Sigma Draconis, 15 bodies, 7 mined: worth 332 a month when finished, pays back in 5 years; Ijax I in Ijax, 15 bodies, 2 mined: worth 319 a month when finished, pays back in 5 years
+  - Best in neighbours' space (55 places): Lachium I in Lachium (held by Xanid Suzerainty): worth 515 a month when finished, pays back in 3 years; Ynessa I in Ynessa (held by Rukkari Consciousness): worth 515 a month when finished, pays back in 3 years; Mercury in Sol (held by United Nations of Earth): worth 484 a month when finished, pays back in 3 years
+  - Best in rest of the galaxy (619 places): Xirak I in Xirak (held by Tortoka Foundation): worth 573 a month when finished, pays back in 3 years; Obrium I in Obrium (held by Kazam Freebooters): worth 540 a month when finished, pays back in 3 years; Vohkinne Ia in Vohkinne (held by Pyrrag'Thul Progenitors): worth 502 a month when finished, pays back in 3 years
 - **Dyson Swarm**: It multiplies a star's own deposit, so it is only as good as that star. It pays for itself in about 6 years. At your best site, Angetenar in Angetenar, fully built.
-  - Best in your space (31 places): Angetenar in Angetenar: worth 160 a month when finished, pays back in 6.3 years; Deneb in Deneb: worth 70 a month when finished, pays back in 14.3 years; Sugeylia in Sugeylia: worth 40 a month when finished, pays back in 25 years
-  - Best in neighbours' space (59 places): Sol in Sol (held by United Nations of Earth): worth 70 a month when finished, pays back in 14.3 years; Dir-Xan in Dir-Xan (held by Xanid Suzerainty): worth 70 a month when finished, pays back in 14.3 years; Rukk-Aht in Rukk-Aht (held by Rukkari Consciousness): worth 70 a month when finished, pays back in 14.3 years
-  - Best in rest of the galaxy (678 places): Norberg in Norberg (held by Tortoka Foundation): worth 1030 a month when finished, pays back in 12 months; Klendath in Klendath: worth 160 a month when finished, pays back in 6.3 years; Huph in Huph (held by Galactic Rihi'Nar Hegemony): worth 130 a month when finished, pays back in 7.7 years
+  - Best in your space (31 places): Angetenar in Angetenar: worth 160 a month when finished, pays back in 6 years; Deneb in Deneb: worth 70 a month when finished, pays back in 14 years; Sugeylia in Sugeylia: worth 40 a month when finished, pays back in 25 years
+  - Best in neighbours' space (59 places): Sol in Sol (held by United Nations of Earth): worth 70 a month when finished, pays back in 14 years; Dir-Xan in Dir-Xan (held by Xanid Suzerainty): worth 70 a month when finished, pays back in 14 years; Rukk-Aht in Rukk-Aht (held by Rukkari Consciousness): worth 70 a month when finished, pays back in 14 years
+  - Best in rest of the galaxy (678 places): Norberg in Norberg (held by Tortoka Foundation): worth 1030 a month when finished, pays back in 12 months; Klendath in Klendath: worth 160 a month when finished, pays back in 6 years; Huph in Huph (held by Galactic Rihi'Nar Hegemony): worth 130 a month when finished, pays back in 8 years
 
 #### Arc Furnace at your best site, stage by stage
 
 | Stage | Makes / month | Upkeep / month | Worth / month | Build cost | Pays back |
 |---|---|---|---:|---|---|
-| 1. Arc Furnace: Equatorial Band | 32.6 Minerals, 1.8 Trade, 0.5 Energy Credits | 20 Energy Credits | 14.8 | 500 Alloys, 500 Unity (360 days) | 11.2 years |
+| 1. Arc Furnace: Equatorial Band | 32.6 Minerals, 1.8 Trade, 0.5 Energy Credits | 20 Energy Credits | 14.8 | 500 Alloys, 500 Unity (360 days) | 11 years |
 | 2. Arc Furnace: Borehole Pumps | 74.2 Minerals, 3.5 Trade, 1 Energy Credits | 40 Energy Credits | 38.7 | 1000 Alloys, 1000 Unity (1080 days) | 14 years |
-| 3. Arc Furnace: Mohole Extractors [Alloy Forging] | 79.2 Alloys, 6 Minerals, 5.3 Trade, 1.5 Energy Credits | 100 Energy Credits | 230 | 2000 Unity, 1500 Alloys (1080 days) | 2.6 years |
-| 4. Arc Furnace [Alloy Forging] | 132 Alloys, 8 Minerals, 7 Trade, 2 Energy Credits | 125 Energy Credits | 421 | 4000 Unity, 2000 Alloys (1080 days) | 3.5 years |
+| 3. Arc Furnace: Mohole Extractors [Alloy Forging] | 79.2 Alloys, 6 Minerals, 5.3 Trade, 1.5 Energy Credits | 100 Energy Credits | 230 | 2000 Unity, 1500 Alloys (1080 days) | 3 years |
+| 4. Arc Furnace [Alloy Forging] | 132 Alloys, 8 Minerals, 7 Trade, 2 Energy Credits | 125 Energy Credits | 421 | 4000 Unity, 2000 Alloys (1080 days) | 3 years |
 
 #### Dyson Swarm at your best site, stage by stage
 
 | Stage | Makes / month | Upkeep / month | Worth / month | Build cost | Pays back |
 |---|---|---|---:|---|---|
-| 1. Dyson Swarm: Array | 40 Energy Credits | 5 Alloys | 20 | 1000 Unity, 500 Alloys (1080 days) | 8.3 years |
-| 2. Dyson Swarm: Constellation | 120 Energy Credits | 10 Alloys | 80 | 2500 Unity, 1000 Alloys (1080 days) | 5.6 years |
-| 3. Dyson Swarm | 240 Energy Credits | 20 Alloys | 160 | 5000 Unity, 1500 Alloys (1080 days) | 6.3 years |
+| 1. Dyson Swarm: Array | 40 Energy Credits | 5 Alloys | 20 | 1000 Unity, 500 Alloys (1080 days) | 8 years |
+| 2. Dyson Swarm: Constellation | 120 Energy Credits | 10 Alloys | 80 | 2500 Unity, 1000 Alloys (1080 days) | 6 years |
+| 3. Dyson Swarm | 240 Energy Credits | 20 Alloys | 160 | 5000 Unity, 1500 Alloys (1080 days) | 6 years |
 
 ### Not available yet (13)
 
@@ -225,8 +225,8 @@ _Monthly amounts from the game files for your empire; you have no megastructure 
 | Area | Research a month | Speed bonus | Researching | Done | Cost for you | Time left |
 |---|---:|---:|---|---:|---:|---|
 | Physics | 63.9 | +36% | Cold Fusion Power (T2) | 1650.8 | 3270 | 19 months |
-| Society | 81.1 | +36% | Universal Macrophage (T3) | none recorded (1569.6 stored points for this tech) | 7848 | 72 months |
-| Engineering | 63.9 | +36% | Star Fortress (T3) | 3073.9 | 6540 | 40 months |
+| Society | 81.1 | +36% | Universal Macrophage (T3) | none recorded (1569.6 stored points for this tech) | 7848 | 6 years |
+| Engineering | 63.9 | +36% | Star Fortress (T3) | 3073.9 | 6540 | 3 years 4 months |
 
 _Cost for you = the game-file base cost × 1.31: empire size 254 adds 31%. Time left is at this month's research income with your research speed bonus._
 _Research speed: Discovery Traditions Finished +10%, Head of Research +6%, Administrative AI +5%, Ruler: Statistician +5%, Engineering Research Focus: General Studies +10% (engineering), Physics Research Focus: General Studies +10% (physics), Society Research Focus: General Studies +10% (society)._

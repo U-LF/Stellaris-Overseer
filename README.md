@@ -78,7 +78,7 @@ The dashboard takes its colours from your empire's flag, and the overview shows 
 | **Platform** | Windows 10/11 with the Steam version of the game. The game folder and save folders (Documents and Steam Cloud) are found automatically. |
 | **DLC** | Uses the DLC the save records. List DLC you don't own in the config so locked techs are marked correctly. |
 | **Mods** | **Not supported yet.** Definitions come from the base game only, so a modded game can show missing techs, raw names or wrong values. |
-| **Saves** | Regular single-player saves and autosaves. Tested on a 2200 start, a 2264 mid-game and a 2303 late-game save, all regular (non-gestalt) empires. |
+| **Saves** | Regular single-player saves and autosaves. Tested on a 2200 start, a 2264 mid-game and a 2303 late-game save. The dashboard is also checked as 13 different empires from the late-game save, including hive minds, megacorporations and void dwellers. |
 
 ## Safety
 

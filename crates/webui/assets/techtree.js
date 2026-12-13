@@ -157,7 +157,10 @@
     return `Base ${fmt(t.cost)}` + (D.cost_setting && D.cost_setting !== 1 ? ` × ${D.cost_setting} galaxy tech cost` : '') +
       (D.empire_size != null ? ` · empire size ${fmt(Math.round(D.empire_size))}: +${pct}%` : '') + (sw ? `\n${sw}` : '');
   };
-  const timeText = m => m == null ? null : m < 1 ? 'under a month' : m < 24 ? `${Math.ceil(m)} months` : `${(Math.round(m / 1.2) / 10).toLocaleString('en-US')} years`;
+  // "15 months" under two years, then years and months ("3 years 10 months"), never decimal years
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const yearsMonths = mo => mo < 24 ? plural(mo, 'month') : plural(Math.floor(mo / 12), 'year') + (mo % 12 ? ' ' + plural(mo % 12, 'month') : '');
+  const timeText = m => m == null ? null : m < 1 ? 'under a month' : yearsMonths(Math.ceil(m));
   // Research speed for a tech: its area's bonus plus its categories' bonuses
   // (progress a month = research a month × (1 + speed), as the game counts it).
   const speedFor = t => t == null ? 0 : ((D.speed || {})[t.area] || 0) + (t.category_keys || []).reduce((a, c) => a + ((D.category_speed || {})[c] || 0), 0);
@@ -185,6 +188,6 @@
   window.TT = {
     data: D, techs: T, byKey, areas, AREA_NAME, STATES, RANK, order, WEIGHT_NOTE,
     stateOf: k => (byKey.get(k) || {}).state,
-    layout, elbow, ancestors, extraPrereqs, nextTier, progressText, costFor, costWhy, monthsFor, speedFor, speedWhy, timeText, search, load
+    layout, elbow, ancestors, extraPrereqs, nextTier, progressText, costFor, costWhy, monthsFor, speedFor, speedWhy, timeText, yearsMonths, search, load
   };
 })();

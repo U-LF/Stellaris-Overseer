@@ -3014,7 +3014,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "rank": null,
         "reasons": [
           "Costs 55000 alloys in total: 567.2 years of your net alloy income.",
-          "All stages take 28.3 years at base speed; started now it would finish around 2228.",
+          "All stages take 28 years 4 months at base speed; started now it would finish around 2228.",
           "Needs the tech Galactic Wonders (ascension perk), Ring Segment.",
           "Four new habitable segments, but the most expensive and slow; it removes the system's other planets."
         ],
@@ -3232,7 +3232,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "rank": null,
         "reasons": [
           "Costs 500 alloys in total: 5.2 years of your net alloy income.",
-          "All stages take 1 years at base speed; started now it would finish around 2201.",
+          "All stages take 12 months at base speed; started now it would finish around 2201.",
           "Upkeep 2 energy a month.",
           "Needs the tech Hyper Relays.",
           "Moves fleets faster; it makes no resources."
