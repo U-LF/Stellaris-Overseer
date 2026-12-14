@@ -8,7 +8,7 @@ Plan megastructures, find worlds to settle, check who would fight a war, and bro
 It also builds a status brief you can paste into any AI chat.
 
 [![Stellaris 4.6.2](https://img.shields.io/badge/Stellaris-4.6.2%20Corona%20Borealis-8b1a1a)](#compatibility)
-[![Platform: Windows](https://img.shields.io/badge/platform-Windows%20%C2%B7%20Steam-1f1f1f)](#compatibility)
+[![Platform: Windows and macOS](https://img.shields.io/badge/platform-Windows%20%C2%B7%20macOS%20%C2%B7%20Steam-1f1f1f)](#compatibility)
 [![Rust 1.91+](https://img.shields.io/badge/rust-1.91%2B-b7410e?logo=rust)](https://www.rust-lang.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-c9a227)](LICENSE)
 [![Read-only](https://img.shields.io/badge/saves-read--only-2d6a4f)](#safety)
@@ -79,7 +79,7 @@ The dashboard takes its colours from your empire's flag, and the overview shows 
 | | |
 |---|---|
 | **Game version** | Stellaris **4.6.2 "Corona Borealis"** (also tested with 4.6.1). Other versions load, and the header shows a warning when the save and the installed game differ. Each game patch can change the save format, so expect to update the tool after major patches. |
-| **Platform** | Windows 10/11 with the Steam version of the game. The game folder and save folders (Documents and Steam Cloud) are found automatically. **macOS** with the Steam version also works when built from source (see [CONTRIBUTING.md](CONTRIBUTING.md#building)): Steam is found in `~/Library/Application Support/Steam`. There is no macOS download yet. |
+| **Platform** | Windows 10/11 with the Steam version of the game. The game folder and save folders (Documents and Steam Cloud) are found automatically. **macOS** (Apple Silicon and Intel) with the Steam version: Steam is found in `~/Library/Application Support/Steam`, and the game and saves from there. |
 | **DLC** | Uses the DLC the save records. List DLC you don't own in the config so locked techs are marked correctly. |
 | **Mods** | **Not supported yet.** Definitions come from the base game only, so a modded game can show missing techs, raw names or wrong values. |
 | **Saves** | Regular single-player saves and autosaves. Tested on a 2200 start, a 2264 mid-game and a 2303 late-game save. The dashboard is also checked as 13 different empires from the late-game save, including hive minds, megacorporations and void dwellers. |
@@ -88,12 +88,20 @@ The dashboard takes its colours from your empire's flag, and the overview shows 
 
 - **Your saves are never touched.** Each save is copied to a temp folder and read from there; a save still being written is retried.
 - It never writes to the game folder or the save folders, never reads game memory, never sends input to the game, and never reads event or story files.
-- **No account, no AI built in, and only one connection.** The web UI listens on `127.0.0.1` only. The downloaded exe asks GitHub for the list of releases every 6 hours and downloads a new version when you update. Nothing about you or your saves is sent. Turn checking off with **OFF** in the edition window or `[updates] check = false` in the config. Builds from source never check by themselves. Nothing else leaves your PC unless you paste it somewhere.
+- **No account, no AI built in, and only one connection.** The web UI listens on `127.0.0.1` only. The downloaded program asks GitHub for the list of releases every 6 hours and downloads a new version when you update. Nothing about you or your saves is sent. Turn checking off with **OFF** in the edition window or `[updates] check = false` in the config. Builds from source never check by themselves. Nothing else leaves your PC unless you paste it somewhere.
 - **No made-up numbers.** Values come from the save or from your installed game files. Anything missing shows as "not found in save". Field-by-field notes are in [docs/save-format.md](docs/save-format.md).
 
 ## Getting started
 
 **Download:** get `stellaris-overseer.exe` from the [latest release](https://github.com/U-LF/Stellaris-Overseer/releases/latest), put it in any folder and double-click it. The dashboard opens in your browser and follows your newest save; keep the small console window open while you use it, and close it to stop. Windows may show an "unknown publisher" warning the first time, because the exe isn't code-signed: choose **More info**, then **Run anyway**.
+
+**macOS:** get `stellaris-overseer-macos.zip` from the same release and unzip it. The program inside runs on Apple Silicon and Intel Macs. It isn't signed by Apple, so macOS blocks it the first time:
+
+1. Double-click it. macOS says Apple could not verify it: click **Done**, not Move to Trash.
+2. Open **System Settings → Privacy & Security**, scroll to Security and click **Open Anyway** next to stellaris-overseer.
+3. Double-click it again and choose **Open Anyway** in the last prompt.
+
+After that it opens with a double-click like any program: a Terminal window starts and the dashboard opens in your browser. Close the Terminal window to stop it.
 
 **Updates:** you only download once. When a new version is out, the masthead shows a **Late edition** stamp. Click it (or press `E`) to see what's new, then **Update now**. Under **Updates** in that window you choose:
 
@@ -103,7 +111,7 @@ The dashboard takes its colours from your empire's flag, and the overview shows 
 | **Auto** | Installs new versions as soon as they're out. A **Fresh edition** stamp then shows until you've opened what's new. |
 | **Off** | Never checks. |
 
-Your saves aren't touched by an update, and a download that doesn't match GitHub's checksum is never installed. The choice is kept in `%LOCALAPPDATA%\stellaris-overseer\update.json` (on macOS, `~/Library/Application Support/stellaris-overseer/`).
+On macOS the stamp and what's new show the same way, but the update isn't installed for you yet: download the new zip from the release page. Your saves aren't touched by an update, and a download that doesn't match GitHub's checksum is never installed. The choice is kept in `%LOCALAPPDATA%\stellaris-overseer\update.json` (on macOS, `~/Library/Application Support/stellaris-overseer/`).
 
 **Build from source** with Rust instead:
 
