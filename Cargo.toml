@@ -7,6 +7,7 @@ members = [
     "crates/export",
     "crates/techtree",
     "crates/webui",
+    "crates/update",
     "crates/cli",
 ]
 
@@ -14,7 +15,7 @@ members = [
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-rust-version = "1.80"
+rust-version = "1.91"
 
 [workspace.dependencies]
 jomini = "0.39"
@@ -37,6 +38,9 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 dirs = "7"
 tempfile = "3"
 open = "5"
+# update checks: HTTPS through the system's own TLS (SChannel on Windows, Security.framework on macOS)
+ureq = { version = "3.6", default-features = false, features = ["native-tls-no-default"] }
+sha2 = "0.11"
 
 stellaris-core = { path = "crates/core" }
 stellaris-save = { path = "crates/save" }
@@ -44,6 +48,7 @@ stellaris-gamedata = { path = "crates/gamedata" }
 stellaris-export = { path = "crates/export" }
 stellaris-techtree = { path = "crates/techtree" }
 stellaris-webui = { path = "crates/webui" }
+stellaris-update = { path = "crates/update" }
 
 [profile.release]
 opt-level = 3

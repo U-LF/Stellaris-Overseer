@@ -11,6 +11,7 @@ use crate::{context, Cli, Command, ConfigAction};
 mod export;
 mod tech;
 mod techtree;
+mod update;
 mod watch;
 
 pub fn run(cli: &Cli) -> Result<()> {
@@ -49,6 +50,7 @@ pub fn run(cli: &Cli) -> Result<()> {
             *no_save,
         ),
         Command::Ui { port, no_open } => ui(cli, *port, *no_open),
+        Command::Update { check } => update::run(*check),
         Command::Config { action } => {
             config_cmd(cli, action.as_ref().unwrap_or(&ConfigAction::Show))
         }

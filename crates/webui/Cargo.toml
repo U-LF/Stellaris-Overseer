@@ -16,3 +16,4 @@ anyhow.workspace = true
 tracing.workspace = true
 chrono.workspace = true
 open.workspace = true
+stellaris-update.workspace = true

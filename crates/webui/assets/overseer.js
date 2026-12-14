@@ -6,7 +6,9 @@
  * (/gfx/...), which the server reads from the game install.
  *
  *   Overseer.state()             -> the full state ({save, report, next, art, gen, ...}) or null
- *   Overseer.on('state'|'status', cb) -> subscribe; returns an unsubscribe function
+ *   Overseer.on('state'|'status'|'poll', cb) -> subscribe; returns an unsubscribe function
+ *   Overseer.updateStatus()      -> Promise: new versions, the update setting, an install's progress
+ *   Overseer.updateAct('check'|'install'|'mode'|'seen', body) -> Promise: the update status after it
  *   Overseer.status()            -> {loading, error, pinned}
  *   Overseer.saves()             -> Promise<{pinned, saves:[{name, path, modified, size}]}>
  *   Overseer.selectSave(path)    -> Promise; null = follow the newest save
@@ -187,7 +189,7 @@
   // ---------------------------------------------------------------- live state
   let status = {loading: null, error: null, pinned: null};
   let gen = 0;
-  const subs = {state: new Set(), status: new Set()};
+  const subs = {state: new Set(), status: new Set(), poll: new Set()};
   const emit = (ev, v) => subs[ev].forEach(cb => { try { cb(v); } catch (e) { console.error(e); } });
   function setStatus(s) {
     const next = {...status, ...s};
@@ -201,6 +203,16 @@
     if (!r.ok) throw new Error(`${url}: ${r.status}`);
     return r.json();
   }
+  // the poll gives up on an answer that never comes (a server that went away
+  // without closing the connection) and tries again
+  async function getPoll() {
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 8000);
+    try {
+      const r = await fetch('/api/poll', {signal: ac.signal});
+      if (!r.ok) throw new Error(`/api/poll: ${r.status}`);
+      return await r.json();
+    } finally { clearTimeout(t); }
+  }
   async function pull() {
     const [st, tree] = await Promise.all([getJSON('/api/state'), getJSON('/api/techtree')]);
     if (!st || !st.gen || st.gen === gen) return;
@@ -209,20 +221,40 @@
     emit('state', st);
   }
   let pollT = null, polling = false;
+  // the program's version, and where an update is: an install ends with the server
+  // restarting as the new version, and the page then reloads into it
+  let version = null, phase = 'idle';
+  const UPDATING = new Set(['download', 'verify', 'install', 'restart']);
   async function poll() {
     clearTimeout(pollT);
     if (polling) return;
     polling = true;
     try {
-      const p = await getJSON('/api/poll');
+      const p = await getPoll();
+      if (p.version && version && p.version !== version) {
+        location.reload();
+        return;
+      }
+      version = p.version || version;
+      phase = (p.upd && p.upd.phase) || 'idle';
+      emit('poll', p);
       setStatus({loading: p.loading, error: p.error, pinned: p.pinned});
       if (p.gen && p.gen !== gen) await pull();
     } catch (e) {
-      setStatus({loading: null, error: LOST});
+      setStatus(phase === 'install' || phase === 'restart' ? {loading: 'Starting the new version', error: null} : {loading: null, error: LOST});
     } finally {
       polling = false;
-      pollT = setTimeout(poll, 2000);
+      pollT = setTimeout(poll, UPDATING.has(phase) ? 700 : 2000);
     }
+  }
+
+  const updateStatus = () => getJSON('/api/update');
+  async function updateAct(what, body) {
+    const r = await fetch('/api/update/' + what, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `${what}: ${r.status}`);
+    clearTimeout(pollT); pollT = setTimeout(poll, 300);
+    return j;
   }
 
   async function selectSave(path) {
@@ -279,7 +311,7 @@
     state: () => state, report: () => state && state.report, status: () => ({...status}),
     on(ev, cb) { subs[ev].add(cb); return () => subs[ev].delete(cb); },
     saves: () => getJSON('/api/saves'),
-    selectSave, selectEmpire, exportText, copyText, SECTIONS,
+    selectSave, selectEmpire, exportText, copyText, SECTIONS, updateStatus, updateAct,
     exportNote: 'The empire summary is always included. Fields follow export.toml.',
     start: poll,
     // helpers

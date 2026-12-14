@@ -10,6 +10,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -21,6 +22,12 @@ use stellaris_gamedata::{art, GameData};
 use stellaris_save::extract::EmpireFlag;
 use stellaris_save::{find_saves, load_save, newest_save, SaveFileInfo, Snapshot};
 use stellaris_techtree::TechTree;
+
+mod updates;
+use updates::Updates;
+
+/// Set on the new process by an update: the pinned save and the chosen empire to pick up.
+const RESUME_ENV: &str = "STELLARIS_OVERSEER_RESUME";
 
 const INDEX: &str = include_str!("../assets/index.html");
 
@@ -50,6 +57,11 @@ const ASSETS: &[(&str, &str, &str)] = &[
         "control.js",
         "text/javascript; charset=utf-8",
         include_str!("../assets/control.js"),
+    ),
+    (
+        "edition.js",
+        "text/javascript; charset=utf-8",
+        include_str!("../assets/edition.js"),
     ),
     (
         "views.js",
@@ -133,6 +145,10 @@ struct App {
     cv: Condvar,
     /// Rendered art by URL path and version.
     art: Mutex<HashMap<String, Arc<Vec<u8>>>>,
+    updates: Arc<Updates>,
+    /// The listener, so an update can stop it and hand the port to the new version.
+    server: Mutex<Option<Arc<tiny_http::Server>>>,
+    restart: AtomicBool,
 }
 
 impl App {
@@ -142,6 +158,22 @@ impl App {
     fn wake(&self) {
         self.lock().wake = true;
         self.cv.notify_all();
+    }
+    /// After an update: stop taking requests, so `serve` can start the new version.
+    fn request_restart(&self) {
+        self.restart.store(true, Ordering::SeqCst);
+        if let Some(s) = self
+            .server
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .as_ref()
+        {
+            s.unblock();
+        }
+    }
+    fn restarter(self: &Arc<Self>) -> Arc<dyn Fn() + Send + Sync> {
+        let app = self.clone();
+        Arc::new(move || app.request_restart())
     }
 }
 
@@ -167,16 +199,37 @@ fn file_info(p: &Path) -> Result<SaveFileInfo> {
 /// Starts the server and blocks. Binds to 127.0.0.1 only.
 pub fn serve(cfg: ResolvedConfig, opts: Options) -> Result<()> {
     cfg.require_game_path()?;
-    let (server, port) = bind(opts.port)?;
+    // started by an update: wait for the old version's port and pick up where it was
+    let restarted = std::env::var_os(stellaris_update::RESTARTED_ENV).is_some();
+    let resume: Value = std::env::var(RESUME_ENV)
+        .ok()
+        .filter(|_| restarted)
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or(Value::Null);
+    let (server, port) = bind(opts.port, restarted)?;
+    let server = Arc::new(server);
     let url = format!("http://127.0.0.1:{port}/");
+    let pinned = resume
+        .get("pinned")
+        .and_then(Value::as_str)
+        .map(PathBuf::from)
+        .filter(|p| p.is_file())
+        .or(opts.pinned);
+    let empire = resume
+        .get("empire")
+        .and_then(|e| Some((PathBuf::from(e.get(0)?.as_str()?), e.get(1)?.as_u64()?)));
     let app = Arc::new(App {
+        updates: Arc::new(Updates::new(!cfg.raw.updates.check)),
         cfg,
         shared: Mutex::new(Shared {
-            pinned: opts.pinned,
+            pinned,
+            empire,
             ..Default::default()
         }),
         cv: Condvar::new(),
         art: Mutex::new(HashMap::new()),
+        server: Mutex::new(Some(server.clone())),
+        restart: AtomicBool::new(false),
     });
     {
         let app = app.clone();
@@ -185,12 +238,25 @@ pub fn serve(cfg: ResolvedConfig, opts: Options) -> Result<()> {
             .spawn(move || loader(app))
             .context("starting the save loader")?;
     }
+    {
+        let up = app.updates.clone();
+        let restart = app.restarter();
+        std::thread::Builder::new()
+            .name("updates".into())
+            .spawn(move || up.run(restart))
+            .context("starting the update check")?;
+    }
     eprintln!("Stellaris Overseer dashboard: {url}");
     eprintln!("Keep this window open while you use it. Close it or press Ctrl+C to stop.");
     if port != opts.port {
         eprintln!("note: port {} was busy, using {port}", opts.port);
     }
-    if opts.open_browser {
+    if let Ok(from) = std::env::var(stellaris_update::RESTARTED_ENV) {
+        eprintln!(
+            "Updated from version {from} to {}.",
+            stellaris_update::VERSION
+        );
+    } else if opts.open_browser {
         if let Err(e) = open::that(&url) {
             eprintln!("could not open the browser ({e}); open {url} yourself");
         }
@@ -203,10 +269,41 @@ pub fn serve(cfg: ResolvedConfig, opts: Options) -> Result<()> {
             }
         });
     }
-    Ok(())
+    if !app.restart.load(Ordering::SeqCst) {
+        return Ok(());
+    }
+    // An update put the new version in place: free the port, then start it.
+    app.server.lock().unwrap_or_else(|e| e.into_inner()).take();
+    drop(server);
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while std::net::TcpListener::bind(("127.0.0.1", port)).is_err() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let resume = {
+        let s = app.lock();
+        json!({
+            "pinned": s.pinned.as_ref().map(|p| p.display().to_string()),
+            "empire": s.empire.as_ref().map(|(dir, c)| json!([dir.display().to_string(), c])),
+        })
+    };
+    eprintln!("Starting the new version...");
+    app.updates
+        .start_new(&[(RESUME_ENV, resume.to_string())])
+        .context("the new version is in place but didn't start; start Stellaris Overseer again")
 }
 
-fn bind(port: u16) -> Result<(tiny_http::Server, u16)> {
+/// Listens on `port`, or the next free one. After an update the old version is still
+/// letting go of `port`, so `patient` waits for it rather than moving the page.
+fn bind(port: u16, patient: bool) -> Result<(tiny_http::Server, u16)> {
+    if patient {
+        let deadline = Instant::now() + Duration::from_secs(15);
+        while Instant::now() < deadline {
+            if let Ok(s) = tiny_http::Server::http(("127.0.0.1", port)) {
+                return Ok((s, port));
+            }
+            std::thread::sleep(Duration::from_millis(200));
+        }
+    }
     let mut last = String::new();
     for p in port..port.saturating_add(10) {
         match tiny_http::Server::http(("127.0.0.1", p)) {
@@ -798,7 +895,7 @@ fn query(url: &str) -> BTreeMap<String, String> {
         .unwrap_or_default()
 }
 
-fn handle(app: &App, mut req: tiny_http::Request, port: u16) -> Result<()> {
+fn handle(app: &Arc<App>, mut req: tiny_http::Request, port: u16) -> Result<()> {
     // Only answer requests addressed to this server by name (blocks DNS rebinding).
     let host = req
         .headers()
@@ -870,8 +967,10 @@ fn handle(app: &App, mut req: tiny_http::Request, port: u16) -> Result<()> {
         }
         (Get, "/api/poll") => {
             let s = app.lock();
-            let v = json!({ "gen": s.gen, "loading": s.loading, "error": s.error, "pinned": s.pinned.as_ref().map(|p| p.display().to_string()) });
+            let mut v = json!({ "gen": s.gen, "loading": s.loading, "error": s.error, "pinned": s.pinned.as_ref().map(|p| p.display().to_string()) });
             drop(s);
+            v["version"] = json!(stellaris_update::VERSION);
+            v["upd"] = app.updates.poll();
             send_json(req, 200, &v)
         }
         (Get, "/api/state") => {
@@ -988,6 +1087,44 @@ fn handle(app: &App, mut req: tiny_http::Request, port: u16) -> Result<()> {
             drop(s);
             app.wake();
             send_json(req, 200, &json!({ "country": country }))
+        }
+        (Get, "/api/update") => send_json(req, 200, &app.updates.status()),
+        (Post, "/api/update/check") => {
+            app.updates.check_now(true);
+            send_json(req, 200, &app.updates.status())
+        }
+        (Post, "/api/update/install") => match app.updates.install(app.restarter(), true) {
+            Ok(()) => send_json(req, 202, &app.updates.status()),
+            Err(why) => send_json(req, 409, &json!({ "error": why })),
+        },
+        (Post, "/api/update/mode") => {
+            let mut body = String::new();
+            req.as_reader().take(4 * 1024).read_to_string(&mut body)?;
+            let v: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
+            let Some(mode) = v
+                .get("mode")
+                .and_then(|m| serde_json::from_value::<stellaris_update::Mode>(m.clone()).ok())
+            else {
+                return send_json(
+                    req,
+                    400,
+                    &json!({ "error": "mode must be ask, auto or off" }),
+                );
+            };
+            app.updates.set_mode(mode, &app.restarter());
+            send_json(req, 200, &app.updates.status())
+        }
+        (Post, "/api/update/seen") => {
+            let mut body = String::new();
+            req.as_reader().take(4 * 1024).read_to_string(&mut body)?;
+            let v: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
+            match app
+                .updates
+                .mark_seen(v.get("version").and_then(Value::as_str).unwrap_or(""))
+            {
+                Ok(()) => send_json(req, 200, &app.updates.status()),
+                Err(why) => send_json(req, 400, &json!({ "error": why })),
+            }
         }
         (Post, "/api/reload") => {
             app.wake();

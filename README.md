@@ -9,7 +9,7 @@ It also builds a status brief you can paste into any AI chat.
 
 [![Stellaris 4.6.2](https://img.shields.io/badge/Stellaris-4.6.2%20Corona%20Borealis-8b1a1a)](#compatibility)
 [![Platform: Windows](https://img.shields.io/badge/platform-Windows%20%C2%B7%20Steam-1f1f1f)](#compatibility)
-[![Rust 1.80+](https://img.shields.io/badge/rust-1.80%2B-b7410e?logo=rust)](https://www.rust-lang.org)
+[![Rust 1.91+](https://img.shields.io/badge/rust-1.91%2B-b7410e?logo=rust)](https://www.rust-lang.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-c9a227)](LICENSE)
 [![Read-only](https://img.shields.io/badge/saves-read--only-2d6a4f)](#safety)
 
@@ -42,7 +42,7 @@ It also builds a status brief you can paste into any AI chat.
 | | |
 |---|---|
 | **Live dashboard** | Follows your newest save and autosave and refreshes within seconds of the game writing one. Eight views, keyboard driven (keys 1 to 8). It prints in your empire's own flag colours, with your real flag pattern on the overview. |
-| **Wire control** | The small table in the masthead: which save to read (follow the newest, or pick any save from a list by day), whose side to see (view the game as any empire; in multiplayer it asks once which empire is yours), and how things are shown (durations in years and months or in decimal years; other empires in full, only as far as your intel reaches, or hidden). |
+| **Wire control** | The small table in the masthead: which save to read (follow the newest, or pick any save from a list by day), whose side to see (view the game as any empire; in multiplayer it asks once which empire is yours), and how things are shown (durations in years and months or in decimal years; other empires in full, only as far as your intel reaches, or hidden). Its foot shows your version and how updates arrive. |
 | **Needs attention** | Alerts that follow the game's own thresholds: resources about to run out, war exhaustion in your wars, unstable or crime-ridden colonies, housing and amenity shortages, idle research, capacity over the limit, and pops idle while jobs stay open. Repeated problems collapse into one line. |
 | **Economy** | Every resource's income and spending by source, which colonies make or use it, and your policies and edicts. |
 | **Planets and new worlds** | Each colony's stability, housing, amenities, jobs, pops and districts. Worlds in your borders to settle now, to terraform first and into what, and the strongest worlds you could have. |
@@ -52,6 +52,7 @@ It also builds a status brief you can paste into any AI chat.
 | **Research and tech tree** | What each tech costs *your* empire and how long it will take at your research income and speed bonuses. A left-to-right tech tree with real icons, which techs you can get, why some may be unavailable, what each tech does and unlocks, and for dangerous techs what the danger is. |
 | **Status brief** | One click copies your empire's state as Markdown or JSON, ready to paste into any AI chat. Pick the sections; `export.toml` controls the detail. |
 | **Offline tech tree page** | `techtree.html` is a single self-contained file that works without the app. |
+| **Updates** | When a new version is out, a **Late edition** stamp appears in the masthead. The edition window (`E`) shows what's new and installs it in one click: it downloads the release from GitHub, checks it against GitHub's checksum, swaps the exe and restarts the dashboard, and the page reloads by itself. Choose to be asked first, to update automatically, or to never check. |
 
 ## Screenshots
 
@@ -61,7 +62,8 @@ It also builds a status brief you can paste into any AI chat.
 | ![Megastructures](docs/screenshots/megastructures.png) **Megastructures**: value stage by stage and the best place to build next. | ![Military](docs/screenshots/military.png) **Military**: your order of battle. |
 | ![War check](docs/screenshots/war-check.png) **War check**: who joins each side, and why. | ![Research](docs/screenshots/research.png) **Research**: real cost and time left, per area. |
 | ![Tech tree](docs/screenshots/tech-tree.png) **Tech tree**: a tech's cost, effects and dangers. | ![Copy brief](docs/screenshots/copy-brief.png) **Copy brief**: Markdown or JSON for any AI chat. |
-| ![Wire control](docs/screenshots/wire-control.png) **Wire control**: pick the save, whose side to see, and how things are shown. | ![Your intel only](docs/screenshots/intel.png) **Your intel only**: other empires as far as your intel reaches, and what unlocks next. |
+| ![Wire control](docs/screenshots/wire-control.png) **Wire control**: pick the save, whose side to see, how things are shown, and how updates arrive. | ![Your intel only](docs/screenshots/intel.png) **Your intel only**: other empires as far as your intel reaches, and what unlocks next. |
+| ![Updates](docs/screenshots/updates.png) **Updates**: a new version's notes, and Update now. | |
 
 ### Your empire, your colours
 
@@ -86,16 +88,26 @@ The dashboard takes its colours from your empire's flag, and the overview shows 
 
 - **Your saves are never touched.** Each save is copied to a temp folder and read from there; a save still being written is retried.
 - It never writes to the game folder or the save folders, never reads game memory, never sends input to the game, and never reads event or story files.
-- **No network, no account, no AI built in.** The web UI listens on `127.0.0.1` only. Nothing leaves your PC unless you paste it somewhere.
+- **No account, no AI built in, and only one connection.** The web UI listens on `127.0.0.1` only. The downloaded exe asks GitHub for the list of releases every 6 hours and downloads a new version when you update. Nothing about you or your saves is sent. Turn checking off with **OFF** in the edition window or `[updates] check = false` in the config. Builds from source never check by themselves. Nothing else leaves your PC unless you paste it somewhere.
 - **No made-up numbers.** Values come from the save or from your installed game files. Anything missing shows as "not found in save". Field-by-field notes are in [docs/save-format.md](docs/save-format.md).
 
 ## Getting started
 
 **Download:** get `stellaris-overseer.exe` from the [latest release](https://github.com/U-LF/Stellaris-Overseer/releases/latest), put it in any folder and double-click it. The dashboard opens in your browser and follows your newest save; keep the small console window open while you use it, and close it to stop. Windows may show an "unknown publisher" warning the first time, because the exe isn't code-signed: choose **More info**, then **Run anyway**.
 
+**Updates:** you only download once. When a new version is out, the masthead shows a **Late edition** stamp. Click it (or press `E`) to see what's new, then **Update now**. Under **Updates** in that window you choose:
+
+| | |
+|---|---|
+| **Ask** (default) | Checks every 6 hours and waits for you to click Update now. |
+| **Auto** | Installs new versions as soon as they're out. A **Fresh edition** stamp then shows until you've opened what's new. |
+| **Off** | Never checks. |
+
+Your saves aren't touched by an update, and a download that doesn't match GitHub's checksum is never installed. The choice is kept in `%LOCALAPPDATA%\stellaris-overseer\update.json` (on macOS, `~/Library/Application Support/stellaris-overseer/`).
+
 **Build from source** with Rust instead:
 
-1. Install Rust (stable, 1.80 or newer) from [rustup.rs](https://rustup.rs).
+1. Install Rust (stable, 1.91 or newer) from [rustup.rs](https://rustup.rs).
 2. Build the app:
 
    ```powershell
@@ -126,6 +138,7 @@ Every command uses the newest save unless you pass `--save <file.sav>`. Add `-v`
 | `info` | Shows the save, game version, empire and player country. |
 | `saves` | Lists the saves found, newest first. |
 | `config` | Prints the resolved configuration. `config init` writes a config file. |
+| `update` | Checks GitHub for a newer version, shows what's new and installs it. `--check` only reports. Start the program again afterwards to use the new version. |
 | `bench` | Times loading and parsing. A late-game save (76 MB of game state) loads in about 0.2 s. |
 
 ```powershell
@@ -136,7 +149,7 @@ stellaris-overseer techtree --open
 
 ### Dashboard tips
 
-- **Keys:** `1`–`8` switch views, `O` opens wire control, `/` searches, `Esc` closes, `?` shows every shortcut.
+- **Keys:** `1`–`8` switch views, `O` opens wire control, `E` shows your version and what's new, `/` searches, `Esc` closes, `?` shows every shortcut.
 - Click anything for its details: a colony, a megastructure, an empire, a tech.
 - Wire control (the table at the top right, or `O`) pins an older save or goes back to following the newest, switches whose empire you see, and changes how durations and other empires are shown. Your display choices are remembered in the browser.
 - **Tech tree:** click a tech to light its path back to the start in gold and its next steps in blue. The round button on a card folds the branch after it. Drag to move, `Ctrl` + wheel to zoom, **Hide researched** shows only what you can still get.
@@ -188,12 +201,15 @@ show_designs = true         # add every empire's ship designs and loadouts
 show_researched_list = true # add the full list of researched techs
 ```
 
-`stellaris-overseer.toml` (optional) holds paths and app settings: game folder, extra save folders, the web UI port, and the DLC you don't own:
+`stellaris-overseer.toml` (optional) holds paths and app settings: game folder, extra save folders, the web UI port, the DLC you don't own, and whether to check for new versions:
 
 ```toml
 [dlc]
 not_owned = ['Nomads', 'Willpower']
 assume_others_owned = true
+
+[updates]
+check = false               # never ask GitHub for new versions
 ```
 
 The config is looked up in this order: `--config <path>`, `.\stellaris-overseer.toml`, next to the exe, then `%APPDATA%\stellaris-overseer\` (on macOS, `~/Library/Application Support/stellaris-overseer/`). A config from before the rename (`stellaris-advisor.toml`, or in `%APPDATA%\stellaris-advisor\`) is still read when there's no new one.

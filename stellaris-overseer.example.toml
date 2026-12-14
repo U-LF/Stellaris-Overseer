@@ -26,6 +26,11 @@ poll_interval_ms = 2000
 port = 7878
 open_browser = true
 
+# Check GitHub for new versions: one small request every 6 hours, and nothing
+# about your saves is sent. Set to false to never check.
+[updates]
+check = true
+
 # DLCs you do NOT own, by in-game name. Used to tell which techs your empire
 # can get. DLCs recorded in the save always count as owned.
 [dlc]

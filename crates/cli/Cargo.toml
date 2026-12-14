@@ -24,3 +24,4 @@ notify.workspace = true
 stellaris-export.workspace = true
 stellaris-techtree.workspace = true
 stellaris-webui.workspace = true
+stellaris-update.workspace = true

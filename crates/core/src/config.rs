@@ -34,6 +34,7 @@ pub struct Config {
     pub export_config: Option<PathBuf>,
     pub watch: WatchConfig,
     pub ui: UiConfig,
+    pub updates: UpdatesConfig,
     pub dlc: DlcConfig,
 }
 
@@ -88,6 +89,21 @@ impl Default for UiConfig {
             port: 7878,
             open_browser: true,
         }
+    }
+}
+
+/// New versions. The dashboard asks GitHub whether a newer release is out (one
+/// small request every 6 hours; nothing about your saves is sent).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default, deny_unknown_fields)]
+pub struct UpdatesConfig {
+    /// Set to false to never ask GitHub (the dashboard's update setting can't turn it back on).
+    pub check: bool,
+}
+
+impl Default for UpdatesConfig {
+    fn default() -> Self {
+        Self { check: true }
     }
 }
 
@@ -455,7 +471,9 @@ impl ResolvedConfig {
             "# cache_dir = 'cache'\n# output_dir = 'output'\n# export_config = 'export.toml'\n\n",
         );
         s.push_str("[watch]\ncopy_to_clipboard = false\nregenerate_techtree = true\nformat = 'md'\npoll_interval_ms = 2000\n\n");
-        s.push_str("[ui]\nport = 7878\nopen_browser = true\n");
+        s.push_str("[ui]\nport = 7878\nopen_browser = true\n\n");
+        s.push_str("# Check GitHub for new versions: one small request every 6 hours, and nothing\n# about your saves is sent. Set to false to never check.\n");
+        s.push_str("[updates]\ncheck = true\n");
         s
     }
 }

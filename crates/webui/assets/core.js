@@ -59,7 +59,13 @@
     lock: '<path d="M6 10V7.5a6 6 0 0 1 12 0V10h1.5v12h-15V10zm2.6 0h6.8V7.5a3.4 3.4 0 0 0-6.8 0zM11 14.2v4h2v-4z"/>',
     // search a list (a magnifier), back to your own empire (a return arrow)
     find: '<path fill-rule="evenodd" d="M10 2.5a7.5 7.5 0 0 1 6 12l5.7 5.7-1.8 1.8-5.7-5.7A7.5 7.5 0 1 1 10 2.5zm0 2.6a4.9 4.9 0 1 0 0 9.8 4.9 4.9 0 0 0 0-9.8z"/>',
-    back: '<path d="M10 4L2 12l8 8v-5.2c5.4 0 9 1.6 12 5.2-1.2-5.6-4.8-10.4-12-11.2z"/>'
+    back: '<path d="M10 4L2 12l8 8v-5.2c5.4 0 9 1.6 12 5.2-1.2-5.6-4.8-10.4-12-11.2z"/>',
+    // a folded newspaper: the program's version ("edition")
+    edition: '<path fill-rule="evenodd" d="M2 3.5h16v15.3a1.2 1.2 0 0 0 2.4 0V8H22v10.8a3.7 3.7 0 0 1-3.7 3.7H5.6A3.6 3.6 0 0 1 2 18.9zM5 6.6h10v4.6H5zM5 13.2h10V15H5zM5 16.6h7V18.4H5z"/>',
+    // an arrow into a tray: download and install
+    update: '<path d="M10.8 2h2.4v10.4l3.7-3.7 1.7 1.7L12 17 5.4 10.4l1.7-1.7 3.7 3.7zM2.5 15h2.6v4.4h13.8V15h2.6v7h-19z"/>',
+    // a box with an arrow out: opens a page in the browser
+    ext: '<path d="M13.5 2.5h8v8h-2.6V6.9l-7.6 7.6-1.8-1.8 7.6-7.6h-3.6zM2.5 5.5h8.6v2.6h-6v11.3h11.3v-6h2.6v8.6H2.5z"/>'
   };
   const H = MF.H = {
     esc, NF, LVG,
@@ -386,6 +392,7 @@
     if (name === 'copy') { renderCopy(); refreshCopy(); }
     else if (name === 'help') renderHelp();
     else if (name === 'galaxy') MF.renderGalaxy();
+    else if (name === 'ed') MF.ed.render();
     showWin(name);
     writeHash();
   }
@@ -463,6 +470,7 @@
           <dt><kbd>1</kbd>–<kbd>${VIEWS.length}</kbd></dt><dd>switch view: ${VIEWS.map(v => v[1].toLowerCase()).join(' · ')}</dd>
           <dt><kbd>O</kbd></dt><dd>wire control: which save, whose empire, how things are shown</dd>
           <dt><kbd>G</kbd></dt><dd>game setup: the galaxy settings of this save</dd>
+          <dt><kbd>E</kbd></dt><dd>edition: this program's version, what's new and how it updates</dd>
           <dt><kbd>/</kbd></dt><dd>find: the planet filter on Planets, the tech search everywhere else</dd>
           <dt><kbd>ESC</kbd></dt><dd>close the top window · clear the tech selection</dd>
           <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>previous / next planet in a planet record</dd>
@@ -524,6 +532,7 @@
     if (inField) return;
     if (/^[1-9]$/.test(e.key) && VIEWS[+e.key - 1]) { e.preventDefault(); closeOverlay(true); go(VIEWS[+e.key - 1][0]); return; }
     if (e.key === 'g' || e.key === 'G') { e.preventDefault(); openOverlay('galaxy'); return; }
+    if ((e.key === 'e' || e.key === 'E') && MF.ed) { e.preventDefault(); if (MF.ctl && MF.ctl.isOpen()) MF.ctl.esc(); openOverlay('ed'); return; }
     if ((e.key === 'o' || e.key === 'O') && MF.ctl) { e.preventDefault(); closeOverlay(true); MF.ctl.toggle(); return; }
     if (S.planet != null && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); MF.views.planetStep(e.key === 'ArrowRight' ? 1 : -1); return; }
     if (e.key === '?') { e.preventDefault(); openOverlay('help'); return; }

@@ -194,7 +194,7 @@
 
   function bandHtml() {
     const col = (k, body) => `<div class="wc-col" data-box="${k}">${secHead(k)}${body}</div>`;
-    return `<div class="wc-cols">${col('save', saveCol())}${col('emp', empCol())}${col('disp', dispCol())}</div>
+    return `<div class="wc-cols">${col('save', saveCol())}${col('emp', empCol())}${col('disp', dispCol())}</div>${MF.ed ? MF.ed.strip() : ''}
       <button class="wc-fold" data-x title="Fold up (Esc)">▲ FOLD UP <kbd>ESC</kbd></button>`;
   }
   function place() {

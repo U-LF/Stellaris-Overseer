@@ -105,6 +105,9 @@ jobs:
       contents: write
       actions: read
       pull-requests: read   # the release notes credit contributors' pull requests
+    env:
+      # Marks the exe as a release build, so it can update itself. Builds from source never do.
+      STELLARIS_OVERSEER_RELEASE: "1"
 
     steps:
     - name: Checkout code
