@@ -66,9 +66,31 @@ cargo fmt --all --check
 ## Pull requests
 
 - Keep each pull request to one change, and say what it changes for players.
-- Start commit messages with `feat:`, `fix:` or `refactor:` where they fit. The release notes group commits by these prefixes when the AI summary isn't available.
+- Start commit messages with a verb that says what changed for players ("Add …", "Fix …", "Show …"). A `feat:`, `fix:` or `refactor:` prefix is welcome but not needed: see [Commit messages](#commit-messages).
 - New save fields go into [docs/save-format.md](docs/save-format.md) in the same pull request. Never guess what a field means; check it against a real save.
 - Game patches can change save fields and rules. Say which game version you tested with.
+
+## Commit messages
+
+Write commit messages as plain sentences. The repository has a commit hook that adds the prefix for you when you commit, from the command line or GitHub Desktop:
+
+| You write | Committed as |
+|---|---|
+| `Add intel ladder` | `feat: Add intel ladder` |
+| `Fix wrong allies in war check` | `fix: Fix wrong allies in war check` |
+| `Refactor the parser` | `refactor: Refactor the parser` |
+| `CI/CD fixes` | `ci: CI/CD fixes` |
+| `Update readme screenshots` (only docs changed) | `docs: Update readme screenshots` |
+
+The first word decides: add, show, support, find, allow, enable → `feat`; fix, correct, resolve, prevent → `fix`; refactor, clean, rename, improve, polish, adjust, rework → `refactor`; speed, optimise → `perf`; docs, readme → `docs`; ci, workflow → `ci`; test → `test`; bump, release, version → `build`. Any other first word: a message that mentions a bug, crash or something wrong or broken gets `fix`; otherwise the files in the commit decide (only docs → `docs`, only `.github` → `ci`, only tests → `test`, only `Cargo.toml`/`Cargo.lock` → `build`, anything in the app → `feat`). Messages that already have a prefix, merges, reverts and `fixup!`/`squash!` commits are left as they are. The hook is [.githooks/commit-msg.py](.githooks/commit-msg.py); it needs Python, and without it the message is kept as written.
+
+Switch it on once per clone:
+
+```powershell
+git config core.hooksPath .githooks
+```
+
+On macOS or Linux, also run `chmod +x .githooks/commit-msg`.
 
 ## Releases
 
@@ -100,4 +122,4 @@ In GitHub Desktop: open **History**, right-click the commit, choose **Create Tag
   Fetching then also deletes any local tag that isn't on GitHub, so push a new tag right after creating it.
 - **Tag a commit on `main`.** GitHub only lets the workflow create the full tag where the commit's workflow file matches `main`'s. Elsewhere the release keeps the tag you pushed, titled with the full version, and the run shows a warning.
 - **What it does:** builds `stellaris-overseer.exe` on Windows, runs the tests (a failing test stops the release and removes the full tag it made), writes the release notes and attaches the exe to a new release.
-- **Release notes:** [scripts/generate_release_notes.py](scripts/generate_release_notes.py) collects the commits and code changes since the previous release. With a `GEMINI_API_KEY` repository secret, Gemini turns them into plain-language notes for players; without one, or if the call fails, the notes list the commit messages grouped by their prefix.
+- **Release notes:** [scripts/generate_release_notes.py](scripts/generate_release_notes.py) collects the commits and code changes since the previous release. With a `GEMINI_API_KEY` repository secret, Gemini turns them into plain-language notes for players; without one, or if the call fails, the notes list the commit messages by kind (features, fixes, improvements), sorted by their prefix or, for plain messages, their first word. Commits that only touch CI, docs, tests or the build are left out, and anyone else whose pull request is in the release is credited under **Contributors**.

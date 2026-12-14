@@ -13,10 +13,10 @@ use clap::{Parser, Subcommand};
     name = "stellaris-overseer",
     version,
     about = "Read-only Stellaris companion: a live dashboard, status brief and tech tree from your saves",
-    after_help = "Run it without a command (or double-click the exe) to open the dashboard."
+    after_help = "Run it without a command (or double-click it) to open the dashboard."
 )]
 pub struct Cli {
-    /// Path to stellaris-overseer.toml (default: ./stellaris-overseer.toml, next to the exe, or %APPDATA%)
+    /// Path to stellaris-overseer.toml (default: ./stellaris-overseer.toml, next to the program, or your user config folder)
     #[arg(long, global = true)]
     pub config: Option<PathBuf>,
 

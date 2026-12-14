@@ -34,6 +34,36 @@ pub fn detect_steam_path() -> Option<PathBuf> {
     defaults.iter().map(PathBuf::from).find(|p| p.is_dir())
 }
 
+/// Where [`detect_steam_path`] looks, in words, for a "Steam wasn't found" message.
+/// `None` where Steam isn't looked for at all.
+pub fn steam_places() -> Option<String> {
+    if cfg!(windows) {
+        Some("the registry or C:/Program Files (x86)/Steam".into())
+    } else if cfg!(target_os = "macos") {
+        Some(
+            dirs::data_dir()
+                .map(|d| d.join("Steam").display().to_string())
+                .unwrap_or_else(|| "~/Library/Application Support/Steam".into()),
+        )
+    } else {
+        None
+    }
+}
+
+/// Where Steam installs Stellaris by default on this system, as an example path.
+pub fn example_game_path() -> String {
+    if cfg!(windows) {
+        return "C:/Program Files (x86)/Steam/steamapps/common/Stellaris".into();
+    }
+    dirs::data_dir()
+        .map(|d| {
+            d.join("Steam/steamapps/common/Stellaris")
+                .to_string_lossy()
+                .replace('\\', "/")
+        })
+        .unwrap_or_else(|| "/path/to/Steam/steamapps/common/Stellaris".into())
+}
+
 #[cfg(windows)]
 fn reg_query(key: &str, value: &str) -> Option<String> {
     use std::os::windows::process::CommandExt;

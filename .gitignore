@@ -1,37 +1,110 @@
-# Build output
-/target/
+# What stays out of the repository. Before adding a new kind of file, check
+# `git status --ignored` and make sure it isn't caught here by mistake.
 
-# Generated exports and tech tree pages (written by `export`, `watch`, `techtree`)
+# ---------------------------------------------------------------- build output
+target/
+**/*.rs.bk
+*.exe
+*.pdb
+
+# ---------------------------------------------------------------- what the app writes
+# exports and tech tree pages (`export`, `watch`, `techtree`)
 /output/
-
-# Game-data cache if cache_dir is set to a local folder
+# game-data cache if cache_dir is set to a local folder
 /cache/
+# half-written files left by an interrupted write
+*.tmp
 
-# Machine-specific config (game path, save folders). Create your own with
+# machine-specific config (game path, save folders). Create your own with
 # `stellaris-overseer config init`; see stellaris-overseer.example.toml.
-/stellaris-overseer.toml
-/stellaris-advisor.toml
+stellaris-overseer.toml
+stellaris-overseer.toml.txt
+stellaris-advisor.toml
+stellaris-advisor.toml.txt
 
-# Save files: only the test fixtures are tracked
+# ---------------------------------------------------------------- Stellaris files
+# saves: only the test fixtures are tracked
 *.sav
 !/tests/fixtures/*.sav
+# a save unzipped in the repository root to look inside it
+/gamestate
+/meta
+# game art and text copied from an install: never bundle the game's own files
+*.dds
+*.tga
+*.gfx
+*.mesh
+*.anim
+*_l_*.yml
 
+# ---------------------------------------------------------------- tests and tools
 # insta snapshot review leftovers
 *.snap.new
 *.pending-snap
+# coverage and profiling
+*.profraw
+*.profdata
+lcov.info
+cobertura.xml
+tarpaulin-report.*
+perf.data*
+flamegraph.svg
+# Python (the release notes script and the commit hook)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+# Node (browser checks and screenshots)
+node_modules/
+# written by scripts/generate_release_notes.py (the release workflow makes it on GitHub)
+/RELEASE_NOTES.md
+# design prototypes made while working on the UI
+/prototypes/
 
-# Local Claude Code settings
+# ---------------------------------------------------------------- secrets
+# API keys (GEMINI_API_KEY lives in the GitHub repository secrets, never here)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.cer
+
+# ---------------------------------------------------------------- logs and leftovers
+*.log
+*.dmp
+*.orig
+*.rej
+*.bak
+
+# ---------------------------------------------------------------- local AI assistant settings
 /.claude/settings.local.json
 /.claude/launch.json
+/.claude/worktrees/
+CLAUDE.local.md
 
-# Editors and OS
+# ---------------------------------------------------------------- editors
 .vscode/
 .idea/
+.fleet/
+.history/
+*.sublime-workspace
 *.swp
+*.swo
 *~
-.DS_Store
-Thumbs.db
-desktop.ini
 
-# Written by scripts/generate_release_notes.py (the release workflow makes it on GitHub)
-/RELEASE_NOTES.md
+# ---------------------------------------------------------------- operating systems
+.DS_Store
+._*
+.Spotlight-V100/
+.Trashes/
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+*.lnk

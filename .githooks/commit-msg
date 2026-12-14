@@ -1,0 +1,10 @@
+#!/bin/sh
+# Adds a prefix to plain commit messages (see commit-msg.py). Switch it on once with:
+#   git config core.hooksPath .githooks
+# Without a working Python the message is kept as it is.
+for py in python python3; do
+  if command -v "$py" >/dev/null 2>&1 && "$py" -c "import sys" >/dev/null 2>&1; then
+    exec "$py" "$(dirname "$0")/commit-msg.py" "$1"
+  fi
+done
+exit 0

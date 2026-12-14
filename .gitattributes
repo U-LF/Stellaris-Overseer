@@ -6,6 +6,8 @@
 *.md   text
 *.html text
 *.snap text eol=lf
+# git hooks run in sh, which needs Unix line endings
+.githooks/* text eol=lf
 
 # Stellaris saves are ZIP archives
 *.sav  binary

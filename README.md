@@ -196,9 +196,9 @@ not_owned = ['Nomads', 'Willpower']
 assume_others_owned = true
 ```
 
-The config is looked up in this order: `--config <path>`, `.\stellaris-overseer.toml`, next to the exe, then `%APPDATA%\stellaris-overseer\`. A config from before the rename (`stellaris-advisor.toml`, or in `%APPDATA%\stellaris-advisor\`) is still read when there's no new one.
+The config is looked up in this order: `--config <path>`, `.\stellaris-overseer.toml`, next to the exe, then `%APPDATA%\stellaris-overseer\` (on macOS, `~/Library/Application Support/stellaris-overseer/`). A config from before the rename (`stellaris-advisor.toml`, or in `%APPDATA%\stellaris-advisor\`) is still read when there's no new one.
 
-**Game data cache:** parsed game files are cached in `%LOCALAPPDATA%\stellaris-overseer\cache`. The cache rebuilds by itself after a patch or DLC install, when a save from another game version is loaded, or when the tool's cache format changes. Deleting it is always safe; a rebuild takes well under a second.
+**Game data cache:** parsed game files are cached in `%LOCALAPPDATA%\stellaris-overseer\cache` (on macOS, `~/Library/Caches/stellaris-overseer/cache`). The cache rebuilds by itself after a patch or DLC install, when a save from another game version is loaded, or when the tool's cache format changes. Deleting it is always safe; a rebuild takes well under a second.
 
 ## Roadmap
 

@@ -2,24 +2,38 @@
 
 Collects the commits and the code changes since the previous version tag. With
 a GEMINI_API_KEY it asks Gemini to turn them into plain-language notes for
-players; without one, or if the call fails, it groups the commit messages by
-their prefix (feat:, fix:, refactor:) instead.
+players; without one, or if the call fails, it lists the commit messages by
+kind instead.
+
+Commits come in two styles and both are sorted: the project's own plain
+sentences ("Add X", "Fix Y", "Make Z faster") by their first word, and
+prefixed ones from contributors ("feat: add X", "fix: Y") by their prefix.
+Commits that only touch CI, docs or tests are left out. Commits from someone
+else's pull request are credited to them (this needs the gh CLI and GH_TOKEN;
+without them the notes are made the same way, just without the credits).
 """
 
 import datetime
+import json
 import os
 import re
 import subprocess
 import time
 
 # --- CONFIGURATION ---
-NOISE_DIRS = ['.github/', '.claude/', 'scripts/', 'docs/', 'tests/', 'target/', 'output/']
+NOISE_DIRS = ['.github/', '.githooks/', '.claude/', 'scripts/', 'docs/', 'tests/', 'target/', 'output/']
 NOISE_FILES = ['README.md', 'LICENSE', '.gitignore', '.gitattributes', 'Cargo.lock']
-MAPPINGS = {
-    'feat': "🚀 Features",
-    'fix': "🐞 Bug Fixes",
-    'refactor': "🛠️ Refactors"
-}
+FEATURES, FIXES, IMPROVEMENTS = "🚀 Features", "🐞 Bug Fixes", "🛠️ Improvements"
+CATEGORIES = [FEATURES, FIXES, IMPROVEMENTS]
+# prefixed commits ("feat: ..."); docs:, ci:, chore:, test:, build: and the like are left out
+PREFIXES = {'feat': FEATURES, 'feature': FEATURES, 'fix': FIXES, 'bugfix': FIXES,
+            'perf': IMPROVEMENTS, 'refactor': IMPROVEMENTS, 'improve': IMPROVEMENTS}
+# plain commits ("Add ...") by their first word; any other first word counts as an improvement
+FEATURE_VERBS = {'add', 'show', 'support', 'find', 'introduce', 'allow', 'let', 'enable', 'new', 'list', 'include'}
+FIX_VERBS = {'fix', 'correct', 'resolve', 'prevent', 'repair'}
+# plain commits starting with one of these are housekeeping, whatever files they touch
+HOUSEKEEPING = {'ci', 'cd', 'doc', 'docs', 'readme', 'release', 'bump', 'test', 'tests', 'workflow', 'build',
+                'typo', 'lint', 'chore', 'merge', 'revert', 'wip', 'initial'}
 APP_KEYWORDS = ['logic', 'fix', 'bug', 'feat', 'add', 'new', 'resolv', 'prevent', 'save', 'empire', 'planet',
                 'colony', 'colon', 'habitab', 'terraform', 'megastructure', 'research', 'tech', 'tree', 'economy',
                 'market', 'fleet', 'military', 'war', 'federation', 'brief', 'export', 'dashboard', 'alert',
@@ -63,42 +77,121 @@ def get_git_diff(since_tag, files):
         return ""
 
 
-def get_processed_commits(since_tag):
-    git_cmd = ['git', 'log', f'{since_tag}..HEAD' if since_tag else 'HEAD', '--pretty=format:COMMIT:%H|%s', '--name-only']
+def has_word(text, words):
+    """Whether the text has one of these words. Longer ones may start a word ('colon' finds 'colony');
+    short ones must be the whole word, give or take an ending ('fix' finds 'fixes', 'ci' isn't in 'species')."""
+    for w in words:
+        pattern = r'\b' + re.escape(w) + (r'(s|es|ed|ing)?\b' if len(w) <= 3 else '')
+        if re.search(pattern, text):
+            return True
+    return False
+
+
+def first_word(text):
+    """The first word, lowercased, without a trailing s/es/ed ('Adds' -> 'add', 'Fixed' -> 'fix')."""
+    m = re.match(r'[A-Za-z]+', text)
+    word = m.group(0).lower() if m else ''
+    for end in ('es', 'ed', 's'):
+        if word.endswith(end) and word[:-len(end)] in FEATURE_VERBS | FIX_VERBS:
+            return word[:-len(end)]
+    return word
+
+
+def tidy(text):
+    """'find Steam on macOS (#2).' -> 'Find Steam on macOS'."""
+    text = re.sub(r'\s*\(#\d+\)\s*$', '', text.strip()).rstrip('.').strip()
+    return text[:1].upper() + text[1:]
+
+
+def classify(msg, files):
+    """(category, text) for a commit, or None when players wouldn't notice it."""
+    is_app_relevant = any(not is_noise(f) for f in files)
+    match = re.match(r'^(\w+)(\(.*?\))?!?:\s*(.+)$', msg)
+    if match:
+        prefix, body = match.group(1).lower(), match.group(3)
+        cat = PREFIXES.get(prefix)
+        if not cat or (cat == IMPROVEMENTS and not is_app_relevant):
+            return None
+        # a fix: or feat: that only reads as CI, docs or tests is left out
+        if has_word(body.lower(), NOISE_KEYWORDS) and not has_word(body.lower(), APP_KEYWORDS):
+            return None
+        return cat, tidy(body)
+    verb = first_word(msg)
+    if not is_app_relevant or verb in HOUSEKEEPING:
+        return None
+    cat = FIXES if verb in FIX_VERBS else FEATURES if verb in FEATURE_VERBS else IMPROVEMENTS
+    return cat, tidy(msg)
+
+
+def github_repo():
+    """'owner/name' of the repository, from Actions or the gh CLI; None if neither knows."""
+    repo = os.getenv('GITHUB_REPOSITORY', '').strip()
+    if repo:
+        return repo
+    try:
+        return subprocess.check_output(['gh', 'repo', 'view', '--json', 'nameWithOwner', '-q', '.nameWithOwner'],
+                                       stderr=subprocess.DEVNULL).decode().strip() or None
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def pull_request_of(repo, sha):
+    """(number, author login) of the merged pull request a commit came from, or None."""
+    if not repo:
+        return None
+    try:
+        out = subprocess.check_output(['gh', 'api', f'repos/{repo}/commits/{sha}/pulls'],
+                                      stderr=subprocess.DEVNULL, timeout=30).decode('utf-8', errors='ignore')
+        prs = [p for p in json.loads(out) if p.get('merged_at')]
+    except (OSError, ValueError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        return None
+    return (prs[0]['number'], prs[0]['user']['login']) if prs else None
+
+
+def get_processed_commits(since_tag, repo=None):
+    """{category: [text]} oldest first, and [(login, text, number)] for pull requests by others."""
+    git_cmd = ['git', 'log', '--reverse', '--no-merges', f'{since_tag}..HEAD' if since_tag else 'HEAD',
+               '--pretty=format:COMMIT:%H|%s', '--name-only']
+    processed = {cat: [] for cat in CATEGORIES}
+    credits = []
     try:
         output = subprocess.check_output(git_cmd).decode('utf-8', errors='ignore').strip()
     except Exception:
-        return {}
+        return processed, credits
 
-    processed_data = {"🚀 Features": [], "🐞 Bug Fixes": [], "🛠️ Refactors": [], "📦 Other Updates": []}
-    raw_commits = re.split(r'\n?COMMIT:', output)
-
-    for block in raw_commits:
+    owner = repo.split('/')[0].lower() if repo else None
+    for block in re.split(r'\n?COMMIT:', output):
         if not block.strip():
             continue
         lines = block.strip().split('\n')
-        header = lines[0]
+        sha, msg = lines[0].split('|', 1)
         files = [f for f in lines[1:] if f.strip()]
-        msg = header.split('|', 1)[1]
+        found = classify(msg, files)
+        if not found:
+            continue
+        cat, text = found
+        pr = pull_request_of(repo, sha)
+        if not pr:
+            m = re.search(r'\(#(\d+)\)\s*$', msg)
+            pr = (int(m.group(1)), None) if m else None
+        if pr:
+            text = f"{text} (#{pr[0]})"
+            login = pr[1]
+            if login and login.lower() != owner and not login.endswith('[bot]'):
+                credits.append((login, text, pr[0]))
+        if text not in processed[cat]:
+            processed[cat].append(text)
+    return processed, credits
 
-        match = re.match(r'^(\w+)(\(.*\))?!?: (.*)$', msg)
-        is_app_relevant = any(not is_noise(f) for f in files)
 
-        if match:
-            prefix, body = match.group(1).lower(), match.group(3)
-            cat = MAPPINGS.get(prefix)
-            if cat and (prefix in ['feat', 'fix'] or is_app_relevant):
-                for part in re.split(r'[,;\n]', body):
-                    part = part.strip()
-                    if not part:
-                        continue
-                    lower_part = part.lower()
-                    if any(kw in lower_part for kw in APP_KEYWORDS) or not any(kw in lower_part for kw in NOISE_KEYWORDS):
-                        processed_data[cat].append(part)
-        elif is_app_relevant:
-            processed_data["📦 Other Updates"].append(msg)
-
-    return processed_data
+def credits_section(credits):
+    """Thanks to everyone outside the project whose pull request is in this release."""
+    if not credits:
+        return ""
+    lines = []
+    for login, text, _ in sorted(set(credits), key=lambda c: c[2]):
+        lines.append(f"- @{login}: {text}")
+    return "### 🙌 Contributors\nThanks to everyone who sent a pull request for this release:\n" + "\n".join(lines) + "\n"
 
 
 FLASH_ALIAS = 'gemini-flash-latest'
@@ -172,9 +265,9 @@ def generate_ai_notes(diff, commit_summary, api_key, features=""):
 
             INPUT DATA:
             1. GIT DIFF (Technical changes):
-            {diff[:5000]}
+            {diff[:30000]}
 
-            2. COMMIT MESSAGES (Developer intent):
+            2. COMMIT MESSAGES (Developer intent, already grouped by kind; a "(#2)" at the end is a pull request):
             {commit_summary}
 {first_release}
             STRICT RULES FOR CONTENT:
@@ -182,6 +275,8 @@ def generate_ai_notes(diff, commit_summary, api_key, features=""):
             - NEVER mention code terms, function names, file names, or technical jargon (e.g., no 'refactored', 'struct', 'parser', 'serde').
             - Focus on the practical BENEFIT to the player (e.g., "You can now see X" or "Fixed wrong Y on the Z view").
             - Categories: 🚀 Features, 🐞 Bug Fixes, 🛠️ Improvements (Use 'Improvements' instead of 'Refactors' for users).
+            - Keep a pull request number such as (#2) at the end of the bullet it belongs to.
+            - Do NOT add a contributors or thanks section; it is added separately.
             - Format: Return ONLY the categories and bullet points. No intro or outro.
             """
 
@@ -231,11 +326,11 @@ def generate_notes():
     print(f"[INFO] Analyzing repository state since: {last_tag if last_tag else 'beginning'}")
 
     # Pre-process commit data
-    commits_data = get_processed_commits(last_tag)
+    commits_data, credits = get_processed_commits(last_tag, github_repo())
     commit_summary = ""
     for cat, items in commits_data.items():
         if items:
-            commit_summary += f"{cat}:\n" + "\n".join([f"- {i}" for i in sorted(set(items))]) + "\n"
+            commit_summary += f"{cat}:\n" + "\n".join([f"- {i}" for i in items]) + "\n"
 
     # Fetch code diffs for AI analysis
     app_files = get_app_relevant_files()
@@ -244,7 +339,7 @@ def generate_notes():
     # Attempt AI synthesis
     ai_body = generate_ai_notes(diff, commit_summary, api_key, "" if last_tag else readme_features())
 
-    if ai_body and ("🚀" in ai_body or "###" in ai_body):
+    if ai_body and any(mark in ai_body for mark in ("###", *(c.split()[0] for c in CATEGORIES))):
         print("[SUCCESS] Release notes synthesized by Gemini.")
         body = ai_body
     else:
@@ -253,7 +348,7 @@ def generate_notes():
         for cat, items in commits_data.items():
             if items:
                 body += f"### {cat}\n"
-                for item in sorted(set(items)):
+                for item in items:
                     body += f"- {item}\n"
                 body += "\n"
 
@@ -262,7 +357,9 @@ def generate_notes():
     if not body.strip():
         final_notes += "No major application changes in this release."
     else:
-        final_notes += body
+        final_notes += body.rstrip() + "\n"
+    if credits:
+        final_notes += "\n" + credits_section(credits)
 
     return final_notes
 

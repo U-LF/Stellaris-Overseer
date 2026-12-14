@@ -327,19 +327,22 @@ fn slashed(p: &Path) -> String {
 fn set_game_path_line(source: Option<&Path>, found: Option<&Path>) -> String {
     let file = match source {
         Some(p) => p.display().to_string(),
-        None => format!("a new {CONFIG_FILE_NAME} next to stellaris-overseer.exe"),
+        None => format!(
+            "a new {CONFIG_FILE_NAME} next to stellaris-overseer{}",
+            std::env::consts::EXE_SUFFIX
+        ),
     };
     let (lead, example) = match found {
         Some(g) => ("", slashed(g)),
-        None => (
-            ", for example",
-            "D:/SteamLibrary/steamapps/common/Stellaris".to_string(),
-        ),
+        None => (", for example", crate::paths::example_game_path()),
     };
-    format!(
-        "To fix it, set game_path in {file} to the folder that holds stellaris.exe and the \
-         common and localisation folders{lead}:\n  game_path = '{example}'"
-    )
+    // the game's own program is stellaris.exe only on Windows
+    let holds = if cfg!(windows) {
+        "stellaris.exe and the common and localisation folders"
+    } else {
+        "the game's common and localisation folders"
+    };
+    format!("To fix it, set game_path in {file} to the folder that holds {holds}{lead}:\n  game_path = '{example}'")
 }
 
 fn same_path(a: &Path, b: &Path) -> bool {
@@ -367,9 +370,12 @@ impl ResolvedConfig {
                     s.push_str(&format!("  {}\n", lib.display()));
                 }
             }
-            None => s.push_str(
-                "Steam wasn't found either (not in the registry or C:/Program Files (x86)/Steam).\n",
-            ),
+            None => match crate::paths::steam_places() {
+                Some(places) => s.push_str(&format!(
+                    "Steam wasn't found either (looked in {places}).\n"
+                )),
+                None => s.push_str("Steam isn't found automatically on this system.\n"),
+            },
         }
         let mut hints = Vec::new();
         if let Some(src) = &self.source {
@@ -380,17 +386,27 @@ impl ResolvedConfig {
                 ));
             }
         }
+        let hidden = if cfg!(windows) {
+            "Windows hid its .txt ending"
+        } else if cfg!(target_os = "macos") {
+            "Finder hid its .txt ending"
+        } else {
+            "it ends in .txt"
+        };
         for txt in toml_txt_near(&config_dirs()) {
             hints.push(format!(
-                "Found {}: Windows hid its .txt ending, so it isn't read. Rename it to {CONFIG_FILE_NAME}.",
+                "Found {}: {hidden}, so it isn't read. Rename it to {CONFIG_FILE_NAME}.",
                 txt.display()
             ));
         }
-        hints.push(
-            "Not playing through Steam (GOG, Microsoft Store/Xbox app, a standalone copy)? \
-             Set game_path to wherever that copy is installed."
-                .into(),
-        );
+        let stores = if cfg!(windows) {
+            "GOG, Microsoft Store/Xbox app, a standalone copy"
+        } else {
+            "GOG, a standalone copy"
+        };
+        hints.push(format!(
+            "Not playing through Steam ({stores})? Set game_path to wherever that copy is installed."
+        ));
         for h in hints {
             s.push_str(&format!("- {h}\n"));
         }
@@ -422,9 +438,10 @@ impl ResolvedConfig {
         s.push_str("# Paths left out are auto-detected.\n\n");
         match game {
             Some(g) => s.push_str(&format!("game_path = {}\n", q(g))),
-            None => s.push_str(
-                "# game_path = 'C:/Program Files (x86)/Steam/steamapps/common/Stellaris'\n",
-            ),
+            None => s.push_str(&format!(
+                "# game_path = '{}'\n",
+                crate::paths::example_game_path()
+            )),
         }
         s.push_str("\n# Extra save folders. The Documents and Steam Cloud folders are always\n");
         s.push_str("# checked too unless auto_detect_save_dirs = false.\n");
@@ -568,6 +585,27 @@ mod tests {
             e.contains("game_path = '") && e.contains("steamapps/common/Stellaris'"),
             "{e}"
         );
+    }
+
+    #[test]
+    fn advice_fits_the_system() {
+        let line = set_game_path_line(None, None);
+        // the example is where Steam puts the game on this system, and the program has its own name
+        assert!(line.contains(&crate::paths::example_game_path()), "{line}");
+        assert!(
+            line.contains(&format!(
+                "stellaris-overseer{}",
+                std::env::consts::EXE_SUFFIX
+            )),
+            "{line}"
+        );
+        assert_eq!(line.contains("stellaris.exe"), cfg!(windows), "{line}");
+        assert!(crate::paths::example_game_path().ends_with("steamapps/common/Stellaris"));
+        let toml = ResolvedConfig::default_toml(None, &[]);
+        assert!(toml.contains(&format!(
+            "# game_path = '{}'",
+            crate::paths::example_game_path()
+        )));
     }
 
     #[test]
