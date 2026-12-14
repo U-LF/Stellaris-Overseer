@@ -393,10 +393,13 @@ pub fn blocker(paths: &Paths, release: &Release) -> Option<String> {
         );
     }
     if platform_asset().is_none() {
-        return Some(
+        return Some(if cfg!(target_os = "macos") {
+            "Updates don't install themselves on macOS yet. Download the new version from the release page."
+                .into()
+        } else {
             "There's no ready-made download for this system yet. Build the new version from source."
-                .into(),
-        );
+                .into()
+        });
     }
     let Some(asset) = &release.asset else {
         return Some(format!(
@@ -937,7 +940,12 @@ mod tests {
             return;
         }
         if platform_asset().is_none() {
-            assert!(why(&r).contains("no ready-made download"));
+            let want = if cfg!(target_os = "macos") {
+                "release page"
+            } else {
+                "no ready-made download"
+            };
+            assert!(why(&r).contains(want));
             return;
         }
         assert!(blocker(&p, &r).is_none());
