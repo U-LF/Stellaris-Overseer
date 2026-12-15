@@ -1,7 +1,7 @@
 name: Build and Release
 
-# Push a version tag to build the Windows exe, run the tests and publish a
-# GitHub release with generated release notes.
+# Push a version tag to build the Windows exe and the macOS download, run the
+# tests and publish a GitHub release with generated release notes.
 #
 # Short tags are completed to three numbers, and the release uses the full tag:
 # v1 is released as v1.0.0 and v1.1 as v1.1.0 (the short tag is then replaced
@@ -174,5 +174,82 @@ jobs:
     - name: Remove the unreleased tag
       if: failure() && needs.version.outputs.created == 'true' && steps.release.outcome != 'success'
       run: gh api -X DELETE "repos/${{ github.repository }}/git/refs/tags/${{ needs.version.outputs.tag }}"
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # The macOS download: one file that runs on both Apple Silicon and Intel Macs.
+  # It is built and tested next to the Windows exe and added to the release by the
+  # next job, so a macOS problem never holds up the Windows release.
+  build-macos:
+    name: Build for macOS
+    needs: version
+    if: needs.version.outputs.skip != 'true'
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    env:
+      # Same as the exe: the version shows and new releases are announced. macOS
+      # copies don't install updates themselves; they point to the release page.
+      STELLARIS_OVERSEER_RELEASE: "1"
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+
+    - name: Set up Rust
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: aarch64-apple-darwin, x86_64-apple-darwin
+
+    - name: Set the version
+      env:
+        VERSION: ${{ needs.version.outputs.version }}
+      run: |
+        sed -E -i '' "s/^version = \"[^\"]*\"/version = \"$VERSION\"/" Cargo.toml
+        grep -qx "version = \"$VERSION\"" Cargo.toml || { echo "::error::Could not set the version in Cargo.toml"; exit 1; }
+        cargo update --workspace
+        echo "Version $VERSION"
+
+    - name: Build
+      run: |
+        cargo build --release --locked --target aarch64-apple-darwin
+        cargo build --release --locked --target x86_64-apple-darwin
+
+    # The runner is an Apple Silicon Mac, so the tests run on the arm64 build.
+    - name: Test
+      run: cargo test --release --locked --target aarch64-apple-darwin
+
+    - name: Make the universal binary
+      run: |
+        mkdir dist
+        lipo -create -output dist/stellaris-overseer \
+          target/aarch64-apple-darwin/release/stellaris-overseer \
+          target/x86_64-apple-darwin/release/stellaris-overseer
+        lipo -info dist/stellaris-overseer
+        dist/stellaris-overseer --version
+        cd dist && zip -X ../stellaris-overseer-macos.zip stellaris-overseer
+
+    - name: Keep the zip for the release
+      uses: actions/upload-artifact@v7
+      with:
+        name: stellaris-overseer-macos
+        path: stellaris-overseer-macos.zip
+        if-no-files-found: error
+
+  release-macos:
+    name: Add the macOS download
+    needs: [version, build, build-macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+    - name: Get the zip
+      uses: actions/download-artifact@v8
+      with:
+        name: stellaris-overseer-macos
+
+    - name: Add it to the release
+      run: gh release upload "${{ needs.version.outputs.tag }}" stellaris-overseer-macos.zip --clobber --repo "${{ github.repository }}"
       env:
         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
