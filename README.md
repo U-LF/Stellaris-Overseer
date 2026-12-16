@@ -95,13 +95,15 @@ The dashboard takes its colours from your empire's flag, and the overview shows 
 
 **Download:** get `stellaris-overseer.exe` from the [latest release](https://github.com/U-LF/Stellaris-Overseer/releases/latest), put it in any folder and double-click it. The dashboard opens in your browser and follows your newest save; keep the small console window open while you use it, and close it to stop. Windows may show an "unknown publisher" warning the first time, because the exe isn't code-signed: choose **More info**, then **Run anyway**.
 
-**macOS:** get `stellaris-overseer-macos.zip` from the same release and unzip it. The program inside runs on Apple Silicon and Intel Macs. It isn't signed by Apple, so macOS blocks it the first time:
+**macOS:** get `stellaris-overseer-macos.zip` from the same release, unzip it and move `stellaris-overseer` into a folder of its own, such as one in Documents, where updates can replace it. It runs on Apple Silicon and Intel Macs. It isn't signed by Apple, so when you open it macOS says Apple could not verify it. That message has no Open button and comes back on every double-click until you allow the program once:
 
-1. Double-click it. macOS says Apple could not verify it: click **Done**, not Move to Trash.
-2. Open **System Settings → Privacy & Security**, scroll to Security and click **Open Anyway** next to stellaris-overseer.
-3. Double-click it again and choose **Open Anyway** in the last prompt.
+1. Double-click it and click **Done**, not Move to Trash.
+2. Right away, open **System Settings → Privacy & Security**, scroll down to **Security** and click **Open Anyway** next to "stellaris-overseer" was blocked. Confirm with your password or Touch ID. The button only shows for about an hour after step 1: if it isn't there, double-click the program again.
+3. Double-click it again and choose **Open Anyway**.
 
-After that it opens with a double-click like any program: a Terminal window starts and the dashboard opens in your browser. Close the Terminal window to stop it.
+Or allow it from Terminal instead: type `xattr -d com.apple.quarantine ` (with a space at the end), drag the program onto the Terminal window to add its path, and press Return.
+
+After that it opens with a double-click like any program: a Terminal window starts and the dashboard opens in your browser. Close the Terminal window to stop it. You allow each downloaded copy once: a new download, or unzipping the zip again, asks again, but versions the program installs itself with **Update now** don't.
 
 **Updates:** you only download once. When a new version is out, the masthead shows a **Late edition** stamp. Click it (or press `E`) to see what's new, then **Update now**. Under **Updates** in that window you choose:
 
