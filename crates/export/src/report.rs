@@ -368,6 +368,9 @@ pub struct FleetRow {
     pub kind: String,
     pub ship_class: Option<Named>,
     pub location: Option<String>,
+    /// Between systems (no `location`): the system it is moving to.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub destination: Option<String>,
     pub ships: Vec<(Named, usize)>,
     pub ship_total: usize,
     pub power: Option<f64>,
@@ -1104,6 +1107,7 @@ pub fn build(snap: &Snapshot, game: &GameData, cfg: &ExportConfig) -> Report {
             },
             ship_class: f.ship_class.as_deref().map(|c| n.key(c)),
             location: f.location.as_ref().map(|s| n.template(&s.name)),
+            destination: f.destination.as_ref().map(|s| n.template(&s.name)),
             ships: f.ship_counts.iter().map(|(k, v)| (n.key(k), *v)).collect(),
             ship_total: f.ship_count,
             power: f.military_power,

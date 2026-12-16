@@ -49,7 +49,7 @@ required_dlcs= { "Ancient Relics Story Pack" "Apocalypse" ... }
 
 | Field | Meaning | Used for |
 |-------|---------|----------|
-| `version` | Game version that wrote the save. | Header; game-data cache key. |
+| `version` | Game version that wrote the save. | Header; game-data cache key; picks the save layout (below). |
 | `name` | Save name shown in the load menu. | `info` command. |
 | `date` | In-game date. | Header. |
 | `required_dlcs` | DLCs active in the save. | JSON export only. |
@@ -58,6 +58,19 @@ Note: 4.6.2 saves still say `version="Corona Borealis v4.6.2"`, but the 4.6.1
 fixtures were loaded by the 4.6.2 install. The tool always reads game
 definitions from the **installed** game and warns when the two versions
 differ.
+
+### Save layout by version
+
+The numbers in `version` ("4.5.4" from "Cygnus v4.5.4") decide how the
+gamestate is read where versions store things differently:
+
+| Version | Layout | Read as |
+|---------|--------|---------|
+| 4.6 and later | current | Districts go through `zone_slots`, which must be there. Colonies and empires are read exactly as recorded. Later versions are read this way until a change needs a layout of its own. |
+| before 4.6 | before 4.6 (checked with 4.5.4) | Districts list their zones themselves (see *districts / zone_slots / zones / buildings*). Pop totals missing from colonies and empires are added up from their parts. |
+
+If `version` has no number, the save itself decides: with a `zone_slots` block
+it is read as current, without one as before 4.6.
 
 ## gamestate: top level
 
@@ -77,7 +90,7 @@ each with its own `name` and `country`. The dashboard lists them all and asks
 once per campaign which one is yours; with no answer it shows the first.
 
 Database blocks used: `country`, `colony`, `planets.planet`, `pop_groups`,
-`pop_jobs`, `districts`, `zone_slots`, `zones`, `buildings`,
+`pop_jobs`, `districts`, `zone_slots` (4.6 on), `zones`, `buildings`,
 `construction.queue_mgr.queues`, `construction.item_mgr.items`, `species_db`,
 `fleet`, `ships`, `ship_design`, `leaders`, `starbase_mgr.starbases`,
 `galactic_object`, `megastructures`.
@@ -147,6 +160,13 @@ The current stockpile of every resource the empire holds. Strategic resources
 (`volatile_motes`, `exotic_gases`, `rare_crystals`, `sr_*`, `minor_artifacts`,
 ...) appear only once the empire has some. A resource missing from the block
 is reported as "not found in save", not as 0.
+
+The three research entries are **Stored Research**: the game's concept text says
+it comes from certain events or builds up while no research is selected, and each
+month an amount equal to the monthly gain is used up. So they are often missing,
+in every version: the player had none in a 4.5.4 save and in three of eight 4.6.2
+saves, while other empires in the same saves did. No save checked writes a
+stockpile entry as 0 (none of 2,054 entries in four 4.5.4 and 4.6 saves).
 
 ### country.&lt;id&gt;.budget: monthly income and expenses
 
@@ -299,7 +319,7 @@ Key = ColonyId (from `country.owned_planets`).
 | `stability`, `crime` | As shown in game. |
 | `amenities` / `amenities_usage` / `free_amenities` | Amenities produced / used / surplus. |
 | `total_housing` / `housing_usage` / `free_housing` | Housing max / used / free. |
-| `num_pops` | Total pops. |
+| `num_pops` | Total pops. Not in saves from before 4.6 (none of 131 colonies in a 4.5.4 save); only there the sum of `species_information.<SpeciesRef>.num_pops` is used, which equals `num_pops` on every colony of the 4.6.1 save. `num_sapient_pops` can't stand in: it leaves out pre-sapients. 4.6 saves are read as recorded. |
 | `final_designation` | Planet designation key (e.g. `col_capital`). |
 | `species_information.<SpeciesRef>.num_pops` | Pops per species. |
 | `produces`, `upkeep`, `profits` | Planet production, upkeep, and net (produces − upkeep) as the game recorded them. |
@@ -352,7 +372,7 @@ prints "max: not found in save".
 | `planet` | **ColonyId** (despite the name). |
 | `size` | Number of pops in this group. |
 | `habitability` | Habitability of this species on this planet (0–1, shown as %). |
-| `happiness` | Happiness (0–1, shown as %). |
+| `happiness` | Happiness (0–1, shown as %). Never present for pre-sapients (`category="pre_sapients"`, none of 289 groups in a 4.5.4 and ten 4.6 saves): the game gives them no political power, so their happiness never counts. Shown as "-". |
 
 The export takes **habitability per species** from these groups. If groups of
 the same species disagree, it shows the range.
@@ -410,6 +430,18 @@ buildings. A slot whose `zone` is 4294967295, missing, or `none` is empty.
 Zone IDs, district IDs and zone-slot IDs are separate ID spaces (zone 723 ≠
 district 723).
 
+Before 4.6 there are no zone slots: the save has no `zone_slots` block (any it
+has is ignored, as the version decides), and a
+district lists its zones itself, one per slot, with 4294967295 for an empty one
+(seen in a 4.5.4 save):
+
+```
+districts:   0= { zones= { 0 1 2 } type="district_city" level=8 }
+             6= { zones= { 4294967295 } type="district_mining" level=1 }
+```
+
+The chain is then colony → district → zone → buildings, and slots have no names.
+
 ## construction
 
 ```
@@ -435,7 +467,7 @@ construction= {
 | `queues.<id>.location.id` | PlanetId (type=planet queue) or ShipId of the starbase station (type=starbase). |
 | `items.<id>.progress` / `progress_needed` | Build progress so far / total, in build-time units (days at normal speed). |
 | `items.<id>.resources` | Cost paid. |
-| `items.<id>.buildable_*` | What is built: `buildable_planet_building.building`, `buildable_district.district`, `buildable_starbase_upgrade.starbase_upgrade`, `buildable_starbase_module.starbase_module`, `buildable_starbase_building.starbase_building`, `buildable_army.army_type`, ... The `planet` inside is a **ColonyId**. |
+| `items.<id>.buildable_*` | What is built: `buildable_planet_building.building`, `buildable_district.district`, `buildable_starbase_upgrade.starbase_upgrade`, `buildable_starbase_module.starbase_module`, `buildable_starbase_building.starbase_building`, `buildable_army.army_type`, `buildable_zone.zone`, ... The `planet` inside is a **ColonyId**. A queued zone also names its `district` (an id) and `zone_slot`; the zone is what's built. |
 
 The export shows "remaining = progress_needed − progress (base days)". The
 actual time depends on build-speed modifiers, which the save does not store.
@@ -475,7 +507,8 @@ actual time depends on build-speed modifiers, which the save does not store.
 | `ships` | ShipIds. |
 | `ship_class` | `shipclass_military`, `shipclass_science_ship`, `shipclass_constructor`, `shipclass_colonizer`, `shipclass_transport`, `shipclass_starbase`, `shipclass_mining_station`, `shipclass_research_station`, `shipclass_observation_station`, `shipclass_military_station` (defense platforms), ... |
 | `properties.civilian` / `.station` | Fleet type: `station=yes` = station/starbase/platform; `civilian=yes` = civilian; otherwise military. |
-| `movement_manager.coordinate.origin` | **SystemId** of the fleet's current location. |
+| `movement_manager.coordinate.origin` | **SystemId** of the fleet's current location; 4294967295 while it is between systems. |
+| `movement_manager.target_coordinate.origin` | **SystemId** it is moving to. Read only while the fleet is between systems, and shown as "in transit to". It is the last system of `movement_manager.path` (checked on every such fleet in a 4.5.4 and a 4.6.2 save). |
 | `military_power` | Fleet power as shown in game. |
 | `current_order` | The order block: the first key names the order (e.g. `build_megastructure_fleet_order`, `automate_fleet_order` with a `sub_order`). Missing = no current order. |
 
@@ -654,7 +687,7 @@ civilisations, factions and event countries are left out.
 | `military_power` | Fleet power as the game shows it: warships only. |
 | `economy_power`, `tech_power` | The game's own ratings. |
 | `victory_rank` | Place in the victory score. |
-| `num_pops` | Pops in the empire. |
+| `num_pops` | Pops in the empire. Not in saves from before 4.6 (none of 81 countries in a 4.5.4 save); only there the Empires view uses the sum over its colonies in `owned_planets`, which equals `num_pops` for all 57 countries of the 4.6.1 save. Your own empire's report keeps it as not found and shows the sum beside it. |
 | `used_naval_capacity` | Naval capacity in use. |
 | `owned_planets`, `controlled_colonies` | PlanetIds it owns and colonies it holds. |
 | `federation`, `associated_federation` | FederationId it is a member or an associate of. |

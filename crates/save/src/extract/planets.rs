@@ -175,7 +175,9 @@ fn planet(ctx: &Ctx, colony_id: ColonyId, col: &Block) -> Result<Planet> {
         .sum();
     let unemployed = (total_size - total_assigned).max(0.0) + in_unemployment;
 
-    // Districts → zone slots → zones → buildings
+    // Districts → zones → buildings. From 4.6 a district lists zone slots, each
+    // holding a zone (`zone_slots`); before that it lists its zones itself, with
+    // 4294967295 for an empty slot.
     let mut districts = Vec::new();
     for did in col
         .block("districts")
@@ -187,34 +189,31 @@ fn planet(ctx: &Ctx, colony_id: ColonyId, col: &Block) -> Result<Planet> {
             continue;
         };
         let mut slots = Vec::new();
-        for sid in d
-            .block("zone_slots")
-            .map(|b| b.items_u64())
-            .unwrap_or_default()
-        {
-            let sid = ZoneSlotId(sid);
-            let s = block_of(ctx.zone_slots.get(sid)?);
-            let zone = match s
-                .as_ref()
-                .and_then(|s| s.u64("zone"))
-                .map(ZoneId)
-                .and_then(ZoneId::some)
-            {
-                Some(zid) => match block_of(ctx.zones.get(zid)?) {
-                    Some(z) => Some(ZoneInfo {
-                        id: zid,
-                        zone: z.string("type").unwrap_or_default(),
-                        buildings: building_types(ctx, z.block("buildings"))?,
-                    }),
-                    None => None,
-                },
-                None => None,
-            };
-            slots.push(ZoneSlotInfo {
-                id: sid,
-                slot: s.as_ref().and_then(|s| s.string("zone_slot")),
-                zone,
-            });
+        match &ctx.zone_slots {
+            Some(zone_slots) => {
+                for sid in d
+                    .block("zone_slots")
+                    .map(|b| b.items_u64())
+                    .unwrap_or_default()
+                {
+                    let sid = ZoneSlotId(sid);
+                    let s = block_of(zone_slots.get(sid)?);
+                    slots.push(ZoneSlotInfo {
+                        id: Some(sid),
+                        slot: s.as_ref().and_then(|s| s.string("zone_slot")),
+                        zone: zone_info(ctx, s.as_ref().and_then(|s| s.u64("zone")))?,
+                    });
+                }
+            }
+            None => {
+                for zid in d.block("zones").map(|b| b.items_u64()).unwrap_or_default() {
+                    slots.push(ZoneSlotInfo {
+                        id: None,
+                        slot: None,
+                        zone: zone_info(ctx, Some(zid))?,
+                    });
+                }
+            }
         }
         districts.push(District {
             id: did,
@@ -258,7 +257,7 @@ fn planet(ctx: &Ctx, colony_id: ColonyId, col: &Block) -> Result<Planet> {
         total_housing: col.f64("total_housing"),
         housing_usage: col.f64("housing_usage"),
         free_housing: col.f64("free_housing"),
-        num_pops: col.f64("num_pops"),
+        num_pops: colony_pops(ctx, col),
         species,
         pop_groups,
         jobs,
@@ -273,6 +272,40 @@ fn planet(ctx: &Ctx, colony_id: ColonyId, col: &Block) -> Result<Planet> {
         upkeep: col.block("upkeep").map(resource_map),
         profits: col.block("profits").map(resource_map),
         governor: col.u64("governor").map(LeaderId).and_then(LeaderId::some),
+    })
+}
+
+/// A colony's pops: `num_pops`. Saves from before 4.6 have no `num_pops` on
+/// colonies or countries, so there it's the sum of
+/// `species_information.<species>.num_pops`, which equals `num_pops` on every
+/// colony of 4.6 saves. 4.6 saves are read as recorded.
+pub(crate) fn colony_pops(ctx: &Ctx, col: &Block) -> Option<f64> {
+    col.f64("num_pops").or_else(|| {
+        if !ctx.before_4_6() {
+            return None;
+        }
+        col.block("species_information").map(|info| {
+            info.fields
+                .iter()
+                .filter_map(|f| f.value.as_block())
+                .map(|b| b.f64("num_pops").unwrap_or(0.0))
+                .sum()
+        })
+    })
+}
+
+/// The zone with id `id` (`zones.<id>`), or None for an empty slot.
+fn zone_info(ctx: &Ctx, id: Option<u64>) -> Result<Option<ZoneInfo>> {
+    let Some(zid) = id.map(ZoneId).and_then(ZoneId::some) else {
+        return Ok(None);
+    };
+    Ok(match block_of(ctx.zones.get(zid)?) {
+        Some(z) => Some(ZoneInfo {
+            id: zid,
+            zone: z.string("type").unwrap_or_default(),
+            buildings: building_types(ctx, z.block("buildings"))?,
+        }),
+        None => None,
     })
 }
 
@@ -317,6 +350,13 @@ pub(crate) fn construction_queue(
             .find(|f| f.key.starts_with("buildable_"))
             .map(|f| {
                 let what = f.value.as_block().and_then(|b| {
+                    // A queued zone also names its district, by id: the zone is
+                    // what gets built.
+                    if f.key == "buildable_zone" {
+                        if let Some(zone) = b.string("zone") {
+                            return Some(zone);
+                        }
+                    }
                     [
                         "building",
                         "district",
@@ -354,4 +394,202 @@ pub(crate) fn construction_queue(
         });
     }
     Ok((items, q.i64("simultaneous")))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::gamestate::Gamestate;
+    use crate::version::GameVersion;
+
+    const V45: &str = "Cygnus v4.5.4";
+    const V46: &str = "Corona Borealis v4.6.2";
+    const NO_QUEUE: &str = "construction={ queue_mgr={ queues={ } } item_mgr={ items={ } } }";
+
+    /// A one-colony save. `districts` and `extra` are spliced in, so one test can
+    /// write districts the 4.5 way and another the 4.6 way.
+    fn save(colony_pops: &str, districts: &str, extra: &str) -> Gamestate {
+        save_with(colony_pops, districts, extra, "", NO_QUEUE)
+    }
+
+    /// [`save`] with the planet's own fields and the construction section given.
+    fn save_with(
+        colony_pops: &str,
+        districts: &str,
+        extra: &str,
+        planet: &str,
+        construction: &str,
+    ) -> Gamestate {
+        let src = format!(
+            "colony={{ 5={{ carrier={{ type=planet reference=7 }} districts={{ 0 1 }} {colony_pops} species_information={{ 11={{ num_pops=300 }} 12={{ num_pops=50.5 }} }} }} }}\n\
+             planets={{ planet={{ 7={{ name={{ key=\"NAME_Test\" }} planet_size=12 {planet} }} }} }}\n\
+             pop_groups={{ }}\n\
+             pop_jobs={{ }}\n\
+             districts={{ {districts} }}\n\
+             {extra}\n\
+             zones={{ 0={{ type=\"zone_default\" buildings={{ 2 }} }} 1={{ type=\"zone_mining\" }} }}\n\
+             buildings={{ 2={{ type=\"building_capital\" position=0 }} }}\n\
+             {construction}\n\
+             galactic_object={{ }}\n\
+             fleet={{ }}\n\
+             ships={{ }}\n\
+             ship_design={{ }}\n\
+             starbase_mgr={{ starbases={{ }} }}\n\
+             species_db={{ }}\n\
+             leaders={{ }}\n\
+             country={{ 0={{ owned_planets={{ 5 }} }} }}\n"
+        );
+        Gamestate::new(src.into_bytes()).unwrap()
+    }
+
+    fn the_planet(gs: &Gamestate, version: &str) -> Planet {
+        let ctx = Ctx::new(gs, GameVersion::parse(version)).unwrap();
+        let country = gs.parse_path(&["country", "0"]).unwrap().unwrap();
+        let mut ps = planets(&ctx, country.as_block().unwrap()).unwrap();
+        assert_eq!(ps.len(), 1);
+        ps.remove(0)
+    }
+
+    /// (district, zones filled, slots, zone types)
+    fn districts_of(p: &Planet) -> Vec<(String, usize, usize, Vec<String>)> {
+        p.districts
+            .iter()
+            .map(|d| {
+                (
+                    d.district.clone(),
+                    d.slots.iter().filter(|s| s.zone.is_some()).count(),
+                    d.slots.len(),
+                    d.slots
+                        .iter()
+                        .filter_map(|s| s.zone.as_ref().map(|z| z.zone.clone()))
+                        .collect(),
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn districts_before_4_6_list_their_zones() {
+        // 4.5: no zone_slots anywhere; a district lists zones, 4294967295 for an empty slot
+        let gs = save(
+            "",
+            "0={ zones={ 0 4294967295 } type=\"district_city\" level=3 } 1={ zones={ 1 } type=\"district_mining\" level=1 }",
+            "",
+        );
+        let p = the_planet(&gs, V45);
+        assert_eq!(
+            districts_of(&p),
+            [
+                ("district_city".into(), 1, 2, vec!["zone_default".into()]),
+                ("district_mining".into(), 1, 1, vec!["zone_mining".into()]),
+            ]
+        );
+        let capital = p.districts[0].slots[0].zone.as_ref().unwrap();
+        assert_eq!(capital.buildings, ["building_capital"]);
+        assert!(p.districts[0]
+            .slots
+            .iter()
+            .all(|s| s.id.is_none() && s.slot.is_none()));
+        // no num_pops on the colony: the species' pops add up to it
+        assert_eq!(p.num_pops, Some(350.5));
+    }
+
+    #[test]
+    fn districts_from_4_6_go_through_zone_slots() {
+        let gs = save(
+            "num_pops=999",
+            "0={ zone_slots={ 100 101 } type=\"district_city\" level=3 } 1={ zone_slots={ 102 } type=\"district_mining\" level=1 }",
+            "zone_slots={ 100={ zone_slot=\"slot_city_government\" zone=0 } 101={ zone_slot=\"slot_city_x\" zone=4294967295 } 102={ zone_slot=\"slot_mining\" zone=1 } }",
+        );
+        let p = the_planet(&gs, V46);
+        assert_eq!(
+            districts_of(&p),
+            [
+                ("district_city".into(), 1, 2, vec!["zone_default".into()]),
+                ("district_mining".into(), 1, 1, vec!["zone_mining".into()]),
+            ]
+        );
+        let first = &p.districts[0].slots[0];
+        assert_eq!(first.id, Some(ZoneSlotId(100)));
+        assert_eq!(first.slot.as_deref(), Some("slot_city_government"));
+        // the save's own num_pops wins when it's there
+        assert_eq!(p.num_pops, Some(999.0));
+    }
+
+    #[test]
+    fn pops_in_4_6_saves_are_as_recorded() {
+        // a 4.6 save without num_pops on the colony: no sum stands in for it
+        let gs = save(
+            "",
+            "0={ zone_slots={ 100 } type=\"district_city\" level=1 } 1={ zone_slots={ } type=\"district_mining\" level=1 }",
+            "zone_slots={ 100={ zone_slot=\"slot_city_government\" zone=0 } }",
+        );
+        assert_eq!(the_planet(&gs, V46).num_pops, None);
+    }
+
+    #[test]
+    fn without_a_version_number_the_save_itself_decides() {
+        let old = save(
+            "",
+            "0={ zones={ 0 } type=\"district_city\" level=1 } 1={ zones={ 1 } type=\"district_mining\" level=1 }",
+            "",
+        );
+        assert_eq!(the_planet(&old, "unknown").districts[0].slots.len(), 1);
+        let new = save(
+            "",
+            "0={ zone_slots={ 100 } type=\"district_city\" level=1 } 1={ zone_slots={ } type=\"district_mining\" level=1 }",
+            "zone_slots={ 100={ zone_slot=\"slot_city_government\" zone=0 } }",
+        );
+        let p = the_planet(&new, "unknown");
+        assert_eq!(p.districts[0].slots[0].id, Some(ZoneSlotId(100)));
+        // read as 4.6: no sum stands in for the missing num_pops
+        assert_eq!(p.num_pops, None);
+    }
+
+    #[test]
+    fn a_4_6_save_without_zone_slots_is_an_error_as_before() {
+        let gs = save(
+            "",
+            "0={ zones={ 0 } type=\"district_city\" level=1 } 1={ zones={ 1 } type=\"district_mining\" level=1 }",
+            "",
+        );
+        let e = Ctx::new(&gs, GameVersion::parse(V46))
+            .err()
+            .expect("an error");
+        assert!(e.to_string().contains("zone_slots"), "{e}");
+    }
+
+    #[test]
+    fn a_queued_zone_is_named_by_its_zone() {
+        let queue = "construction={ queue_mgr={ queues={ 9={ items={ 20 21 } } } } item_mgr={ items={ \
+            20={ queue=9 progress=10 progress_needed=360 resources={ minerals=650 } buildable_zone={ zone=\"zone_industrial\" planet=7 district=16777330 zone_slot=2 } } \
+            21={ queue=9 progress=0 progress_needed=360 buildable_planet_building={ building=\"building_foundry_1\" planet=7 zone=0 } } } } }";
+        for v in [V45, V46] {
+            let districts = if v == V45 {
+                "0={ zones={ 0 } type=\"district_city\" level=1 } 1={ zones={ 1 } type=\"district_mining\" level=1 }"
+            } else {
+                "0={ zone_slots={ 100 } type=\"district_city\" level=1 } 1={ zone_slots={ 101 } type=\"district_mining\" level=1 }"
+            };
+            let extra = if v == V45 {
+                ""
+            } else {
+                "zone_slots={ 100={ zone_slot=\"a\" zone=0 } 101={ zone_slot=\"b\" zone=1 } }"
+            };
+            let gs = save_with("", districts, extra, "build_queue=9", queue);
+            let p = the_planet(&gs, v);
+            let built: Vec<(&str, &str)> = p
+                .construction
+                .iter()
+                .map(|c| (c.kind.as_str(), c.what.as_str()))
+                .collect();
+            assert_eq!(
+                built,
+                [
+                    ("buildable_zone", "zone_industrial"),
+                    ("buildable_planet_building", "building_foundry_1"),
+                ],
+                "{v}"
+            );
+        }
+    }
 }

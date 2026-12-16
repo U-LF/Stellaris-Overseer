@@ -6,6 +6,19 @@ use stellaris_core::NOT_FOUND;
 
 use crate::config::ExportConfig;
 use crate::report::*;
+
+/// Where a fleet is: its system, or the system it's heading to when it's
+/// between systems.
+fn fleet_place(f: &FleetRow) -> String {
+    match (&f.location, &f.destination) {
+        (Some(l), _) => l.clone(),
+        (None, Some(d)) => format!("in transit to {d}"),
+        (None, None) => NOT_FOUND.into(),
+    }
+}
+
+/// The pre-sapient pop category: the game never records their happiness.
+const PRE_SAPIENTS: &str = "pre_sapients";
 use stellaris_save::model::ResourceMap;
 
 struct Fmt {
@@ -400,7 +413,7 @@ pub fn render(r: &Report, cfg: &ExportConfig) -> String {
                         o,
                         "| {} | {} | {} | {} | {} |{}",
                         cell(&m.name),
-                        cell(m.location.as_deref().unwrap_or(NOT_FOUND)),
+                        cell(&fleet_place(m)),
                         ships(m),
                         f.opt(m.power),
                         m.admiral.as_deref().unwrap_or("none"),
@@ -438,7 +451,7 @@ pub fn render(r: &Report, cfg: &ExportConfig) -> String {
                             .as_ref()
                             .map(|x| x.name.clone())
                             .unwrap_or_default(),
-                        cell(c.location.as_deref().unwrap_or(NOT_FOUND)),
+                        cell(&fleet_place(c)),
                         ships(c),
                         c.admiral.as_deref().unwrap_or("none"),
                         order
@@ -691,7 +704,12 @@ fn render_planet(o: &mut String, p: &PlanetSection, cfg: &ExportConfig, f: &Fmt)
                 cell(&g.species),
                 g.stratum.name,
                 f.n(g.size),
-                f.pct(g.happiness)
+                match g.happiness {
+                    // pre-sapients have no political power: the game never
+                    // records their happiness, in any version
+                    None if g.stratum.key == PRE_SAPIENTS => "-".into(),
+                    h => f.pct(h),
+                }
             );
         }
         let _ = writeln!(o);
@@ -1124,5 +1142,26 @@ mod tests {
         assert_eq!(f.signed(Some(-38.109)), "-38.1");
         assert_eq!(f.opt(None), NOT_FOUND);
         assert_eq!(f.pct(Some(0.85488)), "85.5%");
+    }
+
+    #[test]
+    fn fleet_place_names_the_system_or_the_destination() {
+        let row = |location: Option<&str>, destination: Option<&str>| FleetRow {
+            id: 1,
+            name: "Scout".into(),
+            kind: "Civilian".into(),
+            ship_class: None,
+            location: location.map(String::from),
+            destination: destination.map(String::from),
+            ships: Vec::new(),
+            ship_total: 1,
+            power: None,
+            admiral: None,
+            order: None,
+            order_raw: None,
+        };
+        assert_eq!(fleet_place(&row(Some("Sol"), None)), "Sol");
+        assert_eq!(fleet_place(&row(None, Some("Vega"))), "in transit to Vega");
+        assert_eq!(fleet_place(&row(None, None)), NOT_FOUND);
     }
 }

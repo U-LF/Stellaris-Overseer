@@ -129,3 +129,19 @@ fn save_still_being_written_is_retried() {
         s.timings.attempts
     );
 }
+
+/// Saves from before 4.6 have no `num_pops` on colonies or countries, so the app
+/// adds up each colony's species and each country's colonies instead. This checks
+/// on a 4.6 save, which has both, that the sums give the same numbers.
+#[test]
+fn pop_sums_match_the_saved_totals() {
+    let s = load_save(&fixture("mid_2264_06_07.sav")).unwrap();
+    let snap = stellaris_save::extract::snapshot(&s, None).unwrap();
+    assert!(!snap.planets.is_empty());
+    for p in &snap.planets {
+        let species: f64 = p.species.iter().map(|x| x.pops).sum();
+        assert_eq!(p.num_pops, Some(species), "{:?}", p.name);
+    }
+    let planets: f64 = snap.planets.iter().filter_map(|p| p.num_pops).sum();
+    assert_eq!(snap.economy.num_pops, Some(planets));
+}

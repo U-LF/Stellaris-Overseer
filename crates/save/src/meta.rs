@@ -4,6 +4,8 @@ use serde::Serialize;
 use stellaris_core::clausewitz::parse_document;
 use stellaris_core::{OverseerError, Result};
 
+use crate::version::GameVersion;
+
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Meta {
     /// e.g. "Corona Borealis v4.6.1"
@@ -38,6 +40,11 @@ impl Meta {
     pub fn version_number(&self) -> &str {
         self.version.rsplit(' ').next().unwrap_or(&self.version)
     }
+
+    /// The version as numbers, if it has any.
+    pub fn game_version(&self) -> Option<GameVersion> {
+        GameVersion::parse(&self.version)
+    }
 }
 
 #[cfg(test)]
@@ -48,6 +55,7 @@ mod tests {
     fn parses_meta() {
         let m = Meta::parse("version=\"Corona Borealis v4.6.1\"\nversion_control_revision=69\nname=\"Commonwealth of Man 35\"\ndate=\"2264.06.07\"\nrequired_dlcs=\n{\n\t\"Apocalypse\"\n\t\"Megacorp\"\n}\nmeta_fleets=280\n").unwrap();
         assert_eq!(m.version_number(), "v4.6.1");
+        assert_eq!(m.game_version(), Some(GameVersion::new(4, 6, 1)));
         assert_eq!(m.name, "Commonwealth of Man 35");
         assert_eq!(m.required_dlcs, vec!["Apocalypse", "Megacorp"]);
     }

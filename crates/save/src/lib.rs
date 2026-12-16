@@ -6,6 +6,7 @@ pub mod gamestate;
 pub mod loader;
 pub mod meta;
 pub mod model;
+pub mod version;
 
 pub use extract::snapshot;
 pub use gamestate::{Database, Gamestate};
@@ -14,3 +15,4 @@ pub use loader::{
 };
 pub use meta::Meta;
 pub use model::Snapshot;
+pub use version::{GameVersion, Layout};

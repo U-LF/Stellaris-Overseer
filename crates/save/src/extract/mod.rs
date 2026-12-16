@@ -24,6 +24,7 @@ pub use header::{
 use crate::gamestate::{Database, Gamestate};
 use crate::loader::LoadedSave;
 use crate::model::{CouncilSeat, Leader, SaveSummary, Snapshot, Species};
+use crate::version::{GameVersion, Layout};
 use planets::block_of;
 
 /// Indexed database blocks shared by the extractors.
@@ -33,7 +34,9 @@ pub struct Ctx<'a> {
     pub pop_groups: Database<'a>,
     pub pop_jobs: Database<'a>,
     pub districts: Database<'a>,
-    pub zone_slots: Database<'a>,
+    /// `zone_slots`: there exactly when the layout is [`Layout::Current`].
+    /// Before 4.6 a district lists its zones itself.
+    pub zone_slots: Option<Database<'a>>,
     pub zones: Database<'a>,
     pub buildings: Database<'a>,
     pub queues: Database<'a>,
@@ -45,18 +48,37 @@ pub struct Ctx<'a> {
     pub starbases: Database<'a>,
     pub species: Database<'a>,
     pub leaders: Database<'a>,
+    /// How this save is laid out, from the game version that wrote it.
+    pub layout: Layout,
     notes: RefCell<Vec<String>>,
 }
 
 impl<'a> Ctx<'a> {
-    pub fn new(gs: &'a Gamestate) -> Result<Self> {
+    /// The save is from before 4.6. Fallbacks for what those saves lack apply
+    /// only here, so 4.6 saves are read exactly as recorded.
+    pub fn before_4_6(&self) -> bool {
+        self.layout == Layout::Before4_6
+    }
+
+    /// `version` is the game version that wrote the save. The layout follows
+    /// from it; without a readable version, from whether the save has
+    /// `zone_slots`.
+    pub fn new(gs: &'a Gamestate, version: Option<GameVersion>) -> Result<Self> {
+        let layout = match version {
+            Some(v) => Layout::for_version(v),
+            None if gs.optional_database(&["zone_slots"])?.is_some() => Layout::Current,
+            None => Layout::Before4_6,
+        };
         Ok(Self {
             colonies: gs.database(&["colony"])?,
             planets: gs.database(&["planets", "planet"])?,
             pop_groups: gs.database(&["pop_groups"])?,
             pop_jobs: gs.database(&["pop_jobs"])?,
             districts: gs.database(&["districts"])?,
-            zone_slots: gs.database(&["zone_slots"])?,
+            zone_slots: match layout {
+                Layout::Current => Some(gs.database(&["zone_slots"])?),
+                Layout::Before4_6 => None,
+            },
             zones: gs.database(&["zones"])?,
             buildings: gs.database(&["buildings"])?,
             queues: gs.database(&["construction", "queue_mgr", "queues"])?,
@@ -68,6 +90,7 @@ impl<'a> Ctx<'a> {
             starbases: gs.database(&["starbase_mgr", "starbases"])?,
             species: gs.database(&["species_db"])?,
             leaders: gs.database(&["leaders"])?,
+            layout,
             notes: RefCell::new(Vec::new()),
         })
     }
@@ -83,7 +106,7 @@ pub fn snapshot(save: &LoadedSave, player_override: Option<u64>) -> Result<Snaps
     let player = detect_player(gs, player_override)?;
     let country = country_block(gs, player.country)?;
     let empire = empire_header(player.country, &country);
-    let ctx = Ctx::new(gs)?;
+    let ctx = Ctx::new(gs, save.meta.game_version())?;
 
     let economy = economy::economy(&country);
     let research = economy::research(&country);

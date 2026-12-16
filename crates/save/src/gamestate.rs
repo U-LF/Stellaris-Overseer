@@ -119,6 +119,15 @@ impl Gamestate {
         }
     }
 
+    /// [`Gamestate::database`] for a block that older saves don't have: `None`
+    /// when it's missing, an error only when it's there but can't be read.
+    pub fn optional_database(&self, path: &[&str]) -> Result<Option<Database<'_>>> {
+        match self.find(path)? {
+            None => Ok(None),
+            Some(_) => self.database(path).map(Some),
+        }
+    }
+
     /// Indexes the block at `path` as a database (`key = value` entries).
     pub fn database(&self, path: &[&str]) -> Result<Database<'_>> {
         let joined = path.join(".");
@@ -199,6 +208,17 @@ mod tests {
         assert!(db.get(8).unwrap().is_none(), "none marker");
         assert!(db.get(9).unwrap().is_none(), "absent");
         assert!(gs.database(&["nope"]).is_err());
+        assert!(gs.optional_database(&["nope"]).unwrap().is_none());
+        assert_eq!(
+            gs.optional_database(&["planets", "planet"])
+                .unwrap()
+                .map(|d| d.len()),
+            Some(2)
+        );
+        assert!(
+            gs.optional_database(&["date"]).is_err(),
+            "there, but not a block"
+        );
     }
 
     #[test]

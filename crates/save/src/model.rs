@@ -288,7 +288,9 @@ pub struct District {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct ZoneSlotInfo {
-    pub id: ZoneSlotId,
+    /// None in saves from before 4.6, which have no zone slots: there a district
+    /// lists its zones, one per slot.
+    pub id: Option<ZoneSlotId>,
     pub slot: Option<String>,
     pub zone: Option<ZoneInfo>,
 }
@@ -328,6 +330,10 @@ pub struct Fleet {
     pub kind: FleetKind,
     pub ship_class: Option<String>,
     pub location: Option<SystemRef>,
+    /// Between systems (no `location`): the system it is moving to,
+    /// `movement_manager.target_coordinate.origin`, the last system on its route.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub destination: Option<SystemRef>,
     /// ship_size key → number of ships.
     pub ship_counts: BTreeMap<String, usize>,
     pub ship_count: usize,

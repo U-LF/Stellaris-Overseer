@@ -567,16 +567,20 @@ fn empire(
                 }
             }
         }
-        let pid = match (
+        let carrier = (
             col.path(&["carrier", "type"]).and_then(Node::as_str),
             col.path(&["carrier", "reference"]).and_then(Node::as_u64),
-        ) {
+        );
+        let pid = match carrier {
             (Some("planet"), Some(r)) => Some(PlanetId(r)),
             _ => None,
         };
-        let pl = match pid {
-            Some(p) => block_of(ctx.planets.get(p)?),
-            None => None,
+        // a landless empire's colony lives on a ship (an arkship), which has its
+        // own name, planet_class and planet_size
+        let pl = match carrier {
+            (Some("planet"), Some(r)) => block_of(ctx.planets.get(PlanetId(r))?),
+            (Some("ship"), Some(r)) => block_of(ctx.ships.get(ShipId(r))?),
+            _ => None,
         };
         colonies.push(ColonyBrief {
             planet: pid,
@@ -585,7 +589,7 @@ fn empire(
                 .and_then(|p| p.get("name").and_then(NameTemplate::from_node)),
             class: pl.as_ref().and_then(|p| p.string("planet_class")),
             size: pl.as_ref().and_then(|p| p.i64("planet_size")),
-            pops: col.f64("num_pops"),
+            pops: crate::extract::planets::colony_pops(ctx, &col),
         });
     }
 
@@ -604,7 +608,14 @@ fn empire(
         tech_power: c.f64("tech_power"),
         victory_rank: c.i64("victory_rank"),
         empire_size: eco.empire_size,
-        num_pops: c.f64("num_pops"),
+        // before 4.6 a country has no num_pops: the sum over its colonies equals it
+        num_pops: c.f64("num_pops").or_else(|| {
+            if !ctx.before_4_6() || colonies.is_empty() {
+                None
+            } else {
+                colonies.iter().map(|b| b.pops).sum()
+            }
+        }),
         naval_used: c.f64("used_naval_capacity"),
         station_power,
         warfleets,

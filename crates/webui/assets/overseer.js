@@ -89,7 +89,7 @@
     // within a level: grouped by section in this order, then worst first inside a section
     let sec = 0;
     const push = (lv, text, why, act, sort = 0, more = '') => out.push({lv, text, why, act, sort, sec, more});
-    if (r.header.version_mismatch) push('warning', `Save is from v${r.header.game_version}; game files are v${r.header.installed_game_version || '?'}`, 'Names, costs and effects come from your installed game and may not match this save');
+    if (r.header.version_mismatch) push('warning', `Save is from ${r.header.game_version}; game files are ${r.header.installed_game_version || '?'}`, 'Names, costs and effects come from your installed game and may not match this save');
 
     sec++;
     // ---- resources
@@ -154,7 +154,9 @@
     }
 
     sec++;
-    const notes = (r.notes || []).concat(st.next.notes || []).filter((x, i, a) => a.indexOf(x) === i);
+    // the version note repeats the warning at the top
+    const notes = (r.notes || []).concat(st.next.notes || []).filter((x, i, a) => a.indexOf(x) === i)
+      .filter(x => !(r.header.version_mismatch && x.startsWith('Save was written by ')));
     for (const n of notes) push('info', n);
     const rank = {critical: 0, serious: 1, warning: 2, info: 3};
     return out.sort((a, b) => rank[a.lv] - rank[b.lv] || a.sec - b.sec || a.sort - b.sort).map(a => ({...a, target: parseAct(a.act)}));

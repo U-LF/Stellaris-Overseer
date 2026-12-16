@@ -152,6 +152,15 @@ pub fn fleets_and_starbases(ctx: &Ctx, country: &Block) -> Result<FleetsResult> 
                 .or_insert(0) += 1;
         }
 
+        let location = system_ref(ctx, system)?;
+        let destination = match location {
+            Some(_) => None,
+            None => system_ref(
+                ctx,
+                f.path(&["movement_manager", "target_coordinate", "origin"])
+                    .and_then(Node::as_u64),
+            )?,
+        };
         fleets.push(Fleet {
             id: fid,
             name: f.get("name").and_then(NameTemplate::from_node),
@@ -161,7 +170,8 @@ pub fn fleets_and_starbases(ctx: &Ctx, country: &Block) -> Result<FleetsResult> 
                 FleetKind::Military
             },
             ship_class,
-            location: system_ref(ctx, system)?,
+            location,
+            destination,
             ship_count: ship_ids.len(),
             ship_counts,
             military_power: f.f64("military_power"),
@@ -271,4 +281,56 @@ fn starbases(ctx: &Ctx, station_fleets: &[StationFleet]) -> Result<Vec<Starbase>
 
 fn contains(hay: &[u8], needle: &[u8]) -> bool {
     hay.windows(needle.len()).any(|w| w == needle)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::gamestate::Gamestate;
+    use crate::version::GameVersion;
+
+    /// Fleet 1 is between systems on its way to system 5; fleet 2 sits in system 5
+    /// with a target set, and must not get a destination.
+    const SAVE: &str = "colony={ }\n\
+        planets={ planet={ } }\n\
+        pop_groups={ }\n\
+        pop_jobs={ }\n\
+        districts={ }\n\
+        zone_slots={ }\n\
+        zones={ }\n\
+        buildings={ }\n\
+        construction={ queue_mgr={ queues={ } } item_mgr={ items={ } } }\n\
+        galactic_object={ 5={ name={ key=\"NAME_Sol\" } } 6={ name={ key=\"NAME_Vega\" } } }\n\
+        fleet={\n\
+          1={ name={ key=\"Scout\" } movement_manager={ coordinate={ x=-266.3 y=-87.0 origin=4294967295 } target_coordinate={ x=19.9 y=-21.9 origin=5 } state=move_galaxy } }\n\
+          2={ name={ key=\"Home\" } movement_manager={ coordinate={ x=1 y=2 origin=5 } target_coordinate={ x=3 y=4 origin=6 } state=move_idle } }\n\
+        }\n\
+        ships={ }\n\
+        ship_design={ }\n\
+        starbase_mgr={ starbases={ } }\n\
+        species_db={ }\n\
+        leaders={ }\n\
+        country={ 0={ fleets_manager={ owned_fleets={ { fleet=1 } { fleet=2 } } } } }\n";
+
+    #[test]
+    fn a_fleet_between_systems_shows_where_it_is_going() {
+        let gs = Gamestate::new(SAVE.as_bytes().to_vec()).unwrap();
+        let ctx = Ctx::new(&gs, GameVersion::parse("Corona Borealis v4.6.2")).unwrap();
+        let country = gs.parse_path(&["country", "0"]).unwrap().unwrap();
+        let r = fleets_and_starbases(&ctx, country.as_block().unwrap()).unwrap();
+        let by_id = |id| r.fleets.iter().find(|f| f.id == FleetId(id)).unwrap();
+
+        let moving = by_id(1);
+        assert!(moving.location.is_none());
+        let d = moving.destination.as_ref().unwrap();
+        assert_eq!(d.id, SystemId(5));
+        assert_eq!(d.name.as_ref().unwrap().key, "NAME_Sol");
+
+        let home = by_id(2);
+        assert_eq!(home.location.as_ref().unwrap().id, SystemId(5));
+        assert!(
+            home.destination.is_none(),
+            "a fleet in a system has no destination"
+        );
+    }
 }
