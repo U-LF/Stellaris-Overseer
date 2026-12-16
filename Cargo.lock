@@ -1529,6 +1529,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "dirs",
+ "libc",
  "serde",
  "serde_json",
  "sha2",
@@ -1537,6 +1538,7 @@ dependencies = [
  "tracing",
  "ureq",
  "windows-sys 0.61.2",
+ "zip",
 ]
 
 [[package]]

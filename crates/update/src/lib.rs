@@ -1,25 +1,30 @@
 //! New versions of Stellaris Overseer: asks GitHub whether a newer release is
-//! out and, on Windows release builds, downloads and installs it.
+//! out and, on Windows and macOS release builds, downloads and installs it.
 //!
 //! What goes over the network, and nothing else:
 //! - a check: `GET https://api.github.com/repos/U-LF/Stellaris-Overseer/releases`
 //!   with a `stellaris-overseer/<version>` user agent;
-//! - when you update: the download of the release's exe from GitHub.
+//! - when you update: the download of the release's file for this system from
+//!   GitHub (`stellaris-overseer.exe` on Windows, `stellaris-overseer-macos.zip`
+//!   on macOS).
 //!
 //! Nothing about your saves, your empire or your computer is sent.
 //!
 //! Installing: the download must have the size and SHA-256 that GitHub lists for
-//! the file, and must answer `--version` with the expected version. The running
-//! exe is then renamed to `<name>.old.exe` (Windows lets a running program be
-//! renamed, not overwritten), the new one takes its place, and the caller starts
-//! it again. The next start removes the `.old.exe`.
+//! the file. The macOS zip is then unpacked to the program inside it, which is
+//! made executable. The new program must answer `--version` with the expected
+//! version. The running program is then renamed to `<name>.old` (`<name>.old.exe`
+//! on Windows, which lets a running program be renamed, not overwritten), the new
+//! one takes its place, and the caller starts it: on Windows as a new process, on
+//! macOS in place of the running one (see [`restart`]). The next start removes the
+//! `.old` file.
 
 use std::cmp::Ordering;
 use std::fmt;
 use std::fs;
 use std::io::{Read as _, Write as _};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::{Command, Stdio};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use anyhow::{anyhow, bail, Context as _, Result};
@@ -142,11 +147,33 @@ pub struct Asset {
 }
 
 /// The name of this system's download in a release, or None when releases have none.
+/// The macOS download is a zip (a bare program loses its executable mark when a
+/// browser downloads it); the update unpacks it.
 pub fn platform_asset() -> Option<&'static str> {
     if cfg!(windows) {
         Some("stellaris-overseer.exe")
+    } else if cfg!(target_os = "macos") {
+        Some("stellaris-overseer-macos.zip")
     } else {
         None
+    }
+}
+
+/// The program inside a zipped download, which holds nothing else.
+pub const ZIPPED_PROGRAM: &str = "stellaris-overseer";
+
+/// The largest program a zipped download may unpack to. Releases are far smaller;
+/// this only stops a damaged zip from filling the disk.
+const MAX_PROGRAM: u64 = 512 * 1024 * 1024;
+
+/// This system's name, for messages.
+fn system_name() -> &'static str {
+    if cfg!(windows) {
+        "Windows"
+    } else if cfg!(target_os = "macos") {
+        "macOS"
+    } else {
+        "this system"
     }
 }
 
@@ -317,10 +344,12 @@ fn check_for(feed: &Feed, asset_name: Option<&str>) -> Result<Vec<Release>> {
 #[derive(Clone, Debug)]
 pub struct Paths {
     pub exe: PathBuf,
-    /// Where the download goes: `<name>.new.exe`.
+    /// Where the new program goes: `<name>.new.exe` (`<name>.new` on macOS).
     pub new: PathBuf,
-    /// Where the replaced program goes: `<name>.old.exe`.
+    /// Where the replaced program goes: `<name>.old.exe` (`<name>.old` on macOS).
     pub old: PathBuf,
+    /// Where a zipped download goes until it's unpacked to `new`: `<name>.new.zip`.
+    pub zip: PathBuf,
     stem: String,
     ext: String,
 }
@@ -342,6 +371,7 @@ impl Paths {
             exe: exe.to_path_buf(),
             new: dir.join(format!("{stem}.new{ext}")),
             old: dir.join(format!("{stem}.old{ext}")),
+            zip: dir.join(format!("{stem}.new.zip")),
             stem,
             ext,
         }
@@ -350,6 +380,10 @@ impl Paths {
     /// The paths for this running program.
     pub fn current() -> Result<Paths> {
         let exe = std::env::current_exe().context("finding the program's own file")?;
+        // Started through a symlink (one in ~/bin, say), macOS gives the link's path:
+        // an update must replace the program the link points to, not the link.
+        #[cfg(unix)]
+        let exe = fs::canonicalize(&exe).unwrap_or(exe);
         Ok(Paths::for_exe(&exe))
     }
 
@@ -357,7 +391,8 @@ impl Paths {
         self.exe.parent().unwrap_or(Path::new("."))
     }
 
-    /// `<name>.old.exe` and `<name>.old-<n>.exe` left by earlier updates.
+    /// `<name>.old.exe` and `<name>.old-<n>.exe` (on macOS `<name>.old` and
+    /// `<name>.old-<n>`) left by earlier updates.
     fn leftovers(&self) -> Vec<PathBuf> {
         let Ok(rd) = fs::read_dir(self.dir()) else {
             return Vec::new();
@@ -393,18 +428,16 @@ pub fn blocker(paths: &Paths, release: &Release) -> Option<String> {
         );
     }
     if platform_asset().is_none() {
-        return Some(if cfg!(target_os = "macos") {
-            "Updates don't install themselves on macOS yet. Download the new version from the release page."
-                .into()
-        } else {
+        return Some(
             "There's no ready-made download for this system yet. Build the new version from source."
-                .into()
-        });
+                .into(),
+        );
     }
     let Some(asset) = &release.asset else {
         return Some(format!(
-            "Release {} has no download for Windows.",
-            release.version
+            "Release {} has no download for {}.",
+            release.version,
+            system_name()
         ));
     };
     if asset.sha256.is_none() {
@@ -433,8 +466,10 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// Downloads `release`'s file to `paths.new` and checks its size and SHA-256.
-/// `progress(done, total)` is called as bytes arrive. Nothing is left behind on failure.
+/// Downloads `release`'s file and checks its size and SHA-256, then readies the
+/// new program at `paths.new`: a zipped download (macOS) goes to `paths.zip` and is
+/// unpacked from there. On macOS the program is made executable. `progress(done,
+/// total)` is called as bytes arrive. Nothing is left behind on failure.
 pub fn download(
     feed: &Feed,
     release: &Release,
@@ -455,13 +490,16 @@ pub fn download(
             asset.url
         );
     }
+    let zipped = asset.name.ends_with(".zip");
+    let dest = if zipped { &paths.zip } else { &paths.new };
     let _ = fs::remove_file(&paths.new);
+    let _ = fs::remove_file(&paths.zip);
     let res = (|| -> Result<()> {
         let agent = agent(feed, Duration::from_secs(15 * 60));
         let mut resp = agent.get(&asset.url).call().map_err(friendly)?;
         let mut body = resp.body_mut().as_reader();
-        let mut file = fs::File::create(&paths.new)
-            .with_context(|| format!("creating {}", paths.new.display()))?;
+        let mut file =
+            fs::File::create(dest).with_context(|| format!("creating {}", dest.display()))?;
         let mut hash = Sha256::new();
         let mut done = 0u64;
         let mut buf = vec![0u8; 64 * 1024];
@@ -482,7 +520,7 @@ pub fn download(
             }
             hash.update(&buf[..n]);
             file.write_all(&buf[..n])
-                .with_context(|| format!("writing {}", paths.new.display()))?;
+                .with_context(|| format!("writing {}", dest.display()))?;
             progress(done, asset.size);
         }
         file.sync_all().ok();
@@ -496,12 +534,81 @@ pub fn download(
         if !hex(&hash.finalize()).eq_ignore_ascii_case(want) {
             bail!("the download doesn't match GitHub's checksum, so it wasn't installed");
         }
-        Ok(())
+        if zipped {
+            unzip_program(&paths.zip, &paths.new)?;
+        }
+        make_runnable(&paths.new)
     })();
+    let _ = fs::remove_file(&paths.zip);
     if res.is_err() {
         let _ = fs::remove_file(&paths.new);
     }
     res
+}
+
+/// Unpacks [`ZIPPED_PROGRAM`] from the zip at `zip` to `out`. The zip has already
+/// passed GitHub's checksum; the size and CRC checks here catch a release that
+/// was zipped wrong.
+fn unzip_program(zip: &Path, out: &Path) -> Result<()> {
+    let file = fs::File::open(zip).with_context(|| format!("opening {}", zip.display()))?;
+    let mut archive = zip::ZipArchive::new(std::io::BufReader::new(file))
+        .map_err(|e| anyhow!("the download isn't a zip that can be read ({e})"))?;
+    let mut entry = archive
+        .by_name(ZIPPED_PROGRAM)
+        .map_err(|_| anyhow!("the download doesn't hold {ZIPPED_PROGRAM}"))?;
+    if !entry.is_file() {
+        bail!("{ZIPPED_PROGRAM} in the download isn't a file");
+    }
+    let size = entry.size();
+    if size > MAX_PROGRAM {
+        bail!("{ZIPPED_PROGRAM} in the download is too big ({size} bytes)");
+    }
+    let mut dst = fs::File::create(out).with_context(|| format!("creating {}", out.display()))?;
+    // reading to the end of the entry checks its CRC; one byte past its size
+    // catches an entry that holds more than it says
+    let got = std::io::copy(&mut (&mut entry).take(size + 1), &mut dst)
+        .map_err(|e| anyhow!("unpacking the download failed ({e})"))?;
+    if got != size {
+        bail!("{ZIPPED_PROGRAM} in the download isn't the size the zip lists");
+    }
+    dst.sync_all().ok();
+    Ok(())
+}
+
+/// Readies the new program to run. On macOS: executable, as the zip has it (files
+/// are created without that mark), and without the quarantine mark. macOS doesn't
+/// put that mark on a file this program downloads itself, but if it were there,
+/// Gatekeeper would stop the unsigned program at the `--version` check.
+fn make_runnable(path: &Path) -> Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt as _;
+        fs::set_permissions(path, fs::Permissions::from_mode(0o755))
+            .with_context(|| format!("making {} executable", path.display()))?;
+    }
+    #[cfg(target_os = "macos")]
+    unquarantine(path);
+    #[cfg(not(unix))]
+    let _ = path;
+    Ok(())
+}
+
+/// Removes macOS's quarantine mark from `path`, if it has one.
+#[cfg(target_os = "macos")]
+fn unquarantine(path: &Path) {
+    use std::os::unix::ffi::OsStrExt as _;
+    let Ok(p) = std::ffi::CString::new(path.as_os_str().as_bytes()) else {
+        return;
+    };
+    // SAFETY: both arguments are NUL-terminated strings that outlive the call. A file
+    // without the mark only makes the call fail, which is fine.
+    unsafe {
+        libc::removexattr(
+            p.as_ptr(),
+            c"com.apple.quarantine".as_ptr(),
+            libc::XATTR_NOFOLLOW,
+        );
+    }
 }
 
 /// Runs the downloaded program with `--version` and checks it answers with `version`.
@@ -566,6 +673,7 @@ pub fn swap(paths: &Paths) -> Result<()> {
 /// couldn't remove yet (a replaced program that is still closing).
 pub fn cleanup(paths: &Paths) -> Vec<PathBuf> {
     let _ = fs::remove_file(&paths.new);
+    let _ = fs::remove_file(&paths.zip);
     paths
         .leftovers()
         .into_iter()
@@ -575,7 +683,14 @@ pub fn cleanup(paths: &Paths) -> Vec<PathBuf> {
 
 /// Starts the program again with the same arguments, marked as restarted after an
 /// update (and with `extra` environment variables for it to pick up where it was).
-pub fn restart(paths: &Paths, from_version: &str, extra: &[(&str, String)]) -> Result<Child> {
+///
+/// On Windows the new version starts as a new process that shares this one's
+/// console, and this one then exits. On macOS it takes this process's place
+/// (exec), so it keeps the Terminal window: Ctrl+C or closing the window still
+/// stops it. A new process there would outlive the shell Terminal ran this one
+/// in, and be left running with no window. There the call only returns if the
+/// new version couldn't be started.
+pub fn restart(paths: &Paths, from_version: &str, extra: &[(&str, String)]) -> Result<()> {
     #[cfg(windows)]
     stop_handing_down_handles();
     let mut cmd = Command::new(&paths.exe);
@@ -584,8 +699,20 @@ pub fn restart(paths: &Paths, from_version: &str, extra: &[(&str, String)]) -> R
     for (k, v) in extra {
         cmd.env(k, v);
     }
-    cmd.spawn()
-        .with_context(|| format!("starting {}", paths.exe.display()))
+    #[cfg(unix)]
+    {
+        // Rust opens every file and socket close-on-exec, so the port and the
+        // page's open connections are let go as the new version takes over.
+        use std::os::unix::process::CommandExt as _;
+        let e = cmd.exec();
+        Err(e).with_context(|| format!("starting {}", paths.exe.display()))
+    }
+    #[cfg(not(unix))]
+    {
+        cmd.spawn()
+            .with_context(|| format!("starting {}", paths.exe.display()))?;
+        Ok(())
+    }
 }
 
 /// Windows gives a new process every inheritable handle of the one that starts it,
@@ -847,20 +974,24 @@ mod tests {
     /// A local stand-in for GitHub: `/releases` lists one release whose file is
     /// `body`, listed with `size` and `sha`; anything else answers 404.
     fn fake_github(body: Vec<u8>, size: usize, sha: String) -> Feed {
+        fake_github_as("stellaris-overseer.exe", body, size, sha)
+    }
+
+    /// [`fake_github`] with the release's file named `name`.
+    fn fake_github_as(name: &str, body: Vec<u8>, size: usize, sha: String) -> Feed {
         let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
         let port = server.server_addr().to_ip().unwrap().port();
         let base = format!("http://127.0.0.1:{port}");
         let list = format!(
             r#"[{{"tag_name":"v9.1.0","name":"Nine","body":"notes","html_url":"{base}/releases/tag/v9.1.0","published_at":"2026-12-20T00:00:00Z","draft":false,"prerelease":false,
-                "assets":[{{"name":"stellaris-overseer.exe","size":{size},"browser_download_url":"{base}/download/stellaris-overseer.exe","digest":"sha256:{sha}"}}]}}]"#
+                "assets":[{{"name":"{name}","size":{size},"browser_download_url":"{base}/download/{name}","digest":"sha256:{sha}"}}]}}]"#
         );
+        let file_url = format!("/download/{name}");
         std::thread::spawn(move || {
             for req in server.incoming_requests() {
                 let r = match req.url() {
                     "/releases" => tiny_http::Response::from_data(list.clone().into_bytes()),
-                    "/download/stellaris-overseer.exe" => {
-                        tiny_http::Response::from_data(body.clone())
-                    }
+                    u if u == file_url => tiny_http::Response::from_data(body.clone()),
                     _ => tiny_http::Response::from_data(b"nope".to_vec()).with_status_code(404),
                 };
                 let _ = req.respond(r);
@@ -931,27 +1062,210 @@ mod tests {
     fn blocked_without_a_download_or_checksum() {
         let dir = tempfile::tempdir().unwrap();
         let p = Paths::for_exe(&dir.path().join("stellaris-overseer.exe"));
-        let mut r = parse_releases(SAMPLE, &feed(), Some("stellaris-overseer.exe"))
-            .unwrap()
-            .remove(1);
+        let name = platform_asset().unwrap_or("stellaris-overseer.exe");
+        let mut r = parse_releases(
+            &SAMPLE.replace("stellaris-overseer.exe", name),
+            &feed(),
+            Some(name),
+        )
+        .unwrap()
+        .remove(1);
+        assert_eq!(r.asset.as_ref().map(|a| a.name.as_str()), Some(name));
         let why = |r: &Release| blocker(&p, r).unwrap_or_default();
         if !RELEASE_BUILD {
             assert!(why(&r).contains("built from source"));
             return;
         }
         if platform_asset().is_none() {
-            let want = if cfg!(target_os = "macos") {
-                "release page"
-            } else {
-                "no ready-made download"
-            };
-            assert!(why(&r).contains(want));
+            assert!(why(&r).contains("no ready-made download"));
             return;
         }
         assert!(blocker(&p, &r).is_none());
         r.asset.as_mut().unwrap().sha256 = None;
         assert!(why(&r).contains("checksum"));
         r.asset = None;
-        assert!(why(&r).contains("no download"));
+        assert!(why(&r).contains(&format!("no download for {}", system_name())));
+    }
+
+    #[test]
+    fn windows_and_macos_have_a_download() {
+        let want = if cfg!(windows) {
+            Some("stellaris-overseer.exe")
+        } else if cfg!(target_os = "macos") {
+            Some("stellaris-overseer-macos.zip")
+        } else {
+            None
+        };
+        assert_eq!(platform_asset(), want);
+    }
+
+    /// A zip like the release workflow's: `entries` as (name, content), deflated
+    /// and marked executable as `zip -X` keeps them.
+    fn zipped(entries: &[(&str, &[u8])]) -> Vec<u8> {
+        zipped_as(zip::CompressionMethod::Deflated, entries)
+    }
+
+    fn zipped_as(method: zip::CompressionMethod, entries: &[(&str, &[u8])]) -> Vec<u8> {
+        use zip::write::SimpleFileOptions;
+        let mut w = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        let opts = SimpleFileOptions::default()
+            .compression_method(method)
+            .unix_permissions(0o755);
+        for (name, data) in entries {
+            w.start_file(*name, opts).unwrap();
+            w.write_all(data).unwrap();
+        }
+        w.finish().unwrap().into_inner()
+    }
+
+    #[test]
+    fn downloads_and_unpacks_a_zip() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = Paths::for_exe(&dir.path().join("stellaris-overseer"));
+        assert_eq!(p.zip, dir.path().join("stellaris-overseer.new.zip"));
+        let name = "stellaris-overseer-macos.zip";
+        let program = b"\xcf\xfa\xed\xfe pretend program ".repeat(5000);
+        let get = |feed: &Feed| check_for(feed, Some(name)).unwrap().remove(0);
+        let serve = |zip: Vec<u8>| {
+            let sha = hex(&Sha256::digest(&zip));
+            fake_github_as(name, zip.clone(), zip.len(), sha)
+        };
+
+        // the program is unpacked to .new, ready to run; the zip is gone
+        let zip = zipped(&[(ZIPPED_PROGRAM, &program)]);
+        let feed = serve(zip.clone());
+        let rel = get(&feed);
+        assert_eq!(rel.asset.as_ref().unwrap().name, name);
+        let mut last = (0, 0);
+        download(&feed, &rel, &p, &mut |d, t| last = (d, t)).unwrap();
+        assert_eq!(fs::read(&p.new).unwrap(), program);
+        assert_eq!(
+            last,
+            (zip.len() as u64, zip.len() as u64),
+            "progress counts the zip"
+        );
+        assert!(!p.zip.exists(), "the zip is removed once unpacked");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            let mode = fs::metadata(&p.new).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o755, "the new program is executable");
+        }
+
+        // a zip that passes the checksum but isn't right: nothing is kept
+        for (zip, says) in [
+            (
+                zipped(&[("something-else", b"x")]),
+                "doesn't hold stellaris-overseer",
+            ),
+            (b"PK not really a zip".to_vec(), "isn't a zip"),
+        ] {
+            let feed = serve(zip);
+            let err = download(&feed, &get(&feed), &p, &mut |_, _| {})
+                .unwrap_err()
+                .to_string();
+            assert!(err.contains(says), "{err}");
+            assert!(!p.new.exists() && !p.zip.exists(), "nothing is left behind");
+        }
+
+        // a zip that doesn't match the checksum is never unpacked
+        let zip = zipped(&[(ZIPPED_PROGRAM, &program)]);
+        let feed = fake_github_as(name, zip.clone(), zip.len(), "0".repeat(64));
+        let err = download(&feed, &get(&feed), &p, &mut |_, _| {})
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("checksum"), "{err}");
+        assert!(!p.new.exists() && !p.zip.exists());
+
+        // a damaged program inside the zip (stored, so the byte lands in the
+        // program itself) fails its CRC
+        let mut zip = zipped_as(
+            zip::CompressionMethod::Stored,
+            &[(ZIPPED_PROGRAM, &program)],
+        );
+        zip[30 + ZIPPED_PROGRAM.len() + 100] ^= 0xff;
+        let feed = serve(zip);
+        let err = download(&feed, &get(&feed), &p, &mut |_, _| {})
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains("unpacking the download failed"), "{err}");
+        assert!(!p.new.exists() && !p.zip.exists());
+    }
+
+    #[test]
+    fn swap_and_cleanup_without_an_extension() {
+        // the macOS program has no extension: stellaris-overseer.new / .old
+        let dir = tempfile::tempdir().unwrap();
+        let exe = dir.path().join("stellaris-overseer");
+        let p = Paths::for_exe(&exe);
+        assert_eq!(p.new, dir.path().join("stellaris-overseer.new"));
+        assert_eq!(p.old, dir.path().join("stellaris-overseer.old"));
+        fs::write(&exe, "old").unwrap();
+        fs::write(&p.new, "new").unwrap();
+        swap(&p).unwrap();
+        assert_eq!(fs::read_to_string(&exe).unwrap(), "new");
+        assert_eq!(fs::read_to_string(&p.old).unwrap(), "old");
+
+        for n in [
+            "stellaris-overseer.old-17",
+            "stellaris-overseer.new.zip",
+            "stellaris-overseer.new",
+            "stellaris-overseer.old-x",
+            "stellaris-overseer.older",
+            "stellaris-overseer.old.zip",
+            "stellaris-overseer-macos.zip",
+        ] {
+            fs::write(dir.path().join(n), "x").unwrap();
+        }
+        assert!(cleanup(&p).is_empty());
+        let mut left: Vec<String> = fs::read_dir(dir.path())
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .collect();
+        left.sort();
+        assert_eq!(
+            left,
+            [
+                "stellaris-overseer",
+                "stellaris-overseer-macos.zip",
+                "stellaris-overseer.old-x",
+                "stellaris-overseer.old.zip",
+                "stellaris-overseer.older",
+            ]
+        );
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn the_quarantine_mark_is_removed() {
+        use std::os::unix::ffi::OsStrExt as _;
+        let dir = tempfile::tempdir().unwrap();
+        let f = dir.path().join("stellaris-overseer.new");
+        fs::write(&f, "program").unwrap();
+        let p = std::ffi::CString::new(f.as_os_str().as_bytes()).unwrap();
+        let name = c"com.apple.quarantine";
+        let has_mark = || {
+            // SAFETY: NUL-terminated strings; a null buffer only asks for the size.
+            unsafe { libc::getxattr(p.as_ptr(), name.as_ptr(), std::ptr::null_mut(), 0, 0, 0) >= 0 }
+        };
+        let value = b"0083;676f1a00;Safari;";
+        // SAFETY: NUL-terminated strings and a buffer of the given length.
+        let set = unsafe {
+            libc::setxattr(
+                p.as_ptr(),
+                name.as_ptr(),
+                value.as_ptr().cast(),
+                value.len(),
+                0,
+                0,
+            )
+        };
+        assert_eq!(set, 0, "setting the mark for the test");
+        assert!(has_mark());
+        make_runnable(&f).unwrap();
+        assert!(!has_mark(), "the mark is gone");
+        make_runnable(&f).unwrap();
+        assert!(!has_mark(), "a file without the mark is fine too");
     }
 }

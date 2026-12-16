@@ -52,7 +52,7 @@ It also builds a status brief you can paste into any AI chat.
 | **Research and tech tree** | What each tech costs *your* empire and how long it will take at your research income and speed bonuses. A left-to-right tech tree with real icons, which techs you can get, why some may be unavailable, what each tech does and unlocks, and for dangerous techs what the danger is. |
 | **Status brief** | One click copies your empire's state as Markdown or JSON, ready to paste into any AI chat. Pick the sections; `export.toml` controls the detail. |
 | **Offline tech tree page** | `techtree.html` is a single self-contained file that works without the app. |
-| **Updates** | When a new version is out, a **Late edition** stamp appears in the masthead. The edition window (`E`) shows what's new and installs it in one click: it downloads the release from GitHub, checks it against GitHub's checksum, swaps the exe and restarts the dashboard, and the page reloads by itself. Choose to be asked first, to update automatically, or to never check. |
+| **Updates** | When a new version is out, a **Late edition** stamp appears in the masthead. The edition window (`E`) shows what's new and installs it in one click: it downloads the release from GitHub, checks it against GitHub's checksum, swaps the program and restarts the dashboard, and the page reloads by itself. Choose to be asked first, to update automatically, or to never check. |
 
 ## Screenshots
 
@@ -111,7 +111,7 @@ After that it opens with a double-click like any program: a Terminal window star
 | **Auto** | Installs new versions as soon as they're out. A **Fresh edition** stamp then shows until you've opened what's new. |
 | **Off** | Never checks. |
 
-On macOS the stamp and what's new show the same way, but the update isn't installed for you yet: download the new zip from the release page. Your saves aren't touched by an update, and a download that doesn't match GitHub's checksum is never installed. The choice is kept in `%LOCALAPPDATA%\stellaris-overseer\update.json` (on macOS, `~/Library/Application Support/stellaris-overseer/`).
+On macOS it works the same way: the update replaces the program in the folder you unzipped it to and restarts it in the same Terminal window, and macOS doesn't ask you to allow it again. Keep the program in a folder you can write to, such as one in Documents, so the update can replace it. Your saves aren't touched by an update, and a download that doesn't match GitHub's checksum is never installed. The choice is kept in `%LOCALAPPDATA%\stellaris-overseer\update.json` (on macOS, `~/Library/Application Support/stellaris-overseer/`).
 
 **Build from source** with Rust instead:
 

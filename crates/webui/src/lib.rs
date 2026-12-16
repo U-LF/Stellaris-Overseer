@@ -272,7 +272,8 @@ pub fn serve(cfg: ResolvedConfig, opts: Options) -> Result<()> {
     if !app.restart.load(Ordering::SeqCst) {
         return Ok(());
     }
-    // An update put the new version in place: free the port, then start it.
+    // An update put the new version in place: free the port, then start it (on
+    // macOS it replaces this process, keeping the Terminal window).
     app.server.lock().unwrap_or_else(|e| e.into_inner()).take();
     drop(server);
     let deadline = Instant::now() + Duration::from_secs(5);

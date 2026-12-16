@@ -188,8 +188,8 @@ jobs:
     permissions:
       contents: read
     env:
-      # Same as the exe: the version shows and new releases are announced. macOS
-      # copies don't install updates themselves; they point to the release page.
+      # Same as the exe: the version shows, new releases are announced and copies
+      # install them from this zip.
       STELLARIS_OVERSEER_RELEASE: "1"
 
     steps:
@@ -219,6 +219,7 @@ jobs:
     - name: Test
       run: cargo test --release --locked --target aarch64-apple-darwin
 
+    # Updates take the file named stellaris-overseer out of this zip: keep the name.
     - name: Make the universal binary
       run: |
         mkdir dist

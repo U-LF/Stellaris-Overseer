@@ -117,7 +117,7 @@ pub enum Command {
         #[arg(long)]
         no_open: bool,
     },
-    /// Check GitHub for a newer version and install it (Windows release downloads)
+    /// Check GitHub for a newer version and install it (Windows and macOS release downloads)
     Update {
         /// Only show what's new; don't install it
         #[arg(long)]

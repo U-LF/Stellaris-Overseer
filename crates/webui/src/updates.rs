@@ -419,14 +419,15 @@ impl Updates {
         i.rev += 1;
     }
 
-    /// Starts the new version with this one's arguments plus `extra` settings.
+    /// Starts the new version with this one's arguments plus `extra` settings. On
+    /// macOS the new version takes this process's place, and the call only returns
+    /// if it couldn't start.
     pub(crate) fn start_new(&self, extra: &[(&str, String)]) -> anyhow::Result<()> {
         let paths = self
             .paths
             .as_ref()
             .ok_or_else(|| anyhow::anyhow!("no program path"))?;
-        upd::restart(paths, upd::VERSION, extra)?;
-        Ok(())
+        upd::restart(paths, upd::VERSION, extra)
     }
 
     /// Background work: remove what the last update left behind, check GitHub every

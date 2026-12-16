@@ -11,9 +11,13 @@ tracing.workspace = true
 dirs.workspace = true
 ureq.workspace = true
 sha2.workspace = true
+zip.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = "0.2"
 
 [dev-dependencies]
 tempfile.workspace = true
