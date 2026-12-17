@@ -45,3 +45,5 @@ jobs:
       run: |
         python scripts/generate_release_notes.py ${SINCE:+--since "$SINCE"} --out RELEASE_NOTES.md
         cat RELEASE_NOTES.md >> "$GITHUB_STEP_SUMMARY"
+        echo "----- RELEASE_NOTES.md -----"
+        cat RELEASE_NOTES.md
