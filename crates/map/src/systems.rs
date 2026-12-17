@@ -63,6 +63,10 @@ pub struct SystemInfo {
     pub w: f64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub home: Option<u8>,
+    /// With the map limited to your intel: only how many planets it has is known (low
+    /// intel); their types and deposits need medium.
+    #[serde(skip_serializing_if = "is_false")]
+    pub low: bool,
     /// Unrounded output, for the verdicts.
     #[serde(skip)]
     pub output: BTreeMap<String, f64>,
@@ -105,8 +109,16 @@ pub struct StarbaseInfo {
     pub blds: Vec<[String; 2]>,
     pub plat: usize,
     pub role: Role,
+    /// Its defences are beyond your intel: out of sensor range, and no military intel on
+    /// its owner.
+    #[serde(skip_serializing_if = "is_false")]
+    pub unseen: bool,
     #[serde(skip)]
     pub level_key: String,
+}
+
+fn is_false(b: &bool) -> bool {
+    !*b
 }
 
 /// What a starbase is built for.
@@ -348,7 +360,12 @@ pub fn system_info(cx: &Ctx) -> BTreeMap<u64, SystemInfo> {
             ..Default::default()
         };
         let mut made: BTreeMap<String, f64> = BTreeMap::new();
+        x.low = cx.fog.is_some_and(|f| !f.sees_planets(s.id));
         for pid in &s.planets {
+            if x.low {
+                x.rest += 1;
+                continue;
+            }
             let Some(b) = bodies.get(pid) else {
                 x.rest += 1;
                 continue;
@@ -452,7 +469,9 @@ pub fn system_info(cx: &Ctx) -> BTreeMap<u64, SystemInfo> {
                 )
             })
             .collect();
-        if s.flags.iter().any(|f| f == "empire_home_system") {
+        if s.flags.iter().any(|f| f == "empire_home_system")
+            && owner.is_none_or(|o| cx.fog.is_none_or(|f| f.sees_capital(o)))
+        {
             x.home = Some(1);
         }
         out.insert(s.id, x);
@@ -476,22 +495,37 @@ pub fn system_info(cx: &Ctx) -> BTreeMap<u64, SystemInfo> {
         let Some(x) = out.get_mut(&s) else { continue };
         let level = sb.level.clone().unwrap_or_default();
         let (pn, pp) = plat.get(&(s, o)).copied().unwrap_or((0, 0.0));
+        // beyond your sensors and military intel: its level shows, what is fitted in it doesn't
+        let unseen = cx.fog.is_some_and(|f| !f.sees_station(o, s));
+        let none: &[String] = &[];
+        let (modules, buildings, pn) = if unseen {
+            (none, none, 0)
+        } else {
+            (&sb.modules[..], &sb.buildings[..], pn)
+        };
         x.sb = Some(StarbaseInfo {
             o: o.to_string(),
             lvl: names.starbase_level(&level).name,
             def: (sb.power + pp).round(),
-            mods: sb
-                .modules
+            mods: modules
                 .iter()
                 .map(|m| [m.clone(), names.starbase_part(m).name])
                 .collect(),
-            blds: sb
-                .buildings
+            blds: buildings
                 .iter()
                 .map(|m| [m.clone(), names.starbase_part(m).name])
                 .collect(),
             plat: pn,
-            role: starbase_role(&level, &sb.modules, &sb.buildings, pn),
+            role: if unseen {
+                Role {
+                    k: "unknown".into(),
+                    name: "Starbase".into(),
+                    ..Default::default()
+                }
+            } else {
+                starbase_role(&level, modules, buildings, pn)
+            },
+            unseen,
             level_key: level,
         });
     }

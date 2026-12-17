@@ -46,6 +46,37 @@ pub struct Galaxy {
     pub creature_ships: BTreeMap<u64, GShip>,
     /// Their ship designs.
     pub creature_designs: BTreeMap<u64, GDesign>,
+    /// What the map's country knows of the galaxy: its fog of war.
+    pub sight: GSight,
+}
+
+/// What the map's country knows of the galaxy, as the game keeps it on that country.
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct GSight {
+    /// The save had the fields (every save tried does; false keeps the whole galaxy in view).
+    pub read: bool,
+    /// `terra_incognita.systems`: the systems out of its terra incognita, explored or charted.
+    pub charted: Vec<u64>,
+    /// `highest_intel_level`, by system id: the best intel it ever had on each system
+    /// (0 unexplored, 1 low: how many planets, 2 medium: planet types, 3 high: fleet
+    /// movement, 4 full).
+    pub best: Vec<u8>,
+    /// `intel_level`, by system id: its intel on each system now.
+    pub now: Vec<u8>,
+    /// `sensor_range_fleets`: the fleets its sensors see now, its own included.
+    pub fleets: Vec<u64>,
+    /// `intel[]`: hostile fleets it last saw, by system.
+    pub hostiles: Vec<GSeen>,
+}
+
+/// A hostile fleet as it was last seen (`intel[].hostile[]`).
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct GSeen {
+    /// `intel[].object`
+    pub system: u64,
+    pub owner: u64,
+    /// `military_power` when last seen.
+    pub power: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -751,6 +782,52 @@ fn read(gs: &Gamestate, ctx: &Ctx, player: u64) -> Result<Galaxy> {
             }
         }
         g.player = p;
+        g.sight = sight(&c);
     }
     Ok(g)
+}
+
+/// The fog of war the game keeps on a country.
+fn sight(c: &Block) -> GSight {
+    let levels = |k: &str| -> Vec<u8> {
+        c.block(k)
+            .map(|b| {
+                b.items_u64()
+                    .into_iter()
+                    .map(|v| v.min(4) as u8)
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let charted = c.path_block(&["terra_incognita", "systems"]);
+    let mut s = GSight {
+        read: charted.is_some() && c.block("highest_intel_level").is_some(),
+        charted: charted.map(|b| b.items_u64()).unwrap_or_default(),
+        best: levels("highest_intel_level"),
+        now: levels("intel_level"),
+        fleets: c
+            .block("sensor_range_fleets")
+            .map(|b| b.items_u64())
+            .unwrap_or_default(),
+        hostiles: Vec::new(),
+    };
+    if let Some(intel) = c.block("intel") {
+        for sys in intel.item_blocks() {
+            let Some(system) = sys.u64("object") else {
+                continue;
+            };
+            for h in sys.get_all("hostile").filter_map(|n| n.as_block()) {
+                for f in h.item_blocks() {
+                    if let Some(owner) = f.u64("owner") {
+                        s.hostiles.push(GSeen {
+                            system,
+                            owner,
+                            power: f.f64("military_power").unwrap_or(0.0),
+                        });
+                    }
+                }
+            }
+        }
+    }
+    s
 }

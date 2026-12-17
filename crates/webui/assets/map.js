@@ -14,12 +14,15 @@
   X.ico = (k, cls) => H.img('resources', k, cls || 'g-ri') || `<i class="g-ri none"></i>`;
 
   // ------------------------------------------------------------------ data
-  let loading = null;
-  X.load = () => loading || (loading = fetch('/api/map', {cache: 'no-store'}).then(r => r.json()).then(d => {
+  let loading = null, loadedMode = null;
+  /* wire control's "Other empires": all · intel (only what your intel shows, as in the game) · off (none met) */
+  X.mode = () => (MF.pref ? MF.pref('intel') : 'all');
+  X.load = () => loading || (loading = (m => (loadedMode = m, fetch('/api/map' + (m === 'all' ? '' : '?view=' + m), {cache: 'no-store'})).then(r => r.json()).then(d => {
     if (!d || d.error) throw new Error(d && d.error || 'No map data');
     X.data = prep(d);
     return X.data;
-  }));
+  }))(X.mode()));
+  X.loadedMode = () => loadedMode;
   /* a new save: drop the old galaxy, the next visit to the map fetches the new one */
   X.reset = () => { loading = null; X.data = null; X.err = null; };
   function prep(d) {
@@ -88,6 +91,13 @@
       <div class="g-bar you"><span>You</span><b style="width:${(100 * you / m).toFixed(1)}%"></b><em>${X.k(you)}</em></div>
       <div class="g-bar them ${cls || ''}"><span>${esc(themLabel || 'Them')}</span><b style="width:${Math.max(1.5, 100 * them / m).toFixed(1)}%"></b><em>${X.k(them)}</em></div></div>`;
   };
+  /* a fleet you only know by the game's relative word (intel 30 to 89), or not at all */
+  X.PWM = {Overwhelming: 'far stronger than yours', Superior: 'stronger than yours', Equivalent: 'about as strong as yours', Inferior: 'weaker than yours', Pathetic: 'much weaker than yours', Unknown: 'needs intel 30 to see'};
+  const PWS = ['Pathetic', 'Inferior', 'Equivalent', 'Superior', 'Overwhelming'];
+  X.pwMean = w => w === 'Unknown' && X.data && X.data.fog && X.data.fog.view === 'off' ? 'other empires are hidden' : X.PWM[w] || '';
+  X.pwTag = w => `<em class="g-pw w-${esc(w.toLowerCase())}" title="${esc(X.pwMean(w))}">${esc(w)}</em>`;
+  /* five steps, the game's words: the one their fleet sits on is filled, yours is the middle one */
+  X.pwScale = (w, label) => `<div class="g-pws${w === 'Unknown' ? ' unk' : ''}"><span>${esc(label || 'Them')}</span><i>${PWS.map(x => `<b class="${x === w ? 'on' : ''}${x === 'Equivalent' ? ' mid' : ''}" title="${x}"></b>`).join('')}</i><em>${esc(w)}</em><small>${esc(X.pwMean(w))}</small></div>`;
   X.shrink = (label, a, b) => `<div class="g-shr ${b < a ? 'good' : b > a ? 'bad' : ''}"><span>${esc(label)}</span><b>${a}</b><i>→</i><b>${b}</b></div>`;
   X.facts = list => list && list.length ? `<ul class="g-facts">${list.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : '';
   X.sysBtn = (i, cls) => `<button class="g-sb ${cls || ''}" data-go="${i}">${esc(X.sname(i))}</button>`;
@@ -101,12 +111,13 @@
   /* -------- one power */
   X.boardRow = (b, open) => `<li class="g-row lv-${b.level}${open ? ' open' : ''}" data-b="${b.id}">
       <button class="g-rh">${X.sw(b.id)}<span class="g-rn"><b>${esc(b.label || b.name)}</b><small>${esc(b.why)}</small></span>
-        <span class="g-rp"><em>${X.k(b.side || b.power)}</em><small>${b.jumps == null ? '' : b.jumps + (b.jumps === 1 ? ' jump' : ' jumps')}</small></span></button>
+        <span class="g-rp">${b.pw ? X.pwTag(b.pw) : `<em>${X.k(b.side || b.power)}</em>`}<small>${b.jumps == null ? '' : b.jumps + (b.jumps === 1 ? ' jump' : ' jumps')}</small></span></button>
       <div class="g-rb">${open ? X.boardBody(b) : ''}</div></li>`;
   X.boardBody = b => {
     const d = X.data, you = d.you.power;
     let h = '';
-    if (b.kind === 'empire' && (b.side || b.power)) h += X.bars(you, b.side || b.power, b.group ? 'Their side' : 'Them', 'lv-' + b.level);
+    if (b.kind === 'empire' && b.pw) h += X.pwScale(b.pw, b.group ? 'Their side' : 'Them');
+    else if (b.kind === 'empire' && (b.side || b.power)) h += X.bars(you, b.side || b.power, b.group ? 'Their side' : 'Them', 'lv-' + b.level);
     h += X.facts(b.facts);
     if (b.act) h += `<p class="g-act"><span>Do</span>${esc(b.act)}</p>`;
     const t = d.defBy.get(b.id);
@@ -120,7 +131,7 @@
     const d = X.data;
     let h = `<p class="g-one">${esc(m.one)}</p>`;
     if (m.numbers) h += X.shrink('Colonies open to ' + esc(m.numbers.vs), m.numbers.colonies, m.numbers.colonies_after || 0) + X.shrink('Pops open to ' + esc(m.numbers.vs), X.k(m.numbers.open_before), X.k(m.numbers.open_after || 0));
-    if (m.enemy) h += X.bars(m.you, m.enemy_power, 'Their side', 'lv-watch') + `<p class="g-who">${m.enemy.map(e => `${esc(e.name)} <b>${X.k(e.power)}</b>`).join(' · ')}</p>`;
+    if (m.enemy) h += (m.ew ? X.pwScale(m.ew, 'Their side') : X.bars(m.you, m.enemy_power, 'Their side', 'lv-watch')) + `<p class="g-who">${m.enemy.map(e => `${esc(e.name)} ${e.w ? X.pwTag(e.w) : `<b>${X.k(e.power)}</b>`}`).join(' · ')}</p>`;
     if (m.pins) h += `<div class="g-sub">Exactly where</div><div class="g-pins">${m.pins.map(p => `<button data-go="${p.sys}"><b>${esc(X.sname(p.sys))}</b><span>${esc(p.label)}</span></button>`).join('')}</div>`;
     if (m.take_ids) h += `<div class="g-sub">Take ${m.take_ids.length} system${m.take_ids.length > 1 ? 's' : ''}${m.claimed && m.claimed.length ? ` · <span class="g-clk">✓ already claimed</span>` : ''}</div>` + X.sysChips(m.take_ids, m.claimed);
     if (m.gain) h += `<div class="g-gain">${m.gain.map(g => `<div class="${g.extra ? 'x' : ''}"><span>${esc(g.name)}</span><b>${g.value != null ? '+' + g.value + ' a month' : ''}</b></div>`).join('')}</div>`;
@@ -209,7 +220,8 @@
      Closed borders and fallen empires block the way unless you are at war with the owner; fights you would lose block it too. */
   X.resist = (i, war) => {
     const x = X.data.sxBy.get(i) || {}, out = [];
-    if (x.sb && war.has(String(x.sb.o)) && x.sb.def > 0) out.push({what: `${x.sb.lvl}`, who: x.sb.o, power: x.sb.def});
+    if (x.sb && war.has(String(x.sb.o)) && x.sb.unseen) out.push({what: `${x.sb.lvl}`, who: x.sb.o, power: X.data.you.power * .5, unknown: true});
+    else if (x.sb && war.has(String(x.sb.o)) && x.sb.def > 0) out.push({what: `${x.sb.lvl}`, who: x.sb.o, power: x.sb.def});
     for (const f of x.fl || []) if (war.has(String(f[0])) && f[1] > 0) out.push({what: f[3], who: f[0], power: f[1]});
     for (const m of x.mon || []) if (m[3] && m[2] > 0) out.push({what: m[1], who: 'm' + m[0], power: m[2], monster: true});
     return out;
@@ -286,7 +298,7 @@
   }
   function fightsHtml(fs) {
     if (!fs.length) return `<p class="g-clear">No fights on the way.</p>`;
-    return `<ul class="g-fights">${fs.map(f => { const [c, w] = X.odds(f.power); return `<li class="${c}"><button data-go="${f.sys}">${esc(X.sname(f.sys))}</button><span>${esc(f.what)}${f.monster ? '' : ` · ${esc(X.empName(f.who))}`}</span><em>${X.k(f.power)}</em><i>${w}</i></li>`; }).join('')}</ul>`;
+    return `<ul class="g-fights">${fs.map(f => { const [c, w] = f.unknown ? ['o-close', 'Defences unknown'] : X.odds(f.power); if (f.unknown) return `<li class="${c}"><button data-go="${f.sys}">${esc(X.sname(f.sys))}</button><span>${esc(f.what)} · ${esc(X.empName(f.who))}</span><em>?</em><i>${w}</i></li>`; return `<li class="${c}"><button data-go="${f.sys}">${esc(X.sname(f.sys))}</button><span>${esc(f.what)}${f.monster ? '' : ` · ${esc(X.empName(f.who))}`}</span><em>${X.k(f.power)}</em><i>${w}</i></li>`; }).join('')}</ul>`;
   }
 
   // ------------------------------------------------------------------ system card: everything in one system
@@ -306,7 +318,7 @@
       <span><b>${(x.pl || []).length + (x.rest || 0)}</b>bodies</span>
       <span><b>${cols.length}</b>colon${cols.length === 1 ? 'y' : 'ies'}</span>
       <span><b>${X.k(cols.reduce((a, p) => a + p.pop, 0))}</b>pops</span>
-      <span class="${x.sb ? '' : 'na'}"><b>${x.sb ? X.k(x.sb.def) : '–'}</b>${x.sb ? esc(x.sb.lvl) : 'no starbase'}</span>
+      <span class="${x.sb ? '' : 'na'}"><b>${x.sb ? (x.sb.unseen ? '?' : X.k(x.sb.def)) : '–'}</b>${x.sb ? esc(x.sb.lvl) : 'no starbase'}</span>
       ${fl ? `<span><b>${X.k(fl)}</b>fleets</span>` : ''}${mon ? `<span class="bad"><b>${X.k(mon)}</b>monsters</span>` : ''}</div>`;
     const mk = Object.entries(make).filter(([, v]) => v >= .5);
     P.makes = mk.length ? `<div class="g-sub">Makes a month</div>${X.resRow(make, 9)}` : '';
@@ -326,14 +338,16 @@
       }
       h += '</ul>';
     }
+    if (x.low) h += `<div class="g-sub">Planets</div><p class="g-note g-fogn">${x.rest ? `${x.rest} bodies. ` : ''}Planet types and deposits need medium intel on this system: a survey, or sensors nearby.</p>`;
     P.planets = h; h = '';
     if (x.sb) {
       const mods = x.sb.mods.concat(x.sb.blds);
       const grp = {}; for (const [k, n] of mods) { grp[k] = grp[k] || {n, c: 0}; grp[k].c++; }
       const role = x.sb.role || {name: x.sb.lvl};
-      h += `<div class="g-sub">Starbase</div><div class="g-sbx">${X.roleIcon(role, X.isMe(x.sb.o) ? 'mine' : '')}<b>${esc(role.name)}</b><span>${esc(x.sb.lvl)} · ${esc(X.empName(x.sb.o))} · defence ${X.k(x.sb.def)}${x.sb.plat ? ` · ${x.sb.plat} platforms` : ''}</span></div>`;
+      h += `<div class="g-sub">Starbase</div><div class="g-sbx">${X.roleIcon(role, X.isMe(x.sb.o) ? 'mine' : '')}<b>${esc(role.name)}</b><span>${esc(x.sb.lvl)} · ${esc(X.empName(x.sb.o))} · ${x.sb.unseen ? 'defence unknown' : `defence ${X.k(x.sb.def)}`}${x.sb.plat ? ` · ${x.sb.plat} platforms` : ''}</span></div>`;
+      if (x.sb.unseen) h += `<p class="g-note g-fogn">Out of your sensors, and ${(d.empires[x.sb.o] || {}).met === false ? (d.fog.view === 'off' ? 'its owner is hidden' : "you haven't met its owner") : `your military intel on ${esc(X.empName(x.sb.o))} is under 30`}: what it is built for and its guns are unknown.</p>`;
       if (role.n) h += `<p class="g-note">${X.roleLine(role, true)}</p>`;
-      if (role.k && role.k !== 'outpost') h += `<p class="g-note">${role.k === 'fort' ? 'Built to fight: guns, hangars and platforms.' : role.k === 'empty' ? 'Nothing built in it yet. Like every starbase from Starport up it still stops enemy fleets passing.' : 'Like every starbase from Starport up it stops enemy fleets passing, but it is built as ' + esc(X.anA(role.name)) + ', not for fighting.'}</p>`;
+      if (role.k && role.k !== 'outpost' && !x.sb.unseen) h += `<p class="g-note">${role.k === 'fort' ? 'Built to fight: guns, hangars and platforms.' : role.k === 'empty' ? 'Nothing built in it yet. Like every starbase from Starport up it still stops enemy fleets passing.' : 'Like every starbase from Starport up it stops enemy fleets passing, but it is built as ' + esc(X.anA(role.name)) + ', not for fighting.'}</p>`;
       if (mods.length) h += `<div class="g-mods">${Object.entries(grp).map(([k, g]) => `<span>${H.img('starbase_modules', k, 'g-mi') || H.img('starbase_buildings', k, 'g-mi') || ''}${esc(g.n)}${g.c > 1 ? ' ×' + g.c : ''}</span>`).join('')}</div>`;
     }
     P.sb = h; h = '';
@@ -419,7 +433,8 @@
   X.map = function (host, opts) {
     opts = opts || {};
     const d = X.data;
-    const xs = d.systems.map(s => s.x), ys = d.systems.map(s => s.y);
+    const fogPts = (d.fog && d.fog.unknown) || [];
+    const xs = d.systems.map(s => s.x).concat(fogPts.map(p => p[0])), ys = d.systems.map(s => s.y).concat(fogPts.map(p => p[1]));
     const VB = [Math.min(...xs) - 20, Math.min(...ys) - 20, Math.max(...xs) - Math.min(...xs) + 40, Math.max(...ys) - Math.min(...ys) + 40];
     host.classList.add('gmap');
     host.innerHTML = `<svg class="g-svg" viewBox="${VB.join(' ')}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Galaxy map">
@@ -427,7 +442,7 @@
         <pattern id="lv-watch" class="cpat" data-rot="0" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.05" fill="var(--ink)" fill-opacity=".42"/></pattern>
         <pattern id="hatch-risk" class="cpat" data-rot="45" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--bone2)" fill-opacity=".0"/><path d="M0 0V6" stroke="var(--gold-ink)" stroke-width="2.2"/></pattern>
         <pattern id="hatch-lost" class="cpat" data-rot="-45" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><path d="M0 0V6" stroke="var(--red)" stroke-width="2.2"/></pattern></defs>
-      <g class="root"><g class="l-neb"></g><g class="l-terr"></g><g class="l-zone"></g><g class="l-lanes"></g><g class="l-pol"></g><g class="l-route"></g><g class="l-stars"></g><g class="l-over"></g><g class="l-elabel"></g>
+      <g class="root"><g class="l-neb"></g><g class="l-terr"></g><g class="l-zone"></g><g class="l-fog"></g><g class="l-lanes"></g><g class="l-pol"></g><g class="l-route"></g><g class="l-stars"></g><g class="l-over"></g><g class="l-elabel"></g>
       <g class="l-sel"></g><g class="l-forts"></g><g class="l-names"></g><g class="l-labels"></g><g class="l-pin"></g><g class="l-hov"></g></g></svg>
       <div class="g-tip" role="tooltip"></div>
       <div class="g-zoom"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button><button data-z="home" aria-label="Whole galaxy">⌂</button><button data-z="me" aria-label="Your space" class="me">YOU</button>
@@ -462,7 +477,7 @@
         while (q.length) { const i = q.pop(); grp.push(d.sys.get(i)); for (const t of d.sys.get(i).l) if (own.has(t) && !seen.has(t)) { seen.add(t); q.push(t); } }
         if (grp.length > best.length) best = grp;
       }
-      if (best.length < 2) continue;
+      if (best.length < 2 || em.met === false) continue;   // an empire you haven't met (or hid) goes unnamed on the map
       labels.push({e, lv: em.level, c: X.rgb(e), x: best.reduce((a, s) => a + s.x, 0) / best.length, y: best.reduce((a, s) => a + s.y, 0) / best.length, n: best.length, name: em.name});
     }
     G('terr').innerHTML = `<defs>${masks}</defs>` + th;
@@ -471,6 +486,9 @@
     for (const [a, b] of d.edges) { const P = d.sys.get(a), Q = d.sys.get(b); lp += `M${P.x} ${P.y}L${Q.x} ${Q.y}`; }
     const arc = (a, b, bend) => { const P = d.sys.get(a), Q = d.sys.get(b), f = bend == null ? .2 : bend; return `M${P.x} ${P.y}Q${(P.x + Q.x) / 2 - (Q.y - P.y) * f} ${(P.y + Q.y) / 2 + (Q.x - P.x) * f} ${Q.x} ${Q.y}`; };
     G('lanes').innerHTML = `<path class="ln" d="${lp}"/><path class="wh" d="${d.links.filter(w => d.sys.has(w.a) && d.sys.has(w.b)).map(w => arc(w.a, w.b)).join('')}"/>`;
+    /* unexplored: the game shows the stars but not their lanes. A lane out of a system you know fades out halfway */
+    if (d.fog) G('fog').innerHTML = `<path class="stub" d="${d.fog.stubs.map(([i, x, y]) => { const P = d.sys.get(i); if (!P) return ''; return `M${P.x} ${P.y}L${(P.x + (x - P.x) * .45).toFixed(1)} ${(P.y + (y - P.y) * .45).toFixed(1)}`; }).join('')}"/>`
+      + fogPts.map(p => `<circle class="uk" cx="${p[0]}" cy="${p[1]}" r="1"/>`).join('');
     G('stars').innerHTML = d.systems.map(s => `<circle class="st${X.isMe(s.o) ? ' mine' : ''}" cx="${s.x}" cy="${s.y}" r="${X.isMe(s.o) ? 1.5 : 1.1}"/>`).join('');
     function shortName(n) { return n.replace(/^(Great|United|Galactic|Democratic|Federated|Cybernetic|Immutable|Timeless|Forgotten)\s+/, '').replace(/\s+(Coalition|Consciousness|Foundation|State|Accord|Suzerainty|Concord|Autocracy|Hegemony|Alliance|Consumer Products|Confederation|Bloodletters|Conglomerate|Preservers|Kingdom|Sovereign Nations|Citizen Union|Company|Nation|Corporation|Primal Stalkers|Chroniclers|Guardians|Continuum|Progenitors|Braves|Freebooters|Vestige)$/, ''); }
     X.shortName = shortName;
@@ -687,6 +705,7 @@
     const ln = (paths, wrap, head) => ({line: true, html: `<g class="${wrap || ''}">${paths.map(c => `<path class="${c}" d="M2 7H${head ? 20 : 26}"/>`).join('')}${head ? `<path class="${head}" d="M20 7l-6-3.6v7.2z"/>` : ''}</g>`});
     /* [what it is, how to tell it is drawn, icon, words]. An icon left null is copied from the first mark the test found. */
     const KEYS = [
+      ['fog', () => !!svg.querySelector('.l-fog .uk'), {line: true, html: '<g class="fogk"><path class="stub" d="M2 7H13"/><circle class="uk" cx="17" cy="7" r="1.7"/><circle class="uk" cx="23" cy="4" r="1.7"/><circle class="uk" cx="24" cy="11" r="1.7"/></g>'}, 'Unexplored'],
       ['you', () => terrIn('.emp.lv-you'), sw('ks-terr you" style="--ec:' + X.rgb(0)), 'Your space'],
       ['fortify', () => base() === 'threat' && terrIn('.emp.lv-fortify'), sw('ks-terr fort'), 'Fortify against'],
       ['watch', () => base() === 'threat' && terrIn('.emp.lv-watch'), sw('ks-terr watch'), 'Watch'],
@@ -1061,9 +1080,10 @@
       if (t.kind === 'empire') {
         if (X.isMe(t.id)) return `<b>${esc(d.you.name)}</b><span>You · fleet ${X.k(d.you.power)}</span>`;
         const b = d.boardBy.get(t.id), em = d.empires[t.id] || {};
-        return `<b>${esc(em.name || 'Unknown')}</b>${em.etype ? `<span class="g-et">${esc(em.etype)}</span>` : ''}${b ? X.chip(b.level) + `<span>${esc(b.why)}</span>` : '<span>No contact</span>'}`;
+        const known = em.met === false ? `<span class="g-et">${d.fog && d.fog.view === 'off' ? 'Hidden by your display setting' : 'Not met'}${em.pw ? ' · fleet unknown' : ''}</span>` : em.intel != null ? `<span class="g-et">Intel ${em.intel}${em.pw ? ' · fleet ' + esc(em.pw.toLowerCase()) : ''}</span>` : '';
+        return `<b>${esc(em.name || 'Unknown')}</b>${em.etype ? `<span class="g-et">${esc(em.etype)}</span>` : ''}${known}${b ? X.chip(b.level) + `<span>${esc(b.why)}</span>` : '<span>No contact</span>'}`;
       }
-      const side = xs => xs.map(x => `<span class="g-ts">${X.sw(x.id || x)}${esc(X.shortName(X.empName(x.id || x)))}${x.power != null ? `<em>${X.k(x.power)}</em>` : ''}</span>`).join('');
+      const side = xs => xs.map(x => `<span class="g-ts">${X.sw(x.id || x)}${esc(X.shortName(X.empName(x.id || x)))}${x.w ? X.pwTag(x.w) : x.power != null ? `<em>${X.k(x.power)}</em>` : ''}</span>`).join('');
       if (t.kind === 'war') { const w = d.pol.wars[t.idx]; return `<b>War ${t.idx + 1} · ${esc(w.name)}</b><span>${esc(w.goal)} · since ${esc(w.since)}</span><div class="g-tw"><div class="a"><small>Attacking</small>${side(w.a)}</div><div class="d"><small>Defending</small>${side(w.d)}</div></div><small class="g-cl">Click to see both sides</small>`; }
       if (t.kind === 'plan') { const p = X.pol.plans[t.idx]; return `<b>War planned · ${esc(p.date)}</b><span>${esc(X.empName(p.a))} is getting ready to attack ${esc(X.empName(p.b))}</span><div class="g-tw"><div class="a"><small>Would attack</small>${side(p.sa)}</div><div class="d"><small>Would defend</small>${side(p.sd)}</div></div><small class="g-cl">Click to see both sides</small>`; }
       if (t.kind === 'pact') { const p = X.pol.pacts[t.idx]; return `<b>Defence pact</b><span>${esc(X.empName(p.a))} and ${esc(X.empName(p.b))} defend each other</span>`; }
@@ -1153,7 +1173,7 @@
 
   X.panel.politics = () => {
     const d = X.data, P = d.pol, Q = X.pol;
-    const side = xs => xs.map(x => `<span>${X.sw(x.id || x)}${esc(X.shortName(X.empName(x.id || x)))}${x.power != null ? `<em>${X.k(x.power)}</em>` : ''}</span>`).join('');
+    const side = xs => xs.map(x => `<span>${X.sw(x.id || x)}${esc(X.shortName(X.empName(x.id || x)))}${x.w ? X.pwTag(x.w) : x.power != null ? `<em>${X.k(x.power)}</em>` : ''}</span>`).join('');
     const pw = xs => xs.reduce((a, x) => a + (x.power != null ? x.power : ((d.empires[x] || {}).power || 0)), 0);
     let h = `<p class="g-note g-poln">Click a war or a plan to see who stands on which side.</p>`;
     h += `<div class="g-gh war">At war now <b>${P.wars.length}</b></div>`;
@@ -1161,7 +1181,7 @@
       const ap = pw(w.a), dp = pw(w.d), m = Math.max(ap, dp) || 1;
       return `<section class="g-war" data-warn="${n}"><button class="g-wh"><b><i class="g-wn">${n + 1}</i>${esc(w.name)}</b><small>${esc(w.goal)} · since ${esc(w.since)}</small></button>
         <div class="g-ws"><div class="a"><small>Attacking</small>${side(w.a)}</div><i>vs</i><div class="d"><small>Defending</small>${side(w.d)}</div></div>
-        <div class="g-wb"><b style="width:${(50 * ap / m).toFixed(1)}%" class="a"></b><b style="width:${(50 * dp / m).toFixed(1)}%" class="d"></b></div>
+        ${w.a.concat(w.d).some(x => x.w) ? '' : `<div class="g-wb"><b style="width:${(50 * ap / m).toFixed(1)}%" class="a"></b><b style="width:${(50 * dp / m).toFixed(1)}%" class="d"></b></div>`}
         <div class="g-wx"><span>War weariness</span><em>${w.ex[0]}%</em><em>${w.ex[1]}%</em></div></section>`;
     }).join('');
     h += `<div class="g-gh plan">Getting ready for war <b>${Q.plans.length}</b></div>`;
@@ -1205,8 +1225,8 @@
     h += `<div class="g-gh waste">Costing their owners more than they make <b>${prod.filter(m => m.net <= 0).length}</b></div><details class="g-more"><summary>Show them</summary>${prod.filter(m => m.net <= 0).map(m => X.megaRow(m, true)).join('')}</details>`;
     h += `<div class="g-gh ruin">Ruined: can be repaired <b>${cnt('ruined')}</b></div><details class="g-more"><summary>Show them</summary>${M.filter(m => m.verdict === 'ruined').sort((a, b) => near(a) - near(b)).map(m => X.megaRow(m, true)).join('')}</details>`;
     // what neighbours could build next: the save keeps no AI build plans, so this is what their tech allows
-    const nb = Object.keys(d.can).filter(id => !X.isMe(id) && d.board.some(b => b.id === id && b.jumps != null && b.jumps <= 4));
-    h += `<div class="g-gh can">What your neighbours can build</div><p class="g-note">The save does not record what an AI plans to build. This is what each neighbour has the tech for.</p>`;
+    const nb = d.fog ? [] : Object.keys(d.can).filter(id => !X.isMe(id) && d.board.some(b => b.id === id && b.jumps != null && b.jumps <= 4));
+    h += `<div class="g-gh can">What your neighbours can build</div><p class="g-note">${d.fog ? 'Their technology is beyond what intel shows: in the game you only see how far ahead or behind they are.' : 'The save does not record what an AI plans to build. This is what each neighbour has the tech for.'}</p>`;
     h += `<ul class="g-can">${nb.map(id => `<li>${X.sw(id)}<b>${esc(X.shortName(X.empName(id)))}</b><span>${d.can[id].map(t => esc(d.techname[t])).join(' · ') || 'none yet'}</span></li>`).join('')}</ul>`;
     h += `<p class="g-note">Output of megastructures that are not yours is modelled from the game's rules (est.): the save keeps none for them. Values use the market price of each resource.</p>`;
     return h;
@@ -1616,6 +1636,7 @@
     MF.views.map = {
       render(el) {
         if (builtFor && builtFor !== MF.S.st) { X.reset(); builtFor = null; el.dataset.built = '0'; }
+        else if ((X.data || X.err) && loadedMode !== X.mode()) { X.keep = X.lastLayer; X.reset(); el.dataset.built = '0'; }
         if (X.err) { el.innerHTML = `<div class="g-load err"><b>The map could not be drawn</b><span>${esc(X.err)}</span></div>`; return; }
         if (!X.data) {
           el.innerHTML = '<div class="g-load">Loading the galaxy…</div>'; el.dataset.built = '0';
@@ -1665,7 +1686,7 @@
     function closeDrawer() { if (drawer.hidden) return; drawer.hidden = true; map.show(prev, true); }
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !drawer.hidden && el.isConnected) closeDrawer(); });
     function setLayer(k, arg) {
-      cur = k;
+      cur = k; X.lastLayer = k;
       el.querySelectorAll('.vc-rail [data-l]').forEach(b => { b.classList.toggle('on', b.dataset.l === k); b.setAttribute('aria-selected', b.dataset.l === k); });
       el.querySelector('.vc-t').textContent = k === 'threats' ? 'THE GALAXY AND YOU' : X.LAYERS.find(l => l[0] === k)[1].toUpperCase();
       el.querySelector('.vc-d').textContent = X.LDESC[k];
@@ -1676,6 +1697,6 @@
     }
     el.querySelector('.vc-rail').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) setLayer(b.dataset.l); });
     X.onPick(map, api);
-    setLayer('threats');
+    setLayer(X.keep && X.LAYERS.some(l => l[0] === X.keep) ? X.keep : 'threats'); X.keep = null;
   });
 })();

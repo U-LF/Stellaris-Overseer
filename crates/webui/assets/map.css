@@ -831,3 +831,26 @@ button.g-fed:hover{background:var(--bone2)}
 
 .g-load.err{display:flex;flex-direction:column;gap:8px;color:var(--red)}
 .g-load.err span{font:500 13px var(--sans,inherit);letter-spacing:0;color:var(--ink2)}
+
+/* ---------------------------------------------------------------- intel: what your empire knows (wire control's "Other empires") */
+/* unexplored stars: the game shows where they are, not their lanes; a lane out of a known system fades out halfway */
+.l-fog .uk,.fogk .uk{fill:var(--ink);opacity:.2}
+.l-fog .stub,.fogk .stub{fill:none;stroke:var(--ink);stroke-opacity:.3;stroke-width:.9;stroke-dasharray:2 2.5;vector-effect:non-scaling-stroke}
+.fogk .stub{stroke-width:1.4}
+/* a fleet known only by the game's word for it */
+em.g-pw,.g-rp em.g-pw,.g-ws em.g-pw,.g-tip .g-ts em.g-pw,.g-who em.g-pw{display:inline-block;padding:2px 5px 1px;border:1.5px solid currentColor;font:700 10.5px/1 var(--cond);letter-spacing:.08em;text-transform:uppercase;font-style:normal;color:var(--ink3);white-space:nowrap}
+em.g-pw.w-overwhelming,em.g-pw.w-superior{color:var(--red)}
+em.g-pw.w-equivalent{color:var(--gold-ink)}
+em.g-pw.w-unknown{color:var(--ink4);border-style:dashed}
+.g-tip .g-ts em.g-pw{margin-left:auto}
+.g-pws{display:grid;grid-template-columns:80px 1fr auto;align-items:center;gap:4px 8px;margin:8px 0 6px;font:700 12px/1 var(--cond);letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.g-pws i{display:flex;gap:3px}
+.g-pws i b{flex:1;height:12px;border:1.5px solid var(--rule);background:var(--card)}
+.g-pws i b.mid{box-shadow:inset 0 -3px 0 var(--ink2)}
+.g-pws i b.on{border-color:var(--ink);background:var(--ink3)}
+.g-pws i b.on:nth-child(4),.g-pws i b.on:nth-child(5){background:var(--red);border-color:var(--red)}
+.g-pws i b.on:nth-child(3){background:var(--gold);border-color:var(--gold-ink)}
+.g-pws.unk i b{border-style:dashed}
+.g-pws em{font:400 16px/1 var(--num);font-style:normal;color:var(--ink)}
+.g-pws small{grid-column:2/-1;font:11px/1.3 var(--mono);letter-spacing:0;text-transform:none;color:var(--ink4)}
+.g-fogn{border-left:3px solid var(--rule);padding-left:8px}

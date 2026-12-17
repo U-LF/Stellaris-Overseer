@@ -123,8 +123,10 @@ struct Bundle {
     tree_html: String,
     /// The tech tree as JSON, for the page's tree view.
     tree_json: String,
-    /// The galaxy map's data (or `{"error": …}`), for the map view.
-    map_json: String,
+    /// The galaxy map's data (or `{"error": …}`), for the map view: as the save knows the
+    /// galaxy, as the shown empire's intel shows it, and with other empires unmet (the
+    /// three settings of "Other empires").
+    map_json: [String; 3],
     /// The empire flag (256 px) and its emblem alone, as PNG.
     flag_png: Option<Vec<u8>>,
     emblem_png: Option<Vec<u8>>,
@@ -448,7 +450,8 @@ fn build(cfg: &ResolvedConfig, info: &SaveFileInfo, country: Option<u64>) -> Res
         let map = sc.spawn(|| map_json(&save, &snap, &overview, &game));
         let tree = stellaris_techtree::analyse(Some(&snap), &game, &cfg.raw.dlc);
         let map = map.join().unwrap_or_else(|_| {
-            json!({ "error": "The map could not be built from this save" }).to_string()
+            let err = json!({ "error": "The map could not be built from this save" }).to_string();
+            [err.clone(), err.clone(), err]
         });
         (tree, map)
     });
@@ -528,22 +531,33 @@ fn build(cfg: &ResolvedConfig, info: &SaveFileInfo, country: Option<u64>) -> Res
     })
 }
 
-/// The galaxy map's data as JSON, from the shown empire's side.
+/// The galaxy map's data as JSON, from the shown empire's side, for each setting of
+/// "Other empires": everything, your intel, none met.
 fn map_json(
     save: &stellaris_save::LoadedSave,
     snap: &Snapshot,
     report: &stellaris_export::Report,
     game: &GameData,
-) -> String {
+) -> [String; 3] {
+    use stellaris_map::fog::View;
     match stellaris_save::extract::galaxy::galaxy(save, snap.player.country.0) {
-        Ok(g) => serde_json::to_string(&stellaris_map::build(&g, snap, report, game))
+        Ok(g) => [View::All, View::Intel, View::Hidden].map(|v| {
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                stellaris_map::view_json(v, &g, snap, report, game)
+            }))
+            .map_err(|_| "it failed partway".to_string())
+            .and_then(|r| r.map_err(|e| e.to_string()))
             .unwrap_or_else(|e| {
-                json!({ "error": format!("The map could not be written: {e}") }).to_string()
-            }),
+                tracing::warn!("galaxy map ({}): {e}", v.key());
+                json!({ "error": format!("The map could not be built from this save: {e}") })
+                    .to_string()
+            })
+        }),
         Err(e) => {
             tracing::warn!("galaxy map: {e:#}");
-            json!({ "error": format!("The galaxy could not be read from this save: {e}") })
-                .to_string()
+            let err = json!({ "error": format!("The galaxy could not be read from this save: {e}") })
+                .to_string();
+            [err.clone(), err.clone(), err]
         }
     }
 }
@@ -1009,12 +1023,18 @@ fn handle(app: &Arc<App>, mut req: tiny_http::Request, port: u16) -> Result<()> 
         }
         (Get, "/api/map") => {
             let b = app.lock().bundle.clone();
+            // ?view=intel or ?view=off: the map as far as the shown empire's intel goes
+            let which = match query(&url).get("view").map(String::as_str) {
+                Some("intel") => 1,
+                Some("off") => 2,
+                _ => 0,
+            };
             match b {
                 Some(b) => send(
                     req,
                     200,
                     "application/json; charset=utf-8",
-                    b.map_json.clone(),
+                    b.map_json[which].clone(),
                 ),
                 None => send_json(req, 503, &json!({ "error": "no save loaded yet" })),
             }

@@ -15,6 +15,7 @@ use stellaris_save::extract::galaxy::Galaxy;
 use stellaris_save::Snapshot;
 
 pub mod creatures;
+pub mod fog;
 pub mod geometry;
 pub mod graph;
 pub mod megas;
@@ -59,6 +60,9 @@ pub struct MapBrief {
     pub lore: serde_json::Value,
     pub me: creatures::MeFacts,
     pub names: BTreeMap<String, String>,
+    /// What the map's empire doesn't know, when the map is limited to its intel.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fog: Option<FogOut>,
 }
 
 #[derive(Debug, Serialize)]
@@ -105,6 +109,27 @@ pub struct MapEmpire {
     pub opp: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub etype: Option<String>,
+    /// With the map limited to your intel: whether you have met them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub met: Option<bool>,
+    /// Your intel on them (0-100).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub intel: Option<i64>,
+    /// The game's word for their fleet against yours, or "Unknown", when the exact
+    /// figure is beyond your intel.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pw: Option<String>,
+}
+
+/// What the map's empire doesn't know.
+#[derive(Debug, Serialize)]
+pub struct FogOut {
+    /// all, intel or off.
+    pub view: String,
+    /// Stars it has no intel on: [x, y].
+    pub unknown: Vec<[f64; 2]>,
+    /// Lanes from a known system into unexplored space: [system, x, y of the far end].
+    pub stubs: Vec<(u64, f64, f64)>,
 }
 
 #[derive(Debug, Serialize)]
@@ -161,6 +186,8 @@ pub struct Ctx<'a> {
     /// Country names, for every country on the map.
     pub country_name: BTreeMap<u64, String>,
     pub year: f64,
+    /// Set when the map is limited to what the empire knows.
+    pub fog: Option<&'a fog::Fog>,
 }
 
 impl Ctx<'_> {
@@ -178,6 +205,30 @@ impl Ctx<'_> {
                 .get(&o)
                 .cloned()
                 .unwrap_or_else(|| format!("Country {o}")),
+        }
+    }
+    /// The game's word for `c`'s fleet when the exact figure is beyond your intel.
+    pub fn pword(&self, c: u64) -> Option<String> {
+        self.fog.and_then(|f| f.word(c))
+    }
+    /// The same for a side whose fleets add up to `total`.
+    pub fn side_word(&self, ids: &[u64], total: f64) -> Option<String> {
+        self.fog.and_then(|f| f.side_word(ids, total))
+    }
+    /// "Fleet 12k: 140% of yours", or as far as your intel goes.
+    /// Why a fleet is unknown: too little intel, or other empires hidden on purpose.
+    pub fn unknown_why(&self) -> String {
+        match self.fog.map(|f| f.view()) {
+            Some(fog::View::Hidden) => "other empires are hidden".into(),
+            _ => format!("needs intel {}", fog::NEED_WORD),
+        }
+    }
+    pub fn fleet_text(&self, ids: &[u64], total: f64) -> String {
+        let allies = if ids.len() > 1 { " with allies" } else { "" };
+        match self.side_word(ids, total).as_deref() {
+            None => format!("Fleet {}{allies}: {}% of yours", k(total), pct(total, self.our_power)),
+            Some("Unknown") => format!("Fleet{allies} unknown: {}", self.unknown_why()),
+            Some(w) => format!("Fleet{allies} {} ({w})", fog::meaning(w)),
         }
     }
     pub fn power_of(&self, c: u64) -> f64 {
@@ -296,6 +347,35 @@ fn rgb_of(game: &GameData, name: &str) -> Option<[u8; 3]> {
 
 /// Builds the map for `galaxy` (read from the same save as `snap` and `report`).
 pub fn build(galaxy: &Galaxy, snap: &Snapshot, report: &Report, game: &GameData) -> MapBrief {
+    build_from(galaxy, snap, report, game, None)
+}
+
+/// The map as `view` lets the shown empire know the galaxy, as JSON: the names of empires
+/// it hasn't met are kept out of every sentence.
+pub fn view_json(
+    view: fog::View,
+    galaxy: &Galaxy,
+    snap: &Snapshot,
+    report: &Report,
+    game: &GameData,
+) -> serde_json::Result<String> {
+    match fog::limit(view, galaxy, snap, report) {
+        None => serde_json::to_string(&build(galaxy, snap, report, game)),
+        Some((g, s, r, f)) => {
+            let mut v = serde_json::to_value(build_from(&g, &s, &r, game, Some(&f)))?;
+            f.scrub(&mut v);
+            serde_json::to_string(&v)
+        }
+    }
+}
+
+fn build_from(
+    galaxy: &Galaxy,
+    snap: &Snapshot,
+    report: &Report,
+    game: &GameData,
+    fog: Option<&fog::Fog>,
+) -> MapBrief {
     let me = snap.player.country.0;
     // system owners: the country holding each system's starbase
     let mut sys_owner: BTreeMap<u64, u64> = BTreeMap::new();
@@ -386,6 +466,7 @@ pub fn build(galaxy: &Galaxy, snap: &Snapshot, report: &Report, game: &GameData)
         prices,
         country_name,
         year,
+        fog,
     };
 
     let sx = systems::system_info(&cx);
@@ -401,7 +482,16 @@ pub fn build(galaxy: &Galaxy, snap: &Snapshot, report: &Report, game: &GameData)
         .iter()
         .map(|s| cx.sys_owner.contains_key(&s.id))
         .collect();
+    // stars you have no intel on still bound the borders, as they do in the game
+    let (mut points, mut owned) = (points, owned);
+    let known = points.len();
+    if let Some(f) = fog {
+        points.extend(f.unknown.iter().map(|p| (p[0], p[1])));
+        owned.resize(points.len(), false);
+    }
     let mut cells = geometry::cells(&points, &owned);
+    cells.truncate(known);
+    points.truncate(known);
     let shown: Vec<usize> = (0..points.len()).filter(|&i| cells[i].is_some()).collect();
     let fills = geometry::fills(
         &shown.iter().map(|&i| points[i]).collect::<Vec<_>>(),
@@ -457,7 +547,14 @@ pub fn build(galaxy: &Galaxy, snap: &Snapshot, report: &Report, game: &GameData)
                         .unwrap_or_else(|| "ignore".into())
                 },
                 opp: th.opp_of.get(&o).cloned(),
-                etype: politics::etype(c),
+                etype: if fog.is_some_and(|f| !f.met(o)) {
+                    None
+                } else {
+                    politics::etype(c)
+                },
+                met: fog.filter(|f| f.rules(o)).map(|f| f.met(o)),
+                intel: fog.and_then(|f| f.intel(o)),
+                pw: cx.pword(o),
             },
         );
     }
@@ -599,5 +696,14 @@ pub fn build(galaxy: &Galaxy, snap: &Snapshot, report: &Report, game: &GameData)
         lore,
         me: mefacts,
         names,
+        fog: fog.map(|f| FogOut {
+            view: f.view.key().into(),
+            unknown: f.unknown.clone(),
+            stubs: f
+                .stubs
+                .iter()
+                .map(|(s, p)| (*s, (p[0] * 100.0).round() / 100.0, (p[1] * 100.0).round() / 100.0))
+                .collect(),
+        }),
     }
 }

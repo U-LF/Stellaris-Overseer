@@ -813,6 +813,39 @@ For the player's own country it also reads `ascension_perks`, `menace_perks`,
 `first_contacts.contacts.<id>.country` / `.status`. These decide which
 creature options (study, hunt, tame…) the empire can still take.
 
+#### What the player's empire knows
+
+When wire control's **Other empires** is set to *Intel* or *Hidden*, the map
+shows only what the shown empire knows. It reads these fields from that
+empire's own `country.<id>` block. They are present in 4.6.2 saves and in the
+4.5.4 save we have.
+
+| Field | Meaning |
+|-------|---------|
+| `terra_incognita.systems` | The systems it has charted. This is what lifts the game's unexplored fog. Lanes into any other system are hidden, as the game does (`HIDE_HYPERLANES_OUTSIDE_TERRA_INCOGNITA = yes`). A 2200 start lists the 4 home systems; a 2303 save lists 788 of 989. |
+| `highest_intel_level` | One number per system, in system-id order, 0–4: the best intel it ever had there. A system is charted exactly when this is above 0, in every save we checked. The map shows planet types and deposits from 2 (Medium: "planet types") up. |
+| `intel_level` | The same list for intel right now. 3 (High: "fleet movement") or more means the system is inside its sensors: there it sees other starbases' guns. |
+| `sensor_range_fleets` | The fleet ids its sensors see, its own included. Other fleets show only if they are in this list or remembered in `intel`. |
+| `intel = { { object=<system> hostile = { { owner military_power … } } } }` | The hostile fleets it last saw in each system. A fleet out of sight stays on the map only where a remembered one of the same owner was. |
+
+Intel on other empires (`intel_manager.intel`, as in
+[every empire](#countryltidgt-every-empire), with the thresholds from
+`common/intel_levels`) decides the rest, as in the Empires view:
+
+- **under 30 military intel:** their fleet power is unknown, and so are their war plans;
+- **30 to 89:** the game's relative word (Pathetic … Overwhelming) instead of a number;
+- **90 and up:** the number;
+- **10 government intel:** their capital;
+- **20 diplomatic intel:** their federation;
+- **50 diplomatic intel:** their pacts and subjects;
+- **90 economic intel:** their colonies' pops and output.
+
+Their technology is never shown, as in the game. An empire that has never met
+yours gets no name. With *Hidden*, every other empire counts as unmet. A
+starbase's guns are hidden unless it is in your sensors or your military
+intel on its owner is 30 or more. Decisions that need a power the player
+cannot see treat it as equal to theirs, so nobody is written off unseen.
+
 ### Fleets, starbases, colonies and the rest
 
 | Where | Fields |

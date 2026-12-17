@@ -1,6 +1,7 @@
 //! Writes the map data for a save as JSON, for checking the map by hand.
 //!
 //! `cargo run -p stellaris-map --example dump -- <save.sav> <game dir> <cache dir> <out.json>`
+//! (`DUMP_VIEW=intel` or `off` for the map as far as the empire's intel goes)
 
 use std::path::Path;
 
@@ -44,9 +45,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .collect::<Vec<_>>()
         );
     }
-    let brief = stellaris_map::build(&galaxy, &snap, &report, &game);
+    // DUMP_VIEW=intel or off: the map as far as the empire's intel goes
+    let view = match std::env::var("DUMP_VIEW").as_deref() {
+        Ok("intel") => stellaris_map::fog::View::Intel,
+        Ok("off") => stellaris_map::fog::View::Hidden,
+        _ => stellaris_map::fog::View::All,
+    };
+    let s = stellaris_map::view_json(view, &galaxy, &snap, &report, &game)?;
     let t3 = t.elapsed();
-    let s = serde_json::to_string(&brief)?;
     std::fs::write(&a[3], &s)?;
     eprintln!(
         "{} KB | load+report {:?} | galaxy {:?} | map {:?}",

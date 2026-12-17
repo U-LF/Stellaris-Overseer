@@ -27,6 +27,9 @@ pub struct BoardCard {
     pub label: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub side: Option<f64>,
+    /// The game's word for `side` (or `power`) when the exact figure is beyond your intel.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pw: Option<String>,
     pub why: String,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub facts: Vec<String>,
@@ -75,6 +78,9 @@ pub struct Move {
     pub enemy: Option<Vec<NamePower>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub enemy_power: Option<f64>,
+    /// The game's word for `enemy_power` when the exact figure is beyond your intel.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ew: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub you: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -135,6 +141,9 @@ pub struct Pin {
 pub struct NamePower {
     pub name: String,
     pub power: f64,
+    /// The game's word for it when the exact figure is beyond your intel.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub w: Option<String>,
 }
 
 #[derive(Debug, Serialize, Clone)]
@@ -193,6 +202,9 @@ pub struct Event {
     pub others: Vec<Other>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub power: Option<f64>,
+    /// The game's word for `power` when the exact figure is beyond your intel.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pw: Option<String>,
     pub facts: Vec<String>,
     pub r#do: Vec<String>,
     pub spots: Vec<Spot>,
@@ -708,6 +720,15 @@ fn poss(n: &str) -> String {
     }
 }
 
+/// "9 jumps away", or no route when the lanes you know don't reach it.
+fn away(near: u32) -> String {
+    if near == u32::MAX {
+        "No lane you know leads there".into()
+    } else {
+        format!("{near} jumps away")
+    }
+}
+
 fn plural(n: usize, one: &str, many: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
 }
@@ -950,14 +971,10 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
                 plural(a.claims_on_us, "system", "systems")
             ));
         }
-        let p = format!(
-            "Fleet {}{}: {}% of yours",
-            k(a.side_power),
-            if a.side.len() > 1 { " with allies" } else { "" },
-            pct(a.side_power, our)
-        );
+        let ids: Vec<u64> = a.side.iter().map(|x| x.0).collect();
+        let p = cx.fleet_text(&ids, a.side_power);
         let (r, why) = if a.near > 8 {
-            ("ignore", format!("{} jumps away", a.near))
+            ("ignore", away(a.near))
         } else if !a.route {
             ("ignore", "Has no way into your space".to_string())
         } else if a.ratio < 0.15 {
@@ -965,12 +982,14 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
                 "ignore",
                 if a.side_power < 1.0 {
                     "No fleet".to_string()
-                } else {
+                } else if cx.side_word(&ids, a.side_power).is_none() {
                     format!(
                         "Fleet {}, {}% of yours",
                         k(a.side_power),
                         pct(a.side_power, our)
                     )
+                } else {
+                    cx.fleet_text(&ids, a.side_power)
                 },
             )
         } else if a.overlord.is_some() {
@@ -1535,6 +1554,7 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
             .map(|e| NamePower {
                 name: e.name.clone(),
                 power: e.power.round(),
+                w: cx.pword(e.id),
             })
             .collect();
         let you = w.ally_power.max(our).round();
@@ -1636,6 +1656,7 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
             },
             enemy: Some(enemy),
             enemy_power: Some(ep),
+            ew: cx.side_word(&w.enemies.iter().map(|e| e.id).collect::<Vec<_>>(), ep),
             you: Some(you),
             take: Some(take_ids.iter().map(|s| cx.sys_name[s].clone()).collect()),
             take_ids: Some(take_ids.clone()),
@@ -1739,11 +1760,21 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
                 name,
                 owner,
                 jumps: d,
-                why: format!(
-                    "its side is stronger than yours ({} against {})",
-                    k(w.enemy_power),
-                    k(w.ally_power.max(our))
-                ),
+                why: {
+                    let ids: Vec<u64> = w.enemies.iter().map(|e| e.id).collect();
+                    match cx.side_word(&ids, w.enemy_power).as_deref() {
+                        None => format!(
+                            "its side is stronger than yours ({} against {})",
+                            k(w.enemy_power),
+                            k(w.ally_power.max(our))
+                        ),
+                        Some("Unknown") => format!(
+                            "its side's fleets are unknown ({})",
+                            cx.unknown_why()
+                        ),
+                        Some(wd) => format!("its side's fleet is {} ({wd})", crate::fog::meaning(wd)),
+                    }
+                },
             });
             continue;
         }
@@ -1880,10 +1911,12 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
                     .map(|e| NamePower {
                         name: e.name.clone(),
                         power: e.power.round(),
+                        w: cx.pword(e.id),
                     })
                     .collect(),
             ),
             enemy_power: Some(ep),
+            ew: cx.side_word(&w.enemies.iter().map(|e| e.id).collect::<Vec<_>>(), ep),
             you: Some(you),
             take: Some(to.iter().map(|s| cx.sys_name[s].clone()).collect()),
             take_ids: Some(to.clone()),
@@ -1999,7 +2032,11 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
             "{} home {} is {} from you{}",
             poss(&ename_s(mo)),
             cx.name_of(mi),
-            plural(d0 as usize, "jump", "jumps"),
+            if d0 == u32::MAX {
+                "no lane you know away".to_string()
+            } else {
+                plural(d0 as usize, "jump", "jumps")
+            },
             if d0 <= 5 {
                 ": inside the 5 jumps the horde attacks first"
             } else {
@@ -2070,6 +2107,7 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
                 })
                 .collect(),
             power: Some(cx.power_of(mo).round()),
+            pw: cx.pword(mo),
             facts,
             r#do: vec![format!(
                 "Leave {} Void Dwellings alone: destroying one can wake the Khan at once",
@@ -2227,10 +2265,20 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
         nogo.sort_by_key(|&i| bd[i]);
         let name = cx.ename(Some(id));
         let mut facts = vec![
-            format!(
-                "A sleeping xenophobe fallen empire with {} fleet power",
-                k(cx.power_of(id))
-            ),
+            match cx.pword(id).as_deref() {
+                None => format!(
+                    "A sleeping xenophobe fallen empire with {} fleet power",
+                    k(cx.power_of(id))
+                ),
+                Some("Unknown") => format!(
+                    "A sleeping xenophobe fallen empire; its fleet is unknown ({})",
+                    cx.unknown_why()
+                ),
+                Some(w) => format!(
+                    "A sleeping xenophobe fallen empire; its fleet is {} ({w})",
+                    crate::fog::meaning(w)
+                ),
+            },
             "If any system of yours touches theirs, they turn hostile and demand you destroy every colony and starbase next to them; refusing means war".into(),
             if touching_us.is_empty() {
                 "Today none of yours touch them".into()
@@ -2268,6 +2316,7 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
             r#where: capitals.get(&id).copied().into_iter().collect(),
             jumps: jumps_opt(near),
             power: Some(cx.power_of(id).round()),
+            pw: cx.pword(id),
             facts,
             r#do: act.into_iter().collect(),
             spots: nogo
@@ -2384,11 +2433,15 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
             },
             facts: vec![
                 format!("{} in this galaxy", plural(lg.len(), "L-Gate", "L-Gates")),
-                format!(
-                    "Nearest: {}, {}",
-                    cx.name_of(near),
-                    plural(bd[near] as usize, "jump", "jumps")
-                ),
+                if bd[near] == u32::MAX {
+                    format!("Nearest: {}, no lane you know leads there", cx.name_of(near))
+                } else {
+                    format!(
+                        "Nearest: {}, {}",
+                        cx.name_of(near),
+                        plural(bd[near] as usize, "jump", "jumps")
+                    )
+                },
                 if opened {
                     "They have been opened: whatever was behind them is out".into()
                 } else {
@@ -2426,16 +2479,23 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
     for a in &actors {
         let tn = ts.iter().position(|t| t.id == a.id.to_string());
         let plan = tn.and_then(|n| plans[n].1.as_ref());
-        let mut facts = vec![format!(
-            "{} {}: {}% of yours",
-            if a.side.len() > 1 {
-                "Their side's fleet"
-            } else {
-                "Fleet"
-            },
-            k(a.side_power),
-            pct(a.side_power, our)
-        )];
+        let side_ids: Vec<u64> = a.side.iter().map(|x| x.0).collect();
+        let fleet = if cx.side_word(&side_ids, a.side_power).is_none() {
+            format!(
+                "{} {}: {}% of yours",
+                if a.side.len() > 1 {
+                    "Their side's fleet"
+                } else {
+                    "Fleet"
+                },
+                k(a.side_power),
+                pct(a.side_power, our)
+            )
+        } else {
+            cx.fleet_text(&side_ids, a.side_power)
+                .replacen("Fleet with allies", "Their side's fleet", 1)
+        };
+        let mut facts = vec![fleet];
         if a.side.len() > 1 {
             facts.push(format!(
                 "Fights with {}",
@@ -2530,6 +2590,7 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
             }),
             group,
             side: (a.side.len() > 1).then_some(a.side_power.round()),
+            pw: cx.side_word(&side_ids, a.side_power),
             why: a.reason.clone(),
             facts: if a.rating == "ignore" && a.near > 8 {
                 Vec::new()
@@ -2575,7 +2636,7 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
                     (
                         "fallen",
                         "ignore".to_string(),
-                        format!("Asleep, {} jumps away", near),
+                        format!("Asleep, {}", away(near).to_lowercase()),
                         Some("fe_wake".to_string())
                             .filter(|_| events.iter().any(|e| e.id == "fe_wake")),
                         Vec::new(),
@@ -2603,10 +2664,15 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
                     (
                         "marauders",
                         "ignore".to_string(),
-                        format!(
-                            "Marauders {} away. Raids can still reach you",
-                            plural(near as usize, "jump", "jumps")
-                        ),
+                        if near == u32::MAX {
+                            "Marauders: no lane you know leads there. Raids can still reach you"
+                                .to_string()
+                        } else {
+                            format!(
+                                "Marauders {} away. Raids can still reach you",
+                                plural(near as usize, "jump", "jumps")
+                            )
+                        },
                         Some("raids".to_string())
                             .filter(|_| events.iter().any(|e| e.id == "raids")),
                         Vec::new(),
@@ -2622,10 +2688,14 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
                 } else {
                     "watch".to_string()
                 },
-                format!(
-                    "The Great Khan has risen, {} from you",
-                    plural(near as usize, "jump", "jumps")
-                ),
+                if near == u32::MAX {
+                    "The Great Khan has risen; no lane you know leads there".to_string()
+                } else {
+                    format!(
+                        "The Great Khan has risen, {} from you",
+                        plural(near as usize, "jump", "jumps")
+                    )
+                },
                 None,
                 vec!["It destroys starbases, so forts slow it down but do not stop it".to_string()],
                 None,
@@ -2644,6 +2714,7 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
             group: None,
             label: None,
             side: None,
+            pw: cx.pword(id),
             why,
             facts,
             act,

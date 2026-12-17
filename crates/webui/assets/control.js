@@ -189,7 +189,7 @@
   const dispCol = () => `<div class="wc-disp">
       <div class="wc-sw"><span class="wc-sub">${gi('time')}DURATIONS</span><span class="seg mini"><button data-pp="time:ym" title="3 years 4 months">3Y 4M</button><button data-pp="time:dec" title="3.3 years">3.3Y</button></span></div>
       <div class="wc-sw"><span class="wc-sub">${gi('intel')}OTHER EMPIRES</span><span class="seg mini"><button data-pp="intel:all" title="Everything the save knows">${H.g('look')}ALL</button><button data-pp="intel:intel" title="Only what your intel would show in-game">${H.g('intel')}INTEL</button><button data-pp="intel:off" title="Hide other empires">${H.g('hidden')}OFF</button></span></div>
-      <p class="wc-note">${pref('intel') === 'intel' ? 'The Empires view shows other empires only as far as your intel on them reaches, as in the game.' : pref('intel') === 'off' ? 'The Empires view shows only your own empire. Viewing as another empire still works from the Empire list.' : 'The Empires view shows everything the save records about other empires.'}</p>
+      <p class="wc-note">${pref('intel') === 'intel' ? 'Empires and the Map show other empires only as far as your intel reaches, as in the game. The Map leaves out systems you have not explored.' : pref('intel') === 'off' ? 'Empires shows only your own empire; the Map shows your explored space with every other empire unnamed. Viewing as another empire still works from the Empire list.' : 'Empires and the Map show everything the save records about other empires.'}</p>
     </div>`;
 
   function bandHtml() {

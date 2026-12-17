@@ -39,6 +39,9 @@ pub struct Side {
     pub id: String,
     pub name: String,
     pub power: f64,
+    /// The game's word for `power` when the exact figure is beyond your intel.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub w: Option<String>,
     pub call: String,
 }
 
@@ -56,6 +59,9 @@ pub struct Fed {
     pub members: Vec<String>,
     pub assoc: Vec<String>,
     pub power: f64,
+    /// The game's word for `power` when the exact figure is beyond your intel.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub w: Option<String>,
 }
 
 #[derive(Debug, Serialize, Default)]
@@ -107,6 +113,7 @@ pub fn politics(cx: &Ctx) -> Politics {
                         id: x.id.to_string(),
                         name: x.name.clone(),
                         power: x.power.round(),
+                        w: cx.pword(x.id),
                         call: x.call.clone(),
                     })
                     .collect()
@@ -125,11 +132,18 @@ pub fn politics(cx: &Ctx) -> Politics {
             });
         }
         for f in &e.federations {
+            let ids: Vec<u64> = f
+                .members
+                .iter()
+                .chain(f.associates.iter())
+                .map(|m| m.id)
+                .collect();
             p.feds.push(Fed {
                 name: f.name.clone(),
                 members: f.members.iter().map(|m| m.id.to_string()).collect(),
                 assoc: f.associates.iter().map(|m| m.id.to_string()).collect(),
                 power: f.total_power.round(),
+                w: cx.side_word(&ids, f.total_power),
             });
         }
     }
@@ -281,7 +295,8 @@ pub const MEGA_TECH: &[&str] = &[
 pub fn mega_techs(cx: &Ctx) -> (BTreeMap<String, Vec<String>>, BTreeMap<String, String>) {
     let mut can = BTreeMap::new();
     for (id, c) in &cx.g.countries {
-        if c.kind != "default" {
+        // other empires' technologies are beyond intel: the game only tells how far along they are
+        if c.kind != "default" || cx.fog.is_some_and(|f| f.rules(*id)) {
             continue;
         }
         let have: Vec<String> = MEGA_TECH
@@ -400,6 +415,8 @@ pub fn gates(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> Gat
             let f = cx.sys_name.get(&far).cloned().unwrap_or_default();
             if d == 0 {
                 format!("Your {n} wormhole leads to {f}")
+            } else if d == u32::MAX {
+                format!("Nearest: {n} to {f}, no lane you know leads there")
             } else {
                 format!("Nearest: {n} to {f}, {d} jumps from you")
             }
