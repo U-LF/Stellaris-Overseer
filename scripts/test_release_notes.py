@@ -519,7 +519,7 @@ class Sharing(unittest.TestCase):
         self.assertLessEqual(sum(map(len, out)), 30_000)
 
     def test_noise(self):
-        for p in ['README.md', 'CONTRIBUTING.md', 'docs/a.png', 'crates/map/tests/fixtures.rs',
+        for p in ['README.md', 'CONTRIBUTING.md', 'ROADMAP.md', 'docs/guide.md', 'docs/a.png', 'crates/map/tests/fixtures.rs',
                   'crates/map/examples/dump.rs', '.github/workflows/release.yml', 'Cargo.lock']:
             self.assertTrue(g.is_noise(p), p)
         for p in ['crates/map/src/threat.rs', 'crates/webui/assets/map.js', 'Cargo.toml', 'export.toml']:

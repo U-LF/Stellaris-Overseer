@@ -4,7 +4,7 @@ Thanks for helping. Bug reports, ideas and pull requests are all welcome. This p
 
 ## Reporting a bug
 
-Open an issue and include:
+Check the [FAQ](docs/faq.md) and [If something goes wrong](docs/install.md#if-something-goes-wrong) first: setup problems are usually answered there. Otherwise, open an issue and include:
 
 - **Game version** (shown in the dashboard's header) and whether you use mods. Mods aren't supported yet, so say if any are on.
 - **What you expected and what you saw.** A screenshot of the view helps.
@@ -76,6 +76,7 @@ cargo run --release -p stellaris-map --example dump -- <save.sav> <game folder> 
 - Keep each pull request to one change, and say what it changes for players.
 - Start commit messages with a verb that says what changed for players ("Add …", "Fix …", "Show …"). A `feat:`, `fix:` or `refactor:` prefix is welcome but not needed: see [Commit messages](#commit-messages).
 - New save fields go into [docs/save-format.md](docs/save-format.md) in the same pull request. Never guess what a field means; check it against a real save.
+- A change players will notice updates the page in [docs/](docs/) that describes it, and the README's feature list if it's a headline feature. The README stays a short front page: details go in the docs pages.
 - Game patches can change save fields and rules. Say which game version you tested with.
 
 ## Commit messages

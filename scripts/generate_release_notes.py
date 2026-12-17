@@ -13,9 +13,9 @@ into parts by area of the code: a Flash model reads each part in full and lists
 what players would notice (marking pieces of a change that spans parts), and the
 strongest model the key can use writes the notes from those lists, joining the
 pieces. A file too big for one part is split between its hunks into neighbouring
-parts, and a part that can't be summarised is sent as a shortened diff. README
-changes are left out: they also reword old features, which then got announced
-as new.
+parts, and a part that can't be summarised is sent as a shortened diff. Changes
+to the README and the docs are left out: they also reword old features, which
+then got announced as new.
 
 Commits come in two styles and both are sorted: the project's own plain
 sentences ("Add X", "Fix Y", "Make Z faster") by their first word, and
@@ -55,7 +55,7 @@ import time
 # --- CONFIGURATION ---
 NOISE_DIRS = ['.github/', '.githooks/', '.claude/', 'scripts/', 'docs/', 'tests/', 'target/', 'output/']
 NOISE_PARTS = ['/tests/', '/examples/', '/benches/']
-NOISE_FILES = ['README.md', 'CONTRIBUTING.md', 'LICENSE', '.gitignore', '.gitattributes', 'Cargo.lock']
+NOISE_FILES = ['README.md', 'CONTRIBUTING.md', 'ROADMAP.md', 'LICENSE', '.gitignore', '.gitattributes', 'Cargo.lock']
 # changed files whose diff says nothing in words: listed with their size, never quoted
 DATA_SUFFIXES = ('.json', '.lock', '.png', '.jpg', '.jpeg', '.gif', '.ico', '.svg', '.dds', '.ttf', '.woff',
                  '.woff2', '.sav', '.zip', '.exe')
