@@ -150,6 +150,16 @@ pub fn load_sprites(game: &Path, warnings: &mut Vec<String>) -> BTreeMap<String,
 /// Colour name → the RGB the flag uses (`flags/colors.txt`: `colors = { red =
 /// { flag = rgb { 158 22 22 } ... } }`; `hsv { }` values are converted).
 pub fn load_flag_colors(game: &Path, warnings: &mut Vec<String>) -> BTreeMap<String, [u8; 3]> {
+    load_colors(game, "flag", warnings)
+}
+
+/// Colour name → the RGB the galaxy map paints an empire's space with
+/// (`flags/colors.txt`: `map = rgb { ... }` of each colour).
+pub fn load_map_colors(game: &Path, warnings: &mut Vec<String>) -> BTreeMap<String, [u8; 3]> {
+    load_colors(game, "map", warnings)
+}
+
+fn load_colors(game: &Path, which: &str, warnings: &mut Vec<String>) -> BTreeMap<String, [u8; 3]> {
     let path = game.join("flags").join("colors.txt");
     let doc = match std::fs::read(&path).map(|b| parse_document(&b)) {
         Ok(Ok(d)) => d,
@@ -167,7 +177,7 @@ pub fn load_flag_colors(game: &Path, warnings: &mut Vec<String>) -> BTreeMap<Str
         return out;
     };
     for f in &colors.fields {
-        let Some(c) = f.value.as_block().and_then(|b| b.block("flag")) else {
+        let Some(c) = f.value.as_block().and_then(|b| b.block(which)) else {
             continue;
         };
         if let Some(rgb) = color_of(c) {

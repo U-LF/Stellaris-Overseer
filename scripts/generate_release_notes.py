@@ -1,30 +1,59 @@
 """Writes RELEASE_NOTES.md for the release workflow.
 
-Collects the commits and the code changes since the previous version tag. With
-a GEMINI_API_KEY it asks Gemini to turn them into plain-language notes for
-players; without one, or if the call fails, it lists the commit messages by
-kind instead.
+Collects what changed since the previous version tag: the commit messages
+(subject and description), the README's own wording of the changes, a list of
+every changed file, and each file's diff shortened to a fair share of one
+budget, so a big release is described from all of its changes and not just
+the first files. With a GEMINI_API_KEY it asks Gemini to turn that into
+plain-language notes for players; without one, or if every model fails, it
+lists the commit messages by kind instead.
 
 Commits come in two styles and both are sorted: the project's own plain
 sentences ("Add X", "Fix Y", "Make Z faster") by their first word, and
-prefixed ones from contributors ("feat: add X", "fix: Y") by their prefix.
-Commits that only touch CI, docs or tests are left out. Commits from someone
-else's pull request are credited to them (this needs the gh CLI and GH_TOKEN;
-without them the notes are made the same way, just without the credits).
+prefixed ones ("feat: add X", "fix: Y") by their prefix. Commits that only
+touch CI, docs or tests are left out of the notes, but everyone outside the
+project whose pull request is in the release is credited, whatever it changed
+(this needs the gh CLI and GH_TOKEN; without them the notes are made the same
+way, just without the credits).
+
+Gemini models: the Flash models the key can use are read from the API, newest
+stable first, then the "latest" alias, then Flash-Lite and a preview as a last
+resort. Limits are per model and per project
+and the API doesn't say how much is left, so each error is read instead: a
+per-minute limit waits as long as the error says and tries again, a token
+limit sends less of the diff, a used-up daily limit or a model without free
+quota moves on to the next model at once, an overloaded model is retried
+briefly and then left for the next one, and a bad key stops trying. The whole
+attempt is capped in time, so a release is never held up for long.
+
+Run it by hand to preview the notes for the next release:
+    python scripts/generate_release_notes.py --no-ai --prompt RELEASE_PROMPT.txt
+(RELEASE_NOTES.md and RELEASE_PROMPT.txt are git-ignored.)
 """
 
+import argparse
 import datetime
 import json
 import os
 import re
 import subprocess
+import sys
 import time
 
 # --- CONFIGURATION ---
 NOISE_DIRS = ['.github/', '.githooks/', '.claude/', 'scripts/', 'docs/', 'tests/', 'target/', 'output/']
-NOISE_FILES = ['README.md', 'LICENSE', '.gitignore', '.gitattributes', 'Cargo.lock']
+NOISE_PARTS = ['/tests/', '/examples/', '/benches/']
+NOISE_FILES = ['README.md', 'CONTRIBUTING.md', 'LICENSE', '.gitignore', '.gitattributes', 'Cargo.lock']
+# changed files whose diff says nothing in words: listed with their size, never quoted
+DATA_SUFFIXES = ('.json', '.lock', '.png', '.jpg', '.jpeg', '.gif', '.ico', '.svg', '.dds', '.ttf', '.woff',
+                 '.woff2', '.sav', '.zip', '.exe')
+
 FEATURES, FIXES, IMPROVEMENTS = "🚀 Features", "🐞 Bug Fixes", "🛠️ Improvements"
 CATEGORIES = [FEATURES, FIXES, IMPROVEMENTS]
+# words a heading may use for each category, as Gemini or a person might write it
+HEADING_WORDS = {FEATURES: ('features', 'new features', 'new'),
+                 FIXES: ('bug fixes', 'fixes', 'bugfixes', 'fixed'),
+                 IMPROVEMENTS: ('improvements', 'improved', 'changes', 'enhancements')}
 # prefixed commits ("feat: ..."); docs:, ci:, chore:, test:, build: and the like are left out
 PREFIXES = {'feat': FEATURES, 'feature': FEATURES, 'fix': FIXES, 'bugfix': FIXES,
             'perf': IMPROVEMENTS, 'refactor': IMPROVEMENTS, 'improve': IMPROVEMENTS}
@@ -37,45 +66,69 @@ HOUSEKEEPING = {'ci', 'cd', 'doc', 'docs', 'readme', 'release', 'bump', 'test', 
 APP_KEYWORDS = ['logic', 'fix', 'bug', 'feat', 'add', 'new', 'resolv', 'prevent', 'save', 'empire', 'planet',
                 'colony', 'colon', 'habitab', 'terraform', 'megastructure', 'research', 'tech', 'tree', 'economy',
                 'market', 'fleet', 'military', 'war', 'federation', 'brief', 'export', 'dashboard', 'alert',
-                'ui', 'view', 'accura', 'crash', 'speed', 'faster']
+                'ui', 'view', 'accura', 'crash', 'speed', 'faster', 'map']
 NOISE_KEYWORDS = ['ci', 'workflow', 'github', 'action', 'pipeline', 'devops', 'doc', 'readme', 'comment', 'manual',
                   'help', 'guide', 'wiki', 'build', 'package', 'dist', 'release', 'version', 'bump', 'test',
                   'screenshot', 'licen']
+# commit description lines that are bookkeeping, not description
+TRAILER = re.compile(r'^(co-authored-by|signed-off-by|reviewed-by|change-id|generated with)\b', re.I)
+
+# What is sent to Gemini, in characters (about 4 to a token). The code diff gets the rest of
+# PROMPT_BUDGET after the commits, README changes and file list; a token limit halves it.
+PROMPT_BUDGET = 200_000
+README_BUDGET = 12_000
+STAT_BUDGET = 8_000
+MIN_CODE_BUDGET = 8_000
+
+# Gemini
+FLASH_ALIAS = 'gemini-flash-latest'
+TOTAL_SECONDS = 420          # give up on Gemini after this long and use the commit list
+CALL_TIMEOUT_MS = 150_000    # one request
+MAX_WAIT = 65                # longest wait for a per-minute limit before moving on
+TRIES_PER_MODEL = 3
+
+
+def git(*args, default=''):
+    try:
+        return subprocess.check_output(['git', *args], stderr=subprocess.DEVNULL).decode('utf-8', errors='ignore')
+    except (OSError, subprocess.CalledProcessError):
+        return default
 
 
 def is_noise(path):
-    """Files players never see: CI, docs, tests, test snapshots and repository housekeeping."""
+    """Files players never see: CI, docs, tests, examples, test snapshots and repository housekeeping."""
     return (any(path.startswith(d) for d in NOISE_DIRS) or path in NOISE_FILES
-            or '/tests/' in path or path.endswith('.snap'))
+            or any(p in path for p in NOISE_PARTS) or path.endswith('.snap'))
 
 
-def get_last_tag():
+def is_data(path):
+    return path.lower().endswith(DATA_SUFFIXES)
+
+
+# ------------------------------------------------------------------ which release
+
+def last_tag(release_tag=None):
+    """The previous release: the newest version tag before HEAD. A stable release skips
+    pre-releases, so v1.3.0 is compared with v1.2.1, not with v1.3.0-beta."""
+    stable = not (release_tag and '-' in release_tag)
+    args = ['describe', '--tags', '--abbrev=0', '--match', 'v[0-9]*']
+    if stable:
+        args += ['--exclude', '*-*']
+    return git(*args, 'HEAD^').strip() or None
+
+
+def release_date():
+    """Today, in the time zone of the commit being released (the maintainer's), so the date
+    matches what they saw when they tagged it rather than the build machine's clock."""
+    stamp = git('log', '-1', '--format=%cI', 'HEAD').strip()
     try:
-        # The latest tag reachable from the parent of the tagged commit: the previous release.
-        return subprocess.check_output(['git', 'describe', '--tags', '--abbrev=0', 'HEAD^'],
-                                       stderr=subprocess.STDOUT).decode().strip()
-    except subprocess.CalledProcessError:
-        return None
+        tz = datetime.datetime.fromisoformat(stamp.replace('Z', '+00:00')).tzinfo
+    except ValueError:
+        tz = datetime.timezone.utc
+    return datetime.datetime.now(tz).strftime('%B %d, %Y').replace(' 0', ' ')
 
 
-def get_app_relevant_files():
-    try:
-        all_files = subprocess.check_output(['git', 'ls-files']).decode().split('\n')
-        return [f for f in all_files if f and not is_noise(f)]
-    except Exception:
-        return []
-
-
-def get_git_diff(since_tag, files):
-    if not files:
-        return ""
-    try:
-        tag_ref = since_tag if since_tag else '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
-        diff_cmd = ['git', 'diff', f'{tag_ref}..HEAD', '--'] + files
-        return subprocess.check_output(diff_cmd).decode('utf-8', errors='ignore')
-    except Exception:
-        return ""
-
+# ------------------------------------------------------------------ commits
 
 def has_word(text, words):
     """Whether the text has one of these words. Longer ones may start a word ('colon' finds 'colony');
@@ -103,6 +156,12 @@ def tidy(text):
     return text[:1].upper() + text[1:]
 
 
+def without_prefix(msg):
+    """'ci: build a macOS download (#4)' -> 'Build a macOS download'."""
+    m = re.match(r'^(\w+)(\(.*?\))?!?:\s*(.+)$', msg)
+    return tidy(m.group(3) if m else msg)
+
+
 def classify(msg, files):
     """(category, text) for a commit, or None when players wouldn't notice it."""
     is_app_relevant = any(not is_noise(f) for f in files)
@@ -121,6 +180,23 @@ def classify(msg, files):
         return None
     cat = FIXES if verb in FIX_VERBS else FEATURES if verb in FEATURE_VERBS else IMPROVEMENTS
     return cat, tidy(msg)
+
+
+def description(body):
+    """A commit's own description, without trailers such as Co-Authored-By."""
+    lines = [l.rstrip() for l in body.strip().splitlines()]
+    return '\n'.join(l for l in lines if not TRAILER.match(l.strip())).strip()
+
+
+def read_commits(since):
+    """[{sha, subject, body, files}] oldest first, merges left out."""
+    shas = git('log', '--reverse', '--no-merges', '--format=%H', f'{since}..HEAD' if since else 'HEAD').split()
+    commits = []
+    for sha in shas:
+        subject, _, body = git('show', '-s', '--format=%s%x00%b', sha).partition('\0')
+        files = [f for f in git('show', '--name-only', '--format=', sha).splitlines() if f.strip()]
+        commits.append({'sha': sha, 'subject': subject.strip(), 'body': description(body), 'files': files})
+    return commits
 
 
 def github_repo():
@@ -148,164 +224,126 @@ def pull_request_of(repo, sha):
     return (prs[0]['number'], prs[0]['user']['login']) if prs else None
 
 
-def get_processed_commits(since_tag, repo=None):
-    """{category: [text]} oldest first, and [(login, text, number)] for pull requests by others."""
-    git_cmd = ['git', 'log', '--reverse', '--no-merges', f'{since_tag}..HEAD' if since_tag else 'HEAD',
-               '--pretty=format:COMMIT:%H|%s', '--name-only']
-    processed = {cat: [] for cat in CATEGORIES}
-    credits = []
-    try:
-        output = subprocess.check_output(git_cmd).decode('utf-8', errors='ignore').strip()
-    except Exception:
-        return processed, credits
+def sort_commits(commits, repo=None, lookup=pull_request_of):
+    """({category: [text]}, {category: [(text, description)]}, credits).
 
+    The first is the commit list the fallback notes are made of, the second the same with each
+    commit's description for Gemini. Credits name everyone outside the project whose pull request
+    is in the release, including ones the notes leave out, such as a CI change."""
+    processed = {cat: [] for cat in CATEGORIES}
+    detailed = {cat: [] for cat in CATEGORIES}
+    credits = []
     owner = repo.split('/')[0].lower() if repo else None
-    for block in re.split(r'\n?COMMIT:', output):
-        if not block.strip():
-            continue
-        lines = block.strip().split('\n')
-        sha, msg = lines[0].split('|', 1)
-        files = [f for f in lines[1:] if f.strip()]
-        found = classify(msg, files)
+    for c in commits:
+        pr = lookup(repo, c['sha'])
+        if not pr:
+            m = re.search(r'\(#(\d+)\)\s*$', c['subject'])
+            pr = (int(m.group(1)), None) if m else None
+        login = pr[1] if pr else None
+        if pr and login and login.lower() != owner and not login.endswith('[bot]'):
+            credits.append((login, f"{without_prefix(c['subject'])} (#{pr[0]})", pr[0]))
+        found = classify(c['subject'], c['files'])
         if not found:
             continue
         cat, text = found
-        pr = pull_request_of(repo, sha)
-        if not pr:
-            m = re.search(r'\(#(\d+)\)\s*$', msg)
-            pr = (int(m.group(1)), None) if m else None
         if pr:
             text = f"{text} (#{pr[0]})"
-            login = pr[1]
-            if login and login.lower() != owner and not login.endswith('[bot]'):
-                credits.append((login, text, pr[0]))
         if text not in processed[cat]:
             processed[cat].append(text)
-    return processed, credits
+            detailed[cat].append((text, c['body'].strip()))
+    return processed, detailed, credits
 
 
 def credits_section(credits):
     """Thanks to everyone outside the project whose pull request is in this release."""
     if not credits:
         return ""
-    lines = []
-    for login, text, _ in sorted(set(credits), key=lambda c: c[2]):
+    seen, lines = set(), []
+    for login, text, number in sorted(credits, key=lambda c: c[2]):
+        if (login, number) in seen:
+            continue
+        seen.add((login, number))
         lines.append(f"- @{login}: {text}")
     return "### 🙌 Contributors\nThanks to everyone who sent a pull request for this release:\n" + "\n".join(lines) + "\n"
 
 
-FLASH_ALIAS = 'gemini-flash-latest'
+# ------------------------------------------------------------------ what changed in the code
+
+EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 
 
-def pick_models(client):
-    """Gemini Flash models this key can use, best first.
-
-    Model names change as Google releases and retires models, so they are read
-    from the API instead of hard-coded: the "latest" alias first, then stable
-    Flash models newest first, then preview ones. GEMINI_MODEL overrides it.
-    """
-    override = os.getenv("GEMINI_MODEL", "").strip()
-    if override:
-        return [override]
-    try:
-        names = [m.name.split('/')[-1] for m in client.models.list()
-                 if 'generateContent' in (m.supported_actions or [])]
-    except Exception as e:
-        print(f"[WARNING] Could not list Gemini models ({e}). Trying {FLASH_ALIAS}.")
-        return [FLASH_ALIAS]
-
-    def version(name):
-        m = re.match(r'^gemini-(\d+)(?:\.(\d+))?-flash', name)
-        return (int(m.group(1)), int(m.group(2) or 0)) if m else (0, 0)
-
-    stable = [n for n in names if re.fullmatch(r'gemini-\d+(\.\d+)?-flash', n)]
-    preview = [n for n in names if re.fullmatch(r'gemini-\d+(\.\d+)?-flash-preview(-[\w-]+)?', n)]
-    ordered = ([FLASH_ALIAS] if FLASH_ALIAS in names else []) \
-        + sorted(stable, key=version, reverse=True) \
-        + sorted(preview, key=version, reverse=True)
-    if not ordered:
-        print(f"[WARNING] No Gemini Flash model found among {len(names)} models. Trying {FLASH_ALIAS}.")
-        return [FLASH_ALIAS]
-    return ordered[:4]
+def changed_files(since):
+    """[(path, added, removed, binary)] for the app's files that changed since the tag."""
+    out = git('diff', '--numstat', '-M', f'{since or EMPTY_TREE}..HEAD')
+    files = []
+    for line in out.splitlines():
+        parts = line.split('\t')
+        if len(parts) != 3:
+            continue
+        added, removed, path = parts
+        if '=>' in path:  # a rename: "dir/{old => new}.rs" or "old => new"
+            path = re.sub(r'\{[^{}]*=> ([^{}]*)\}', r'\1', path)
+            path = path.split(' => ')[-1].replace('//', '/')
+        if is_noise(path):
+            continue
+        binary = added == '-'
+        files.append((path, 0 if binary else int(added), 0 if binary else int(removed), binary))
+    return files
 
 
-def generate_ai_notes(diff, commit_summary, api_key, features=""):
-    if not api_key:
-        print("[INFO] No GEMINI_API_KEY found. Skipping AI generation.")
-        return None
-    if not diff and not commit_summary:
-        print("[INFO] No changes found to summarize. Skipping AI.")
-        return None
-    try:
-        from google import genai
-        from google.genai import types
-    except ImportError:
-        print("[WARNING] google-genai is not installed. Skipping AI generation.")
-        return None
+def file_list(files):
+    """One line per changed file, biggest first: what Gemini sees of every file, even cut ones."""
+    rows = sorted(files, key=lambda f: -(f[1] + f[2]))
+    lines = [f"{p} ({'binary' if b else f'+{a} -{r}'}){' [data]' if is_data(p) and not b else ''}"
+             for p, a, r, b in rows]
+    kept, size = [], 0
+    for line in lines:
+        if size + len(line) + 1 > STAT_BUDGET:
+            kept.append(f"[... {len(lines) - len(kept)} more files]")
+            break
+        kept.append(line)
+        size += len(line) + 1
+    return '\n'.join(kept)
 
-    try:
-        # v1beta serves every model, including the "-latest" aliases that the stable v1 API lacks.
-        client = genai.Client(api_key=api_key, http_options=types.HttpOptions(api_version='v1beta'))
-    except Exception as e:
-        print(f"[ERROR] Could not start the Gemini client: {e}")
-        return None
-    models = pick_models(client)
-    print(f"[INFO] Gemini models to try: {', '.join(models)}")
 
-    first_release = ""
-    if features:
-        first_release = f"""
-            3. FIRST RELEASE: there is no earlier release, so the changes above are the whole app. Use this
-            feature list from the README to describe what the app offers, under 🚀 Features:
-            {features[:4000]}
-"""
-    prompt = f"""
-            You are a senior product manager. Generate professional, user-friendly release notes for "Stellaris Overseer",
-            a read-only companion app for the game Stellaris that shows a dashboard of the player's empire from their saves.
+def shorten(text, limit):
+    """The text cut at a line end to at most `limit` characters, saying how much was left out."""
+    if len(text) <= limit:
+        return text
+    cut = text[:max(limit - 40, 0)]
+    cut = cut[:cut.rfind('\n') + 1] if '\n' in cut else cut
+    return cut + f"[... {text.count(chr(10)) - cut.count(chr(10))} more lines]\n"
 
-            INPUT DATA:
-            1. GIT DIFF (Technical changes):
-            {diff[:30000]}
 
-            2. COMMIT MESSAGES (Developer intent, already grouped by kind; a "(#2)" at the end is a pull request):
-            {commit_summary}
-{first_release}
-            STRICT RULES FOR CONTENT:
-            - Use ONLY simple, non-technical language that a regular Stellaris player would understand.
-            - NEVER mention code terms, function names, file names, or technical jargon (e.g., no 'refactored', 'struct', 'parser', 'serde').
-            - Focus on the practical BENEFIT to the player (e.g., "You can now see X" or "Fixed wrong Y on the Z view").
-            - Categories: 🚀 Features, 🐞 Bug Fixes, 🛠️ Improvements (Use 'Improvements' instead of 'Refactors' for users).
-            - Keep a pull request number such as (#2) at the end of the bullet it belongs to.
-            - Do NOT add a contributors or thanks section; it is added separately.
-            - Format: Return ONLY the categories and bullet points. No intro or outro.
-            """
+def fair_share(sections, budget):
+    """Fit [(name, text)] into `budget` characters: small sections whole, the big ones sharing
+    what's left equally. Returns the texts in the order given."""
+    fitted, left = {}, budget
+    order = sorted(range(len(sections)), key=lambda i: len(sections[i][1]))
+    for n, i in enumerate(order):
+        share = left // (len(order) - n)
+        fitted[i] = shorten(sections[i][1], share)
+        left -= len(fitted[i])
+    return [fitted[i] for i in range(len(sections))]
 
-    for model in models:
-        # Retry once on a transient error (rate limit, overload); move to the next model if this one is missing.
-        for attempt in range(2):
-            try:
-                if attempt > 0:
-                    print(f"[INFO] Retrying {model} (Attempt {attempt + 1})...")
-                    time.sleep(10)  # Longer wait for quota reset
-                print(f"[INFO] Contacting Google Gemini API ({model}) for synthesis...")
-                response = client.models.generate_content(model=model, contents=prompt)
-                text = (response.text or "").strip()
-                if text:
-                    return text
-                print(f"[WARNING] {model} returned no text.")
-                break
-            except Exception as e:
-                msg = str(e)
-                if "404" in msg or "NOT_FOUND" in msg:
-                    print(f"[WARNING] {model} is not available ({msg[:200]}). Trying the next model.")
-                    break
-                if any(code in msg for code in ("429", "500", "503", "RESOURCE_EXHAUSTED", "UNAVAILABLE")) and attempt == 0:
-                    print(f"[WARNING] API encountered an issue ({msg[:200]}). Waiting to retry...")
-                    continue
-                print(f"[ERROR] Gemini API call failed: {msg[:300]}")
-                return None
-    print("[ERROR] No Gemini model produced release notes.")
-    return None
+
+def code_diff(since, files, budget):
+    """Each changed code file's diff, every file getting a fair share of `budget`."""
+    sections = []
+    for path, _, _, binary in files:
+        if binary or is_data(path):
+            continue
+        d = git('diff', '-U2', '--no-color', f'{since or EMPTY_TREE}..HEAD', '--', path)
+        if d.strip():
+            sections.append((path, d))
+    return ''.join(fair_share(sections, budget))
+
+
+def readme_changes(since):
+    """What the README says differently: the project's own plain description of new features."""
+    if not since:
+        return ''
+    return shorten(git('diff', '-U1', '--no-color', f'{since}..HEAD', '--', 'README.md'), README_BUDGET)
 
 
 def readme_features():
@@ -319,53 +357,374 @@ def readme_features():
         return ""
 
 
-def generate_notes():
-    last_tag = get_last_tag()
-    api_key = os.getenv("GEMINI_API_KEY")
+# ------------------------------------------------------------------ the prompt
 
-    print(f"[INFO] Analyzing repository state since: {last_tag if last_tag else 'beginning'}")
-
-    # Pre-process commit data
-    commits_data, credits = get_processed_commits(last_tag, github_repo())
-    commit_summary = ""
-    for cat, items in commits_data.items():
+def commit_text(detailed):
+    out = []
+    for cat, items in detailed.items():
         if items:
-            commit_summary += f"{cat}:\n" + "\n".join([f"- {i}" for i in items]) + "\n"
+            out.append(f"{cat}:")
+            for text, body in items:
+                out.append(f"- {text}")
+                out.extend(f"    {l}" for l in body.splitlines() if l.strip())
+    return '\n'.join(out)
 
-    # Fetch code diffs for AI analysis
-    app_files = get_app_relevant_files()
-    diff = get_git_diff(last_tag, app_files)
 
-    # Attempt AI synthesis
-    ai_body = generate_ai_notes(diff, commit_summary, api_key, "" if last_tag else readme_features())
+class Material:
+    """Everything the notes are written from. `code` is made again at a smaller size when a
+    model's token limit says the prompt is too big."""
 
-    if ai_body and any(mark in ai_body for mark in ("###", *(c.split()[0] for c in CATEGORIES))):
-        print("[SUCCESS] Release notes synthesized by Gemini.")
+    def __init__(self, since, detailed, first_release_features=''):
+        self.since = since
+        self.commits = commit_text(detailed)
+        self.readme = readme_changes(since)
+        self.files = changed_files(since)
+        self.file_list = file_list(self.files)
+        self.features = first_release_features
+        self.code_budget = max(PROMPT_BUDGET - len(self.commits) - len(self.readme) - len(self.file_list)
+                               - len(self.features) - 4000, MIN_CODE_BUDGET)
+        self._code = None
+
+    def code(self):
+        if self._code is None:
+            self._code = code_diff(self.since, self.files, self.code_budget)
+        return self._code
+
+    def shrink(self):
+        """Halve the code diff; False when it can't get smaller."""
+        if self.code_budget <= MIN_CODE_BUDGET:
+            return False
+        self.code_budget = max(self.code_budget // 2, MIN_CODE_BUDGET)
+        self._code = None
+        return True
+
+    def empty(self):
+        return not (self.commits or self.files or self.features)
+
+    def prompt(self):
+        first = ''
+        if self.features:
+            first = f"""
+FIRST RELEASE: there is no earlier release, so this is the whole app. Describe what it offers, under
+"### 🚀 Features" only, from this feature list in the README:
+{self.features}
+"""
+        return f"""You write the release notes for "Stellaris Overseer", a free, read-only companion app for the game
+Stellaris. It reads the player's saves and their installed game files and shows their empire on a local
+dashboard in the browser. Write the notes for players, not for developers.
+
+COMMITS (grouped by kind; "(#2)" at the end is a pull request; indented lines are the commit's own description):
+{self.commits or '(none)'}
+
+README CHANGES (the project's own plain-language description of its features; "+" lines were added):
+{self.readme or '(none)'}
+
+CHANGED FILES (every one, biggest change first; [data] files are tables the app reads):
+{self.file_list or '(none)'}
+
+CODE CHANGES (each file's diff, shortened to fit; "[... N more lines]" marks a cut):
+{self.code() or '(none)'}
+{first}
+RULES:
+- Use plain words a Stellaris player understands. Never mention code, file names, functions, crates, modules,
+  tests, CI, builds or refactoring.
+- Say what the player can now do or see, and for a fix what was wrong before.
+- Only list changes the material above shows. Don't invent anything, and don't pad with generic lines such as
+  "performance improvements" or "minor bug fixes".
+- Put related changes in one bullet. Start each bullet with a short bold name, then a colon and one or two
+  sentences: "- **Galaxy map**: ...".
+- Leave out changes players would never notice.
+- Keep a pull request number such as (#2) at the end of the bullet it belongs to.
+- Use exactly these headings, in this order, and only the ones with bullets under them:
+  ### 🚀 Features
+  ### 🐞 Bug Fixes
+  ### 🛠️ Improvements
+- Return only the headings and bullets: no title, intro, outro, contributors or thanks section, no code fences.
+"""
+
+
+# ------------------------------------------------------------------ Gemini
+
+def pick_models(client):
+    """Gemini models to try, best first: stable Flash models newest first, then the "latest" Flash
+    alias (Google may point it at a preview, whose limits are tighter, so it comes after the stable
+    ones), then stable Flash-Lite (lower quality, but its limits are its own), then a Flash preview.
+    Read from the API because model names change as Google releases and retires models.
+    GEMINI_MODEL (one name or a comma-separated list) overrides it.
+    Returns (models, error): error is the API error when even listing failed."""
+    override = [m.strip() for m in os.getenv("GEMINI_MODEL", "").split(',') if m.strip()]
+    if override:
+        return override, None
+    try:
+        names = [m.name.split('/')[-1] for m in client.models.list()
+                 if 'generateContent' in (m.supported_actions or [])]
+    except Exception as e:
+        print(f"[WARNING] Could not list Gemini models ({str(e)[:200]}).")
+        return [FLASH_ALIAS], e
+
+    def version(name):
+        m = re.match(r'^gemini-(\d+)(?:\.(\d+))?-flash', name)
+        return (int(m.group(1)), int(m.group(2) or 0)) if m else (0, 0)
+
+    stable = sorted((n for n in names if re.fullmatch(r'gemini-\d+(\.\d+)?-flash', n)), key=version, reverse=True)
+    lite = sorted((n for n in names if re.fullmatch(r'gemini-\d+(\.\d+)?-flash-lite', n)), key=version, reverse=True)
+    preview = sorted((n for n in names if re.fullmatch(r'gemini-\d+(\.\d+)?-flash-preview(-[\w-]+)?', n)),
+                     key=version, reverse=True)
+    ordered = stable[:3] + ([FLASH_ALIAS] if FLASH_ALIAS in names else []) + lite[:2] + preview[:1]
+    if not ordered:
+        print(f"[WARNING] No Gemini Flash model found among {len(names)} models. Trying {FLASH_ALIAS}.")
+        return [FLASH_ALIAS], None
+    return ordered, None
+
+
+def error_parts(e):
+    """(HTTP code, status, message, [quota violations], retry delay in seconds or None) of an API error."""
+    code = getattr(e, 'code', None)
+    status = (getattr(e, 'status', None) or '').upper()
+    message = getattr(e, 'message', None) or str(e)
+    details = getattr(e, 'details', None)
+    violations, delay = [], None
+    err = details.get('error', details) if isinstance(details, dict) else {}
+    for d in (err.get('details') or []) if isinstance(err, dict) else []:
+        if not isinstance(d, dict):
+            continue
+        kind = d.get('@type', '')
+        if kind.endswith('QuotaFailure'):
+            violations += [v for v in d.get('violations', []) if isinstance(v, dict)]
+        elif kind.endswith('RetryInfo'):
+            m = re.match(r'^\s*([\d.]+)\s*s', str(d.get('retryDelay', '')))
+            delay = float(m.group(1)) if m else None
+    if delay is None:
+        m = re.search(r'retry in ([\d.]+)\s*s', message, re.I)
+        delay = float(m.group(1)) if m else None
+    return code, status, message, violations, delay
+
+
+def judge(e, tries):
+    """What to do after a failed call: ('retry', wait), ('shrink', wait), ('next', 0) or ('stop', 0),
+    with a short reason for the log. `tries` is how many calls this model has had."""
+    code, status, message, violations, delay = error_parts(e)
+    text = message.lower()
+    quota = ' '.join(f"{v.get('quotaId', '')} {v.get('quotaMetric', '')}" for v in violations).lower()
+    if code == 429 or status == 'RESOURCE_EXHAUSTED':
+        if any(str(v.get('quotaValue', '')).strip() == '0' for v in violations) or 'limit: 0' in text:
+            return 'next', 0, 'this model has no free quota'
+        if 'perday' in quota or 'per_day' in quota or 'daily' in text or 'per day' in text:
+            return 'next', 0, "today's limit for this model is used up"
+        wait = delay if delay is not None else 20 * tries
+        if wait > MAX_WAIT:
+            return 'next', 0, f'limited for {wait:.0f}s'
+        if 'token' in quota or 'token' in text:
+            return 'shrink', wait, 'too many input tokens a minute'
+        return 'retry', wait, 'too many requests a minute'
+    # a wrong key comes back as 400 INVALID_ARGUMENT with reason API_KEY_INVALID on the Gemini API
+    bad_key = 'api_key_invalid' in str(getattr(e, 'details', '')).lower() or \
+        ('api key' in text and ('not valid' in text or 'invalid' in text or 'expired' in text))
+    if code in (401, 403) or status in ('UNAUTHENTICATED', 'PERMISSION_DENIED') or bad_key:
+        return 'stop', 0, 'the API key was refused'
+    if code == 404 or status == 'NOT_FOUND':
+        return 'next', 0, 'model not available'
+    if code == 400 or status in ('INVALID_ARGUMENT', 'FAILED_PRECONDITION'):
+        if 'token' in text and ('exceed' in text or 'too long' in text or 'limit' in text):
+            return 'shrink', 0, 'prompt too long for this model'
+        return 'next', 0, 'request refused'
+    if code in (408, 500, 502, 503, 504, 529) or status in ('UNAVAILABLE', 'INTERNAL', 'DEADLINE_EXCEEDED'):
+        return 'retry', delay if delay is not None else 10 * tries, 'overloaded'
+    # no HTTP status: network trouble or a timeout
+    return 'retry', 5 * tries, 'no answer'
+
+
+def heading_category(words):
+    """Which of the three sections a heading's words mean: a category, 'drop' for a contributors
+    or thanks section, or None for anything else (a title such as "Release notes")."""
+    if re.search(r'contributor|thank|credit|acknowledg', words):
+        return 'drop'
+    if re.search(r'\bfix|\bbug', words):
+        return FIXES
+    if re.search(r'feature|\bnew\b|\badded\b', words):
+        return FEATURES
+    if re.search(r'improve|change|enhance|tweak|polish|update', words):
+        return IMPROVEMENTS
+    return None
+
+
+def tidy_notes(text):
+    """Gemini's notes rewritten into the three sections, each once, in a fixed order, with the
+    headings written one way (### and the emoji). Code fences, titles and any contributors section
+    are removed, and headings Gemini words its own way ("**Bug fixes:**", "## What's new") are
+    sorted by their words. None when there is no bullet in it."""
+    if not text:
+        return None
+    text = re.sub(r'^\s*```[\w-]*\s*\n|\n\s*```\s*$', '', text.strip())
+    sections = {cat: [] for cat in CATEGORIES}
+    loose = []
+    current = loose
+    for line in text.splitlines():
+        stripped = line.strip()
+        is_bullet = re.match(r'\s*[-*+]\s', line) is not None
+        words = re.sub(r'^[^A-Za-z]+', '', re.sub(r'[#*_:\s]+$', '', re.sub(r'^[#\s*_]+', '', stripped))).lower()
+        hashed = stripped.startswith('#')
+        bold_line = re.fullmatch(r'(\*\*|__)[^*_]+(\*\*|__):?', stripped) is not None
+        named = words in sum(HEADING_WORDS.values(), ())
+        if not is_bullet and (hashed or ((bold_line or named) and len(words) < 40)):
+            cat = heading_category(words)
+            if cat == 'drop':
+                current = None
+                continue
+            if cat:
+                current = sections[cat]
+                continue
+            if hashed:
+                # a title or a heading of its own: dropped, and it ends a contributors section
+                current = loose if current is None else current
+                continue
+            # a bold line that names no section is ordinary text
+        if current is None or not stripped:
+            continue
+        current.append(line.rstrip())
+    parts = ['\n'.join(loose)] if loose else []
+    parts += [f"### {cat}\n" + '\n'.join(lines) for cat, lines in sections.items() if lines]
+    body = '\n\n'.join(parts).strip()
+    if not re.search(r'^\s*[-*+]\s+\S', body, re.M):
+        return None
+    if loose:
+        print("[WARNING] Some notes came without a heading; they are kept at the top.")
+    return body + '\n'
+
+
+def generate_ai_notes(material, api_key, client=None, sleep=time.sleep, clock=time.monotonic):
+    """Release notes from Gemini, or None. `client`, `sleep` and `clock` are for tests."""
+    if not api_key and client is None:
+        print("[INFO] No GEMINI_API_KEY found. Skipping AI generation.")
+        return None
+    if material.empty():
+        print("[INFO] No changes found to summarize. Skipping AI.")
+        return None
+    if client is None:
+        try:
+            from google import genai
+            from google.genai import types
+        except ImportError:
+            print("[WARNING] google-genai is not installed. Skipping AI generation.")
+            return None
+        try:
+            # v1beta serves every model, including the "-latest" aliases that the stable v1 API lacks.
+            # The SDK makes one attempt per call by default; the retries below decide everything.
+            client = genai.Client(api_key=api_key, http_options=types.HttpOptions(
+                api_version='v1beta', timeout=CALL_TIMEOUT_MS))
+        except Exception as e:
+            print(f"[ERROR] Could not start the Gemini client: {e}")
+            return None
+
+    start = clock()
+    models, list_error = pick_models(client)
+    if list_error is not None and judge(list_error, 1)[0] == 'stop':
+        print("[ERROR] The API key was refused while listing models. Skipping AI generation.")
+        return None
+    print(f"[INFO] Gemini models to try: {', '.join(models)}")
+    log = []
+    for model in models:
+        tries = 0
+        while tries < TRIES_PER_MODEL:
+            if clock() - start > TOTAL_SECONDS:
+                print(f"[ERROR] Gave up on Gemini after {TOTAL_SECONDS}s. Tried: {'; '.join(log)}")
+                return None
+            tries += 1
+            prompt = material.prompt()
+            print(f"[INFO] Asking {model} (try {tries}, {len(prompt):,} characters)...")
+            try:
+                response = client.models.generate_content(model=model, contents=prompt)
+            except Exception as e:
+                action, wait, why = judge(e, tries)
+                code = getattr(e, 'code', None) or type(e).__name__
+                print(f"[WARNING] {model}: {code} {why}. {str(e)[:240]}")
+                log.append(f"{model}: {why}")
+                if action == 'stop':
+                    print("[ERROR] Stopping: other models would be refused too.")
+                    return None
+                if action == 'next':
+                    break
+                if action == 'shrink' and not material.shrink():
+                    break
+                if tries >= TRIES_PER_MODEL or clock() - start + wait > TOTAL_SECONDS:
+                    break
+                if wait:
+                    print(f"[INFO] Waiting {wait:.0f}s before trying {model} again.")
+                    sleep(wait)
+                continue
+            notes = tidy_notes(getattr(response, 'text', None))
+            # The API doesn't document any header for the quota left; log one if it ever sends it.
+            headers = getattr(getattr(response, 'sdk_http_response', None), 'headers', None) or {}
+            limits = {k: v for k, v in dict(headers).items() if 'ratelimit' in k.lower() or 'quota' in k.lower()}
+            if limits:
+                print(f"[INFO] Limit headers from {model}: {limits}")
+            if notes:
+                usage = getattr(response, 'usage_metadata', None)
+                tokens = getattr(usage, 'prompt_token_count', None)
+                print(f"[SUCCESS] Notes written by {model}" + (f" from {tokens:,} prompt tokens." if tokens else "."))
+                return notes
+            print(f"[WARNING] {model} returned no usable notes.")
+            log.append(f"{model}: no usable notes")
+            break
+    print(f"[ERROR] No Gemini model produced release notes. Tried: {'; '.join(log) or 'nothing'}")
+    return None
+
+
+# ------------------------------------------------------------------ putting it together
+
+def fallback_notes(processed):
+    body = ""
+    for cat, items in processed.items():
+        if items:
+            body += f"### {cat}\n" + "".join(f"- {item}\n" for item in items) + "\n"
+    return body
+
+
+def generate_notes(since=None, release_tag=None, api_key=None, repo=None, client=None, use_ai=True):
+    since = since or last_tag(release_tag)
+    print(f"[INFO] Analyzing repository state since: {since if since else 'beginning'}")
+    commits = read_commits(since)
+    processed, detailed, credits = sort_commits(commits, repo)
+    material = Material(since, detailed, '' if since else readme_features())
+    print(f"[INFO] {len(commits)} commits, {len(material.files)} changed app files, "
+          f"{len(material.prompt()):,} characters for Gemini.")
+
+    ai_body = generate_ai_notes(material, api_key, client) if use_ai else None
+    if ai_body:
         body = ai_body
     else:
         print("[INFO] Falling back to rule-based filtering logic.")
-        body = ""
-        for cat, items in commits_data.items():
-            if items:
-                body += f"### {cat}\n"
-                for item in items:
-                    body += f"- {item}\n"
-                body += "\n"
+        body = fallback_notes(processed)
 
-    now = datetime.datetime.now().strftime('%B %d, %Y')
-    final_notes = f"## 📦 Release ({now})\n\n"
-    if not body.strip():
-        final_notes += "No major application changes in this release."
-    else:
-        final_notes += body.rstrip() + "\n"
+    notes = f"## 📦 Release ({release_date()})\n\n"
+    notes += (body.rstrip() + "\n") if body.strip() else "No major application changes in this release.\n"
     if credits:
-        final_notes += "\n" + credits_section(credits)
+        notes += "\n" + credits_section(credits)
+    return notes
 
-    return final_notes
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    ap.add_argument('--since', help='previous release tag (default: the newest version tag before HEAD)')
+    ap.add_argument('--out', default='RELEASE_NOTES.md', help='file to write (default RELEASE_NOTES.md)')
+    ap.add_argument('--no-ai', action='store_true', help="don't ask Gemini; list the commits")
+    ap.add_argument('--prompt', metavar='FILE', help='also write what would be sent to Gemini to FILE')
+    args = ap.parse_args(argv)
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(encoding='utf-8')
+
+    repo = github_repo()
+    if args.prompt:
+        since = args.since or last_tag(os.getenv('RELEASE_TAG'))
+        _, detailed, _ = sort_commits(read_commits(since), repo, lookup=lambda r, s: None)
+        with open(args.prompt, 'w', encoding='utf-8') as f:
+            f.write(Material(since, detailed, '' if since else readme_features()).prompt())
+    notes = generate_notes(args.since, os.getenv('RELEASE_TAG'), os.getenv('GEMINI_API_KEY'), repo,
+                           use_ai=not args.no_ai)
+    with open(args.out, 'w', encoding='utf-8') as f:
+        f.write(notes)
+    print(f"[INFO] Final release notes written to {args.out}")
 
 
 if __name__ == "__main__":
-    notes = generate_notes()
-    with open("RELEASE_NOTES.md", "w", encoding="utf-8") as f:
-        f.write(notes)
-    print("[INFO] Final release notes written to RELEASE_NOTES.md")
+    main()

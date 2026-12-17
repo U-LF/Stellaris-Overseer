@@ -86,6 +86,20 @@ impl Gamestate {
         }
     }
 
+    /// Parses every top-level value written under `key` (keys like `nebula`
+    /// repeat once per entry).
+    pub fn parse_top_all(&self, key: &str) -> Result<Vec<Node>> {
+        let Some(ix) = self.top_index.get(key) else {
+            return Ok(Vec::new());
+        };
+        ix.iter()
+            .map(|&i| {
+                parse_value(&self.data[self.top[i].value.clone()])
+                    .map_err(|err| OverseerError::format(key, err.to_string()))
+            })
+            .collect()
+    }
+
     /// Finds the entry at `path` (each element a key inside the previous block).
     fn find(&self, path: &[&str]) -> Result<Option<RawEntry>> {
         let Some((first, rest)) = path.split_first() else {

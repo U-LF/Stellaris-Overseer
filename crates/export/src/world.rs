@@ -803,6 +803,10 @@ pub struct Megastructures {
     pub modifiers: Vec<MegaModifier>,
     /// The prices every value here uses.
     pub market: MarketView,
+    /// Every stage of each Dyson Swarm and Arc Furnace already standing anywhere in the galaxy,
+    /// valued as if it were yours: (family, system id) → stages. For the galaxy map, not the report.
+    #[serde(skip)]
+    pub site_ladders: BTreeMap<(String, u64), Vec<StageRow>>,
 }
 
 /// A megastructure modifier: its key, the total, and (source name, amount).
@@ -2347,6 +2351,7 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
     };
     let alloy_income = e.net.get("alloys").copied().filter(|v| *v > 0.0);
     let mut catalog = Vec::new();
+    let mut site_ladders: BTreeMap<(String, u64), Vec<StageRow>> = BTreeMap::new();
     for (fam, explicit, rule) in FAMILIES {
         let chain = stages_of(game, fam, explicit);
         if chain.is_empty() {
@@ -2566,6 +2571,15 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
                 galaxy: finish(g, 8),
             })
         };
+        if site_valued {
+            for b in all_bodies
+                .iter()
+                .copied()
+                .filter(|b| b.mega_kinds.iter().any(|k| family_of(k) == *fam))
+            {
+                site_ladders.insert((fam.to_string(), sys_of(b)), ladder_at(b).0);
+            }
+        }
         let sites = places.as_ref().map(|p| p.yours.total);
         let site_rule = match *rule {
             "star_deposit" => "A single star with a mining or research deposit, not a black hole, neutron star, pulsar or unstable star, with no megastructure on it",
@@ -2834,6 +2848,7 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
             })
             .collect(),
         },
+        site_ladders,
     }
 }
 

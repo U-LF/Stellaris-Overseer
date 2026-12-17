@@ -4,7 +4,7 @@
 
 **A read-only companion for Stellaris. It reads your saves and the game files and shows your whole empire on one local dashboard.**
 
-Plan megastructures, find worlds to settle, check who would fight a war, and browse a tech tree that knows your save.
+Plan megastructures, find worlds to settle, check who would fight a war, read the galaxy map for threats and chokepoints, and browse a tech tree that knows your save.
 It also builds a status brief you can paste into any AI chat.
 
 [![Stellaris 4.6.2](https://img.shields.io/badge/Stellaris-4.6.2%20Corona%20Borealis-8b1a1a)](#compatibility)
@@ -41,7 +41,7 @@ It also builds a status brief you can paste into any AI chat.
 
 | | |
 |---|---|
-| **Live dashboard** | Follows your newest save and autosave and refreshes within seconds of the game writing one. Eight views, keyboard driven (keys 1 to 8). It prints in your empire's own flag colours, with your real flag pattern on the overview. |
+| **Live dashboard** | Follows your newest save and autosave and refreshes within seconds of the game writing one. Nine views, keyboard driven (keys 1 to 9). It prints in your empire's own flag colours, with your real flag pattern on the overview. |
 | **Wire control** | The small table in the masthead: which save to read (follow the newest, or pick any save from a list by day), whose side to see (view the game as any empire; in multiplayer it asks once which empire is yours), and how things are shown (durations in years and months or in decimal years; other empires in full, only as far as your intel reaches, or hidden). Its foot shows your version and how updates arrive. |
 | **Needs attention** | Alerts that follow the game's own thresholds: resources about to run out, war exhaustion in your wars, unstable or crime-ridden colonies, housing and amenity shortages, idle research, capacity over the limit, and pops idle while jobs stay open. Repeated problems collapse into one line. |
 | **Economy** | Every resource's income and spending by source, which colonies make or use it, and your policies and edicts. |
@@ -49,6 +49,7 @@ It also builds a status brief you can paste into any AI chat.
 | **Megastructures** | Yours, stage by stage, with output, upkeep, value and payback. What to build next, ranked by value, with the best sites in your borders, your neighbours' and the rest of the galaxy, plus what's still locked and what unlocks it. |
 | **Military** | Fleet power per fleet, hull mix, stations, civilian fleets, starbases and outposts. |
 | **Empires and war check** | Every empire grouped as normal, fallen or marauder, with fleet power, hulls, ship designs and their loadouts, species and habitability, planets and resources. **War check** shows who would fight on each side if you declared war on one of them, following the game's own rules for federations, defensive pacts, guarantees, overlords and subjects. With **Your intel only** on, each empire shows only what your intel on it would show in-game, with an intel ladder of what unlocks next. |
+| **Galaxy map** | The whole galaxy from your save, in layers for what you're using it for. **Threats**: who to fortify against, who to watch and who to ignore, with fallen empires, marauders and the Great Khan in the picture. **Defence**: where your forts stand, which are defence ports, shipyards or anchorages, and the chokepoints and backups worth holding. **Politics**: wars and who is getting ready for one, with each side marked. **Resources**, **Megastructures** (worth taking or not), **Monsters** (strength, what hurts them, and what your empire can do with them) and **Gates** (wormholes, L-Gates, gateways). Click any system for what's in it and the safest route there. |
 | **Research and tech tree** | What each tech costs *your* empire and how long it will take at your research income and speed bonuses. A left-to-right tech tree with real icons, which techs you can get, why some may be unavailable, what each tech does and unlocks, and for dangerous techs what the danger is. |
 | **Status brief** | One click copies your empire's state as Markdown or JSON, ready to paste into any AI chat. Pick the sections; `export.toml` controls the detail. |
 | **Offline tech tree page** | `techtree.html` is a single self-contained file that works without the app. |
@@ -64,6 +65,13 @@ It also builds a status brief you can paste into any AI chat.
 | ![Tech tree](docs/screenshots/tech-tree.png) **Tech tree**: a tech's cost, effects and dangers. | ![Copy brief](docs/screenshots/copy-brief.png) **Copy brief**: Markdown or JSON for any AI chat. |
 | ![Wire control](docs/screenshots/wire-control.png) **Wire control**: pick the save, whose side to see, how things are shown, and how updates arrive. | ![Your intel only](docs/screenshots/intel.png) **Your intel only**: other empires as far as your intel reaches, and what unlocks next. |
 | ![Updates](docs/screenshots/updates.png) **Updates**: a new version's notes, and Update now. | |
+
+### The galaxy map
+
+| | |
+|---|---|
+| ![Map: threats](docs/screenshots/map-threats.png) **Threats**: who to fortify against, watch or ignore, what to do next, and what's coming. | ![Map: defence](docs/screenshots/map-defence.png) **Defence**: your forts by role, and the chokepoints and backups to hold. |
+| ![Map: politics](docs/screenshots/map-politics.png) **Politics**: every war and war plan, and who stands on which side. | ![Map: monsters](docs/screenshots/map-monsters.png) **Monsters**: how strong they are, what hurts them, and what your empire can do with them. |
 
 ### Your empire, your colours
 
@@ -82,7 +90,7 @@ The dashboard takes its colours from your empire's flag, and the overview shows 
 | **Platform** | Windows 10/11 with the Steam version of the game. The game folder and save folders (Documents and Steam Cloud) are found automatically. **macOS** (Apple Silicon and Intel) with the Steam version: Steam is found in `~/Library/Application Support/Steam`, and the game and saves from there. |
 | **DLC** | Uses the DLC the save records. List DLC you don't own in the config so locked techs are marked correctly. |
 | **Mods** | **Not supported yet.** Definitions come from the base game only, so a modded game can show missing techs, raw names or wrong values. |
-| **Saves** | Regular single-player saves and autosaves. Tested on a 2200 start, a 2264 mid-game and a 2303 late-game save. The dashboard is also checked as 13 different empires from the late-game save, including hive minds, megacorporations and void dwellers. |
+| **Saves** | Single-player and multiplayer saves, and autosaves. In multiplayer it asks once which empire is yours. Tested on a 2200 start, a 2264 mid-game and a 2303 late-game save, and a 4.5.4 multiplayer save. The dashboard is also checked as 13 different empires from the late-game save, including hive minds, megacorporations and void dwellers. |
 
 ## Safety
 
@@ -159,9 +167,10 @@ stellaris-overseer techtree --open
 
 ### Dashboard tips
 
-- **Keys:** `1`–`8` switch views, `O` opens wire control, `E` shows your version and what's new, `/` searches, `Esc` closes, `?` shows every shortcut.
+- **Keys:** `1`–`9` switch views, `O` opens wire control, `E` shows your version and what's new, `/` searches, `Esc` closes, `?` shows every shortcut.
 - Click anything for its details: a colony, a megastructure, an empire, a tech.
 - Wire control (the table at the top right, or `O`) pins an older save or goes back to following the newest, switches whose empire you see, and changes how durations and other empires are shown. Your display choices are remembered in the browser.
+- **Map:** pick a layer on the left. Click a system, empire, move or creature to zoom to it; `Esc` closes the system card. **System names** under the key turns every name on.
 - **Tech tree:** click a tech to light its path back to the start in gold and its next steps in blue. The round button on a card folds the branch after it. Drag to move, `Ctrl` + wheel to zoom, **Hide researched** shows only what you can still get.
 
 ## The status brief
@@ -185,6 +194,7 @@ Markdown is the compact choice for chats (about 80,000 characters for a late-gam
 - **From the game files:** names, icons, tech prerequisites, costs, effects, megastructure stages and placement rules come from your installed game, read once per game version and cached.
 - **Worked out for your empire:** a tech's cost and research time for you, habitability of worlds you haven't settled, megastructure output, cost, upkeep, build time and value, terraforming cost and time, and the war check. Each starts from the game's own files and rules and then applies your empire's modifiers, the way the game adds them up: researched techs (with repeatable levels), traditions, ascension perks, civics and origin, ethics, authority, policies, edicts, modifiers on your empire, and your council (each seat's bonus × its leader's skill, plus every councillor's and the ruler's traits). Where a number uses bonuses, the view or brief lists them by name.
 - **Checked against the save:** computed habitability matches what the game records on your own colonies; research speed matches the progress between consecutive autosaves; megastructure upkeep matches the budget's Megastructures line; station output is calibrated from the save's own mining income.
+- **Map advice:** who to fortify against, watch or ignore, which chokepoints and backups to hold, and which megastructures are worth taking are worked out from fleet power, borders, pacts, truces and the lanes between systems. The odds of the Great Khan, marauder raids and the voidworm plague follow the game's own events and your galaxy's settings. What you can do with each space creature is built into the app (worked out from the game's events beforehand, so the app never reads them) and checked against your empire's origin, civics and techs.
 - **Market value:** megastructure worth and payback are in trade, the market's currency, at today's prices from the save (the galactic market where you can trade, otherwise your internal market), before trade fees.
 
 **How tech availability is decided:**
@@ -232,7 +242,6 @@ Planned features, in no particular order. Ideas are welcome: open an issue.
 
 | Planned | What it will do |
 |---|---|
-| **Map explorer** | An interactive galaxy map from your save, to help you plan, with insights and guidance on it. |
 | **History** | Show how your empire has changed over the course of the game. |
 | **Ship design for a war** | Suggest how to design your ships for a specific war, using the parts you have available. |
 | **Economy optimising** | Show how to optimise and grow your economy. |
@@ -240,8 +249,9 @@ Planned features, in no particular order. Ideas are welcome: open an issue.
 ## Known limitations
 
 - **Mods:** not supported. Definitions come from the base game only.
-- **More saves:** the dashboard has been checked to display correctly with hive minds, megacorporations, void dwellers, necrophages and other empire types as the player's own empire, but all from one game. Bug reports with a save attached are very welcome.
+- **More saves:** the dashboard has been checked to display correctly with hive minds, megacorporations, void dwellers, necrophages and other empire types as the player's own empire, but mostly from one game (plus one 4.5.4 multiplayer save). Bug reports with a save attached are very welcome.
 - **Game patches:** each patch can change save fields and rules; the tool is checked against 4.6.2.
+- **Map advice:** a guide, not a battle simulator. It weighs fleet power, borders, pacts, truces and the lanes between systems; admirals and system effects such as nebulae aren't counted.
 - **Other empires' bonuses:** their species habitability uses their techs, traditions, perks, civics and ethics; their policies, edicts and council are not read.
 - **Freshly conquered worlds:** the game can keep a pop group's old habitability for a while after a planet changes hands, so the app's value can differ there until the game updates it.
 

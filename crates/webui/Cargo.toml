@@ -9,6 +9,7 @@ stellaris-save.workspace = true
 stellaris-gamedata.workspace = true
 stellaris-export.workspace = true
 stellaris-techtree.workspace = true
+stellaris-map.workspace = true
 tiny_http.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -4,7 +4,7 @@
 //! base value from the files, before the empire's own modifiers.
 
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use stellaris_core::clausewitz::{Block, Node};
@@ -38,6 +38,10 @@ pub struct WorldDefs {
     /// `*_limit_add` modifiers of civics and origins (megastructure caps).
     #[serde(default)]
     pub civic_limits: BTreeMap<String, Vec<(String, f64)>>,
+    /// `country_claim_influence_cost_mult` of each ethic, civic or origin, ascension perk
+    /// and policy option that has one (claims are discounted by their sum).
+    #[serde(default)]
+    pub claim_mult: BTreeMap<String, f64>,
     /// tech → the ascension perks whose `on_enabled` adds it as a research option
     /// (`add_research_option`), for techs the normal draw never offers
     /// (`weight_modifier = { factor = 0 }`): they come only from the perk.
@@ -46,6 +50,21 @@ pub struct WorldDefs {
     /// `common/component_templates`: ship components by `key`.
     #[serde(default)]
     pub components: BTreeMap<String, ComponentDef>,
+    /// `common/country_types`: whether each type's fleets attack on sight and move on their own.
+    #[serde(default)]
+    pub country_types: BTreeMap<String, CountryTypeDef>,
+    /// `common/ship_sizes`: (`ship_evasion_add`, `ship_evasion_mult`) of each hull.
+    #[serde(default)]
+    pub ship_size_evasion: BTreeMap<String, (f64, f64)>,
+}
+
+/// One `common/country_types` entry, as far as the map needs it.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct CountryTypeDef {
+    /// `faction.hostile = yes`, or no `faction` block at all (the game's default is hostile).
+    pub hostile: bool,
+    /// `ai.enabled = yes`: its fleets move on their own.
+    pub ai: bool,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -114,6 +133,35 @@ pub struct ComponentDef {
     pub set: Option<String>,
     /// `tags` starting `weapon_type_` (energy, kinetic, explosive, strike_craft...).
     pub damage: Vec<String>,
+    /// Weapons: damage and how it lands (from the component_templates CSV tables, or
+    /// the template itself for strike craft).
+    #[serde(default)]
+    pub combat: Option<CombatStats>,
+    /// `prerequisites`: the techs that unlock it.
+    #[serde(default)]
+    pub techs: Vec<String>,
+    /// `modifier` / `ship_modifier`: `ship_evasion_add` and `ship_evasion_mult`.
+    #[serde(default)]
+    pub evasion: (f64, f64),
+}
+
+/// A weapon's numbers: one shot's damage, its multipliers against each layer and
+/// the share of it that passes shields or armour untouched.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct CombatStats {
+    pub min_damage: f64,
+    pub max_damage: f64,
+    pub hull_damage: f64,
+    pub shield_damage: f64,
+    pub shield_penetration: f64,
+    pub armor_damage: f64,
+    pub armor_penetration: f64,
+    pub accuracy: f64,
+    pub tracking: f64,
+    pub range: f64,
+    pub cooldown: f64,
+    /// Strike craft launched per hangar.
+    pub count: f64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -152,6 +200,21 @@ impl WorldDefs {
                         climate: b.string("climate"),
                         star: b.bool("star").unwrap_or(false),
                         tolerance,
+                    },
+                );
+            }
+        }
+        for (_, doc) in load_dir(&common.join("country_types"), warnings) {
+            for (key, b) in definitions(&doc) {
+                w.country_types.insert(
+                    key.to_string(),
+                    CountryTypeDef {
+                        hostile: b
+                            .block("faction")
+                            .is_none_or(|f| f.str("hostile") == Some("yes")),
+                        ai: b
+                            .block("ai")
+                            .is_some_and(|a| a.str("enabled") == Some("yes")),
                     },
                 );
             }
@@ -339,6 +402,42 @@ impl WorldDefs {
                 w.overclocks.insert(key.to_string(), m);
             }
         }
+        // claim discounts: ethics, civics and origins, ascension perks, policy options
+        let claim = |b: &Block, local: &ScriptVars| {
+            ["modifier", "country_modifier"]
+                .iter()
+                .filter_map(|k| b.block(k))
+                .flat_map(|m| numbers(m, local))
+                .filter(|(k, _)| k == "country_claim_influence_cost_mult")
+                .map(|(_, v)| v)
+                .sum::<f64>()
+        };
+        for dir in [
+            common.join("ethics"),
+            common.join("governments").join("civics"),
+            common.join("ascension_perks"),
+        ] {
+            for (_, doc) in load_dir(&dir, warnings) {
+                let local = vars.with_local(&doc);
+                for (key, b) in definitions(&doc) {
+                    let v = claim(b, &local);
+                    if v != 0.0 {
+                        w.claim_mult.insert(key.to_string(), v);
+                    }
+                }
+            }
+        }
+        for (_, doc) in load_dir(&common.join("policies"), warnings) {
+            let local = vars.with_local(&doc);
+            for (_, b) in definitions(&doc) {
+                for opt in b.get_all("option").filter_map(|n| n.as_block()) {
+                    let v = claim(opt, &local);
+                    if let (Some(name), true) = (opt.str("name"), v != 0.0) {
+                        w.claim_mult.insert(name.trim_matches('"').to_string(), v);
+                    }
+                }
+            }
+        }
         for (_, doc) in load_dir(&common.join("governments").join("civics"), warnings) {
             let local = vars.with_local(&doc);
             for (key, b) in definitions(&doc) {
@@ -381,8 +480,11 @@ impl WorldDefs {
             }
         }
         w.perk_techs.retain(|t, _| never_drawn.contains(t));
+        // weapon tables: key;cost;power;min_damage;... in component_templates/*.csv
+        let csv = weapon_tables(&common.join("component_templates"));
         // ship components: weapon / strike_craft / utility component templates
         for (_, doc) in load_dir(&common.join("component_templates"), warnings) {
+            let local = vars.with_local(&doc);
             for f in &doc.fields {
                 let Node::Block(b) = &f.value else { continue };
                 let kind = f.key.as_str();
@@ -422,6 +524,42 @@ impl WorldDefs {
                     _ if set_s.ends_with("aura_components") => "aura",
                     _ => "utility",
                 };
+                let num = |k: &str| b.str(k).and_then(|x| local.number(x));
+                let combat = match kind {
+                    "weapon_component_template" => csv.get(&key).cloned(),
+                    "strike_craft_component_template" => {
+                        let dmg = b.block("damage");
+                        let d = |k: &str| dmg.and_then(|x| x.str(k)).and_then(|x| local.number(x));
+                        Some(CombatStats {
+                            min_damage: d("min").unwrap_or(0.0),
+                            max_damage: d("max").unwrap_or(0.0),
+                            hull_damage: num("hull_damage").unwrap_or(1.0),
+                            shield_damage: num("shield_damage").unwrap_or(1.0),
+                            shield_penetration: num("shield_penetration").unwrap_or(0.0),
+                            armor_damage: num("armor_damage").unwrap_or(1.0),
+                            armor_penetration: num("armor_penetration").unwrap_or(0.0),
+                            accuracy: num("accuracy").unwrap_or(0.9),
+                            tracking: num("tracking").unwrap_or(0.9),
+                            range: num("engagement_range").or(num("range")).unwrap_or(0.0),
+                            cooldown: num("cooldown").unwrap_or(1.0),
+                            count: num("count").unwrap_or(1.0),
+                        })
+                    }
+                    _ => None,
+                };
+                let mut evasion = (0.0, 0.0);
+                for m in ["modifier", "ship_modifier"]
+                    .iter()
+                    .filter_map(|k| b.block(k))
+                {
+                    for (k, v) in numbers(m, &local) {
+                        match k.as_str() {
+                            "ship_evasion_add" => evasion.0 += v,
+                            "ship_evasion_mult" => evasion.1 += v,
+                            _ => {}
+                        }
+                    }
+                }
                 w.components.insert(
                     key,
                     ComponentDef {
@@ -429,8 +567,33 @@ impl WorldDefs {
                         size: b.string("size"),
                         set,
                         damage,
+                        combat,
+                        techs: b
+                            .block("prerequisites")
+                            .map(|p| p.items_str().into_iter().map(String::from).collect())
+                            .unwrap_or_default(),
+                        evasion,
                     },
                 );
+            }
+        }
+        for (_, doc) in load_dir(&common.join("ship_sizes"), warnings) {
+            let local = vars.with_local(&doc);
+            for (key, b) in definitions(&doc) {
+                let mut ev = (0.0, 0.0);
+                for m in ["modifier", "ship_modifier"]
+                    .iter()
+                    .filter_map(|k| b.block(k))
+                {
+                    for (k, v) in numbers(m, &local) {
+                        match k.as_str() {
+                            "ship_evasion_add" => ev.0 += v,
+                            "ship_evasion_mult" => ev.1 += v,
+                            _ => {}
+                        }
+                    }
+                }
+                w.ship_size_evasion.insert(key.to_string(), ev);
             }
         }
         // defines: NAME = number, inside NGameplay = { ... } and friends
@@ -562,6 +725,63 @@ impl WorldDefs {
         }
         (((size as f64 + add) * (1.0 + mult)).floor() as i64).max(0)
     }
+}
+
+/// Weapon rows from the `component_templates/*.csv` tables (`key;cost;power;min_damage;...`):
+/// the header line names the columns, `#` lines are comments.
+fn weapon_tables(dir: &Path) -> BTreeMap<String, CombatStats> {
+    let mut out = BTreeMap::new();
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return out;
+    };
+    let mut files: Vec<PathBuf> = rd
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("csv")))
+        .collect();
+    files.sort();
+    for f in files {
+        let Ok(bytes) = std::fs::read(&f) else {
+            continue;
+        };
+        let text = String::from_utf8_lossy(&bytes);
+        let mut header: Vec<String> = Vec::new();
+        for line in text.lines() {
+            let line = line.trim_start_matches('\u{feff}');
+            if line.starts_with('#') || line.trim().is_empty() {
+                continue;
+            }
+            let cells: Vec<&str> = line.split(';').map(str::trim).collect();
+            if cells.first() == Some(&"key") {
+                header = cells.iter().map(|c| c.to_string()).collect();
+                continue;
+            }
+            if header.is_empty() || cells.first().is_none_or(|c| c.is_empty()) {
+                continue;
+            }
+            let get = |name: &str| -> Option<f64> {
+                let i = header.iter().position(|h| h == name)?;
+                cells.get(i)?.parse::<f64>().ok()
+            };
+            out.insert(
+                cells[0].to_string(),
+                CombatStats {
+                    min_damage: get("min_damage").unwrap_or(0.0),
+                    max_damage: get("max_damage").unwrap_or(0.0),
+                    hull_damage: get("hull_damage").unwrap_or(1.0),
+                    shield_damage: get("shield_damage").unwrap_or(1.0),
+                    shield_penetration: get("shield_penetration").unwrap_or(0.0),
+                    armor_damage: get("armor_damage").unwrap_or(1.0),
+                    armor_penetration: get("armor_penetration").unwrap_or(0.0),
+                    accuracy: get("accuracy").unwrap_or(0.0),
+                    tracking: get("tracking").unwrap_or(0.0),
+                    range: get("range").unwrap_or(0.0),
+                    cooldown: get("cooldown").unwrap_or(1.0),
+                    count: 1.0,
+                },
+            );
+        }
+    }
+    out
 }
 
 fn numbers(b: &Block, local: &ScriptVars) -> Vec<(String, f64)> {

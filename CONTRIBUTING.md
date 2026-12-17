@@ -57,10 +57,17 @@ cargo fmt --all --check
 | `crates/save` | Safe save loading (temp copy, retry) and extraction into a snapshot |
 | `crates/gamedata` | Game files: localisation, technologies, conditions, megastructures, art, cache |
 | `crates/export` | Report building, Markdown and JSON rendering, `export.toml` |
+| `crates/map` | The galaxy map: system cells and borders, threats, forts and chokepoints, politics, resources, megastructures, creatures and their options (`data/creatures.json`), gates |
 | `crates/techtree` | Tech states for an empire, dangerous techs, text view, offline HTML page |
 | `crates/webui` | Local web server and the dashboard |
 | `crates/update` | New versions: asking GitHub for releases, the download, its checksum check, unpacking the macOS zip, and swapping the program |
 | `crates/cli` | The `stellaris-overseer` command |
+
+To check the galaxy map's data by hand, write it out as JSON:
+
+```powershell
+cargo run --release -p stellaris-map --example dump -- <save.sav> <game folder> <cache folder> map.json
+```
 
 [docs/save-format.md](docs/save-format.md) documents every save field, formula and threshold the tool uses, with the game file or save field each comes from.
 
@@ -124,4 +131,6 @@ In GitHub Desktop: open **History**, right-click the commit, choose **Create Tag
 - **Tag a commit on `main`.** GitHub only lets the workflow create the full tag where the commit's workflow file matches `main`'s. Elsewhere the release keeps the tag you pushed, titled with the full version, and the run shows a warning.
 - **Updates:** the workflow builds with `STELLARIS_OVERSEER_RELEASE=1`, which marks the exe as a release. Only such copies check for new versions and install them; a local `cargo build` never does. Copies people already have find a new release within 6 hours (anyone on a version from before the updater downloads once by hand), as long as it's published (not a draft or pre-release) and has the download for their system attached with GitHub's checksum, which GitHub adds by itself: `stellaris-overseer.exe` for Windows, `stellaris-overseer-macos.zip` for macOS. The updater takes the file named `stellaris-overseer` out of the macOS zip, so keep that name if you change how the zip is made.
 - **What it does:** builds `stellaris-overseer.exe` on Windows, runs the tests (a failing test stops the release and removes the full tag it made), writes the release notes and attaches the exe to a new release. Next to it, it builds the macOS program for Apple Silicon and Intel, tests it, joins both into one universal program and adds it to the release as `stellaris-overseer-macos.zip`, so a macOS failure never holds up the Windows release.
-- **Release notes:** [scripts/generate_release_notes.py](scripts/generate_release_notes.py) collects the commits and code changes since the previous release. With a `GEMINI_API_KEY` repository secret, Gemini turns them into plain-language notes for players; without one, or if the call fails, the notes list the commit messages by kind (features, fixes, improvements), sorted by their prefix or, for plain messages, their first word. Commits that only touch CI, docs, tests or the build are left out, and anyone else whose pull request is in the release is credited under **Contributors**.
+- **Release notes:** [scripts/generate_release_notes.py](scripts/generate_release_notes.py) collects everything since the previous release: the commit messages with their descriptions, the README's changes, a list of every changed app file and each file's diff, shortened so every file gets a fair share. With a `GEMINI_API_KEY` repository secret, Gemini turns that into plain-language notes for players under three fixed headings; without one, or if every model fails, the notes list the commit messages by kind (features, fixes, improvements), sorted by their prefix or, for plain messages, their first word. Commits that only touch CI, docs, tests or the build are left out, but anyone else whose pull request is in the release is credited under **Contributors**, whatever it changed.
+- **Gemini models:** the script asks the API which Flash models the key can use and tries the newest stable one first, then the `gemini-flash-latest` alias, then Flash-Lite and a preview. Google doesn't say how much of a limit is left, so each error decides the next step: a per-minute limit waits as long as the error says, a token limit sends a shorter diff, a used-up daily limit moves to the next model, an overloaded model is retried twice, and a refused key stops. After 7 minutes it gives up and lists the commits. To pin models, add a `GEMINI_MODEL` variable to the workflow step (one name or a comma-separated list).
+- **Preview the notes:** on GitHub, open **Actions**, pick **Preview release notes** and click **Run workflow**. It writes the notes the next release would get onto the run's page, with the real key, and builds and publishes nothing. Locally, `python scripts/generate_release_notes.py --no-ai --prompt RELEASE_PROMPT.txt` shows the commit list and everything Gemini would be sent, and `python -m unittest scripts/test_release_notes.py` tests the model switching without calling Gemini.

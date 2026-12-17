@@ -3,6 +3,7 @@
 pub mod economy;
 pub mod empires;
 pub mod fleets;
+pub mod galaxy;
 pub mod header;
 pub mod megastructures;
 pub mod planets;

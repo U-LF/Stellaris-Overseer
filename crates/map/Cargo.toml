@@ -1,0 +1,13 @@
+[package]
+name = "stellaris-map"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+stellaris-core.workspace = true
+stellaris-save.workspace = true
+stellaris-gamedata.workspace = true
+stellaris-export.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+delaunator.workspace = true

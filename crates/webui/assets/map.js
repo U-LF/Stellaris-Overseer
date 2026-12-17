@@ -1,0 +1,1681 @@
+/* MAP: one galaxy map that changes what it shows by what you are using it for.
+ * Layers: THREATS (who to fortify against) · DEFENCE (forts, backups, what falls between) · POLITICS (wars, plans, pacts) ·
+ * RESOURCES (what each system makes) · MEGASTRUCTURES (worth it or not) · MONSTERS · GATES · ALL.
+ * System names can be off (hover shows one); clicking a system opens what is in it and the best way there. */
+(function () {
+  'use strict';
+  const MF = window.MF, A = window.Overseer, esc = A.esc, H = MF.H;
+  MF.VIEWS.push(['map', 'MAP']);
+  const X = window.GAL = {esc};
+  X.isMe = o => o != null && String(o) === X.ME;
+  X.k = v => v == null ? '–' : Math.abs(v) >= 1000 ? (v / 1000).toFixed(Math.abs(v) >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(Math.round(v));
+  X.sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + X.k(Math.abs(v));
+  X.num = v => Math.round(v).toLocaleString('en-US');
+  X.ico = (k, cls) => H.img('resources', k, cls || 'g-ri') || `<i class="g-ri none"></i>`;
+
+  // ------------------------------------------------------------------ data
+  let loading = null;
+  X.load = () => loading || (loading = fetch('/api/map', {cache: 'no-store'}).then(r => r.json()).then(d => {
+    if (!d || d.error) throw new Error(d && d.error || 'No map data');
+    X.data = prep(d);
+    return X.data;
+  }));
+  /* a new save: drop the old galaxy, the next visit to the map fetches the new one */
+  X.reset = () => { loading = null; X.data = null; X.err = null; };
+  function prep(d) {
+    X.ME = String(d.me_id != null ? d.me_id : (d.you && d.you.id) || '0');
+    d.sys = new Map(d.systems.map(s => [s.id, s]));
+    d.byName = new Map(d.systems.map(s => [s.n, s.id]));
+    d.sxBy = new Map(Object.entries(d.sx).map(([k, v]) => [+k, v]));
+    d.edges = []; d.adj = new Map();
+    for (const s of d.systems) {
+      d.adj.set(s.id, s.l.map((t, i) => [t, s.ll[i] || 20]));
+      for (const t of s.l) if (t > s.id && d.sys.has(t)) d.edges.push([s.id, t]);
+    }
+    for (const w of d.links) if (d.adj.has(w.a) && d.adj.has(w.b)) { d.adj.get(w.a).push([w.b, 12, 'worm']); d.adj.get(w.b).push([w.a, 12, 'worm']); }
+    d.boardBy = new Map(d.board.map(b => [b.id, b]));
+    for (const b of d.board) for (const m of b.group || []) if (!d.boardBy.has(m)) d.boardBy.set(m, b);
+    d.moveBy = new Map(d.moves.map(m => [m.id, m]));
+    d.evBy = new Map(d.events.map(e => [e.id, e]));
+    d.colSet = new Set(d.colonies.map(c => c.sys));
+    d.fortSet = new Set(d.forts.map(f => f.sys));
+    d.levels = {fortify: d.board.filter(b => b.level === 'fortify'), watch: d.board.filter(b => b.level === 'watch'), ignore: d.board.filter(b => b.level === 'ignore')};
+    d.closedSet = new Set(d.closed.map(String));
+    d.feSet = new Set(Object.keys(d.empires).filter(id => d.empires[id].kind === 'fallen_empire'));
+    d.mine = d.systems.filter(s => X.isMe(s.o)).map(s => s.id);
+    d.megaById = new Map(d.megas.map(m => [m.id, m]));
+    d.creBy = new Map(d.creatures.map(c => [String(c.id), c]));
+    d.defBy = new Map(d.def.map(t => [t.id, t]));
+    const holdSys = new Set((d.fortplan.hold || []).map(x => x.sys));
+    const bastDef = Math.max(0, ...d.forts.map(f => { const sb = (d.sxBy.get(f.sys) || {}).sb; return sb && sb.role && sb.role.k === 'fort' ? sb.def : 0; }));
+    for (const f of d.forts) {
+      const sb = (d.sxBy.get(f.sys) || {}).sb || {};
+      f.role = sb.role || {k: 'empty', name: 'Starbase'}; f.def = sb.def || 0;
+      f.holds = holdSys.has(f.sys); f.soft = f.holds && f.role.k !== 'fort';
+    }
+    d.bastionDef = bastDef;
+    // jumps from your space, ignoring borders
+    d.jumps = new Map(d.mine.map(i => [i, 0]));
+    const q = [...d.mine];
+    while (q.length) { const i = q.shift(); for (const [t] of d.adj.get(i)) if (!d.jumps.has(t)) { d.jumps.set(t, d.jumps.get(i) + 1); q.push(t); } }
+    // everything a system makes: colonies + stations + megastructures
+    d.makes = new Map();
+    for (const [i, x] of d.sxBy) { const m = Object.assign({}, x.out || {}); d.makes.set(i, m); }
+    for (const mg of d.megas) {
+      if (!mg.makes) continue;
+      const m = d.makes.get(mg.sys) || {}; d.makes.set(mg.sys, m);
+      for (const [r, v] of Object.entries(mg.makes)) m[r] = (m[r] || 0) + v;
+    }
+    d.resName = new Map(d.res.map(r => [r.key, r.name]));
+    X.data = d;
+    return d;
+  }
+  X.empName = o => o == null ? 'Unclaimed' : X.isMe(o) ? 'You' : (X.data.empires[String(o)] || {}).name || 'Unknown';
+  X.rgb = o => { const e = X.data.empires[String(o)]; return e ? `rgb(${e.color.join(',')})` : 'transparent'; };
+  X.level = o => o == null ? null : X.isMe(o) ? 'you' : (X.data.empires[String(o)] || {}).level || 'ignore';
+  X.sname = i => (X.data.sys.get(i) || {}).n || '?';
+  X.jumpsTxt = i => { const j = X.data.jumps.get(i); return j == null ? '' : j === 0 ? 'Yours' : j === 1 ? '1 jump away' : j + ' jumps away'; };
+
+  // ------------------------------------------------------------------ words and small pieces
+  X.LV = {fortify: 'FORTIFY', watch: 'WATCH', ignore: 'IGNORE', you: 'YOU', event: 'IF IT FIRES'};
+  X.VD = {do: 'DO IT', consider: 'WORTH A LOOK', skip: 'SKIP'};
+  X.chip = (lv, solid) => `<span class="g-chip lv-${lv}${solid ? ' solid' : ''}">${X.LV[lv] || lv}</span>`;
+  X.vchip = v => `<span class="g-chip vd-${v}">${X.VD[v]}</span>`;
+  X.sw = id => `<i class="g-sw" style="--ec:${X.rgb(id)}"></i>`;
+  X.bars = (you, them, themLabel, cls) => {
+    const m = Math.max(you, them) || 1;
+    return `<div class="g-bars">
+      <div class="g-bar you"><span>You</span><b style="width:${(100 * you / m).toFixed(1)}%"></b><em>${X.k(you)}</em></div>
+      <div class="g-bar them ${cls || ''}"><span>${esc(themLabel || 'Them')}</span><b style="width:${Math.max(1.5, 100 * them / m).toFixed(1)}%"></b><em>${X.k(them)}</em></div></div>`;
+  };
+  X.shrink = (label, a, b) => `<div class="g-shr ${b < a ? 'good' : b > a ? 'bad' : ''}"><span>${esc(label)}</span><b>${a}</b><i>→</i><b>${b}</b></div>`;
+  X.facts = list => list && list.length ? `<ul class="g-facts">${list.map(f => `<li>${esc(f)}</li>`).join('')}</ul>` : '';
+  X.sysBtn = (i, cls) => `<button class="g-sb ${cls || ''}" data-go="${i}">${esc(X.sname(i))}</button>`;
+  X.sysChips = (ids, claimed) => `<div class="g-sysc">${ids.map(i => `<button data-go="${i}" class="${claimed && claimed.includes(X.sname(i)) ? 'cl' : ''}">${esc(X.sname(i))}</button>`).join('')}</div>`;
+  X.resRow = (m, n) => {
+    const e = Object.entries(m || {}).filter(([, v]) => Math.abs(v) >= .5).sort((a, b) => b[1] * (X.data.prices[b[0]] || 1) - a[1] * (X.data.prices[a[0]] || 1)).slice(0, n || 8);
+    return e.length ? `<span class="g-res">${e.map(([r, v]) => `<span title="${esc(X.data.resName.get(r) || r)}">${X.ico(r)}<b>${X.k(v)}</b></span>`).join('')}</span>` : '';
+  };
+  X.odds = (them) => { const you = X.data.you.power, r = them / you; return r < .35 ? ['o-win', 'Easy win'] : r < .8 ? ['o-win', 'You win'] : r < 1.25 ? ['o-close', 'Close fight'] : ['o-lose', 'You lose']; };
+
+  /* -------- one power */
+  X.boardRow = (b, open) => `<li class="g-row lv-${b.level}${open ? ' open' : ''}" data-b="${b.id}">
+      <button class="g-rh">${X.sw(b.id)}<span class="g-rn"><b>${esc(b.label || b.name)}</b><small>${esc(b.why)}</small></span>
+        <span class="g-rp"><em>${X.k(b.side || b.power)}</em><small>${b.jumps == null ? '' : b.jumps + (b.jumps === 1 ? ' jump' : ' jumps')}</small></span></button>
+      <div class="g-rb">${open ? X.boardBody(b) : ''}</div></li>`;
+  X.boardBody = b => {
+    const d = X.data, you = d.you.power;
+    let h = '';
+    if (b.kind === 'empire' && (b.side || b.power)) h += X.bars(you, b.side || b.power, b.group ? 'Their side' : 'Them', 'lv-' + b.level);
+    h += X.facts(b.facts);
+    if (b.act) h += `<p class="g-act"><span>Do</span>${esc(b.act)}</p>`;
+    const t = d.defBy.get(b.id);
+    if (t) h += `<button class="g-link" data-def="${t.id}">Where to put the forts →</button>`;
+    if (b.move && d.moveBy.has(b.move)) { const m = d.moveBy.get(b.move); h += `<button class="g-link" data-move="${m.id}">${m.verdict === 'skip' ? 'Why not attack them' : 'The move'}: ${esc(m.title)} →</button>`; }
+    if (b.event && d.evBy.has(b.event)) h += `<button class="g-link" data-ev="${b.event}">${esc(d.evBy.get(b.event).title)} →</button>`;
+    return h;
+  };
+  /* -------- one move: now with exact targets and the way there */
+  X.moveBody = m => {
+    const d = X.data;
+    let h = `<p class="g-one">${esc(m.one)}</p>`;
+    if (m.numbers) h += X.shrink('Colonies open to ' + esc(m.numbers.vs), m.numbers.colonies, m.numbers.colonies_after || 0) + X.shrink('Pops open to ' + esc(m.numbers.vs), X.k(m.numbers.open_before), X.k(m.numbers.open_after || 0));
+    if (m.enemy) h += X.bars(m.you, m.enemy_power, 'Their side', 'lv-watch') + `<p class="g-who">${m.enemy.map(e => `${esc(e.name)} <b>${X.k(e.power)}</b>`).join(' · ')}</p>`;
+    if (m.pins) h += `<div class="g-sub">Exactly where</div><div class="g-pins">${m.pins.map(p => `<button data-go="${p.sys}"><b>${esc(X.sname(p.sys))}</b><span>${esc(p.label)}</span></button>`).join('')}</div>`;
+    if (m.take_ids) h += `<div class="g-sub">Take ${m.take_ids.length} system${m.take_ids.length > 1 ? 's' : ''}${m.claimed && m.claimed.length ? ` · <span class="g-clk">✓ already claimed</span>` : ''}</div>` + X.sysChips(m.take_ids, m.claimed);
+    if (m.gain) h += `<div class="g-gain">${m.gain.map(g => `<div class="${g.extra ? 'x' : ''}"><span>${esc(g.name)}</span><b>${g.value != null ? '+' + g.value + ' a month' : ''}</b></div>`).join('')}</div>`;
+    if (m.lanes) h += X.shrink('Lanes into your space', m.lanes[0], m.lanes[1]);
+    if (m.claim_cost != null) h += `<div class="g-cost"><span>Claims to make</span><b>${m.claim_cost} influence</b><small>you have ${d.you.influence}</small></div>`;
+    if (m.route && m.route.to.length) h += `<div class="g-sub">The way there</div><div class="g-routebox" data-routefor="${m.id}"></div>`;
+    if (m.rows) h += `<ul class="g-skip">${m.rows.map(r => `<li><b>${esc(r.name)}</b><span>${esc(r.owner)} · ${r.jumps} jumps</span><em>${esc(r.why)}</em></li>`).join('')}</ul>`;
+    h += X.facts(m.facts);
+    return h;
+  };
+  X.evBody = e => `<p class="g-one">${esc(e.when)}</p>${e.odds ? `<div class="g-odds">${esc(e.odds)}</div>` : ''}${X.facts(e.facts)}${(e.do || []).map(t => `<p class="g-act"><span>Do</span>${esc(t)}</p>`).join('')}`;
+
+  /* -------- what each pick shows */
+  /* who is on which side. A planned war: the planner and its federation; against it, the target, its federation,
+     its defence pacts and its overlord (overlords defend their subjects). */
+  X.polSides = () => {
+    const d = X.data, P = d.pol;
+    const fedOf = id => P.feds.find(f => f.members.includes(String(id)));
+    const pactsOf = id => P.pacts.filter(p => p.map(String).includes(String(id))).map(p => String(p[0]) === String(id) ? String(p[1]) : String(p[0]));
+    const ovOf = id => P.subjects.filter(([, sb]) => String(sb) === String(id)).map(([ov]) => String(ov));
+    const plans = P.plans.map(p => {
+      const fa = fedOf(p.a), fd = fedOf(p.b);
+      const a = [String(p.a), ...(fa ? fa.members.filter(m => m !== String(p.a)) : [])];
+      const dd = [String(p.b), ...(fd ? fd.members.filter(m => m !== String(p.b)) : []), ...pactsOf(p.b), ...ovOf(p.b)].filter((x, i, A) => A.indexOf(x) === i && !a.includes(x));
+      return Object.assign({}, p, {sa: a, sd: dd});
+    });
+    return {wars: P.wars, plans, pacts: P.pacts.map(([a, b]) => ({a: String(a), b: String(b)})), subjects: P.subjects.map(([ov, sb]) => ({ov: String(ov), sb: String(sb)}))};
+  };
+  X.sel = {
+    board(b) {
+      const d = X.data, ids = b.group || [b.id], m = b.map || {};
+      const own = d.systems.filter(s => ids.includes(String(s.o))).map(s => s.id);
+      const ev = b.event && d.evBy.get(b.event);
+      return {tint: ids, focus: m.door ? m.door.flat() : own.length < 40 ? own : own.filter(i => (d.jumps.get(i) || 99) <= 6), door: m.door, plan: m.plan, nogo: m.nogo, forts: m.forts, spots: ev ? ev.spots : null};
+    },
+    move(m) {
+      const mm = m.map || {}, s = {tint: mm.tint || [], focus: mm.focus, take: mm.take, plan: mm.plan, door: mm.door, mega: m.kind === 'skip' ? mm.focus : null, pins: m.pins};
+      if (m.pins) s.focus = m.pins.map(p => p.sys).concat(m.route ? [] : mm.focus || []);
+      if (m.route && m.route.to.length) s.route = X.routeMany(m.route.to, m.route.war);
+      if (s.route) s.focus = (s.focus || []).concat(s.route.path);
+      return s;
+    },
+    ev(e) {
+      const s = e.spots || [], d = X.data;
+      const focus = s.filter(x => !['lgate', 'khan_far', 'rim'].includes(x.kind)).map(x => x.sys);
+      const fe = [...d.feSet];
+      if (e.id === 'fe_wake') return {tint: fe, focus: d.systems.filter(x => fe.includes(String(x.o))).map(x => x.id), focusMine: true};
+      const links = e.links && e.links.length ? e.links : null;
+      return {spots: s, links, focus: focus.length ? focus : s.map(x => x.sys), focusMine: e.id === 'lgates' || e.id === 'endgame', tint: e.tint || []};
+    },
+    news() { const d = X.data, ids = [...new Set(d.pol.plans.flatMap(p => [String(p.a), String(p.b)]))]; return {tint: ids, focus: d.systems.filter(x => ids.includes(String(x.o))).map(x => x.id)}; },
+    /* one threat's defence: front line, backup line, what falls between, the ways in */
+    def(t, opt) {
+      opt = opt || 'layered';
+      const front = opt === 'deep' ? [] : t.line1, back = opt === 'front' ? [] : t.backup;
+      const zone = opt === 'front' ? [] : t.between.filter(i => !t.backup.includes(i) && !(opt === 'layered' && t.line1.includes(i)) && !t.stoppers.includes(i));
+      const bc = X.data.boardBy.get(t.id), ev = X.data.evBy.get(t.id === 'worms' ? 'voidworms' : t.id);
+      return {tint: bc && bc.group ? bc.group : /^\d+$/.test(t.id) ? [t.id] : ev ? ev.tint || [] : [], plan: front, backup: back, forts: t.stoppers,
+        zone, zoneKind: opt === 'deep' ? 'lost' : 'risk', paths: t.paths, focus: front.concat(back, t.stoppers, zone, t.doors.flat()), heavy: t.heavy};
+    },
+    fortplan() {
+      const d = X.data, fp = d.fortplan;
+      return {fp: true, forts: fp.hold.map(h => h.sys), focus: fp.sites.filter(x => x.when === 'now').map(x => x.sys).concat(fp.hold.map(h => h.sys))};
+    },
+    war(w) {
+      const ids = w.a.concat(w.d).map(x => x.id), d = X.data;
+      return {tint: ids, warIdx: d.pol.wars.indexOf(w), focus: d.systems.filter(s => ids.includes(String(s.o))).map(s => s.id), warSides: {a: w.a.map(x => x.id), d: w.d.map(x => x.id)}};
+    },
+    plan(n) {
+      const p = X.pol.plans[n], ids = p.sa.concat(p.sd), d = X.data;
+      return {tint: ids, planIdx: n, focus: d.systems.filter(s => ids.includes(String(s.o))).map(s => s.id), warSides: {a: p.sa, d: p.sd}};
+    },
+    group(ids) {
+      ids = ids.map(String); const d = X.data;
+      return {tint: ids, focus: d.systems.filter(s => ids.includes(String(s.o))).map(s => s.id)};
+    },
+    pair(a, b, kind, n) {
+      const ids = [String(a), String(b)], d = X.data;
+      return {tint: ids, pactIdx: kind === 'pact' ? n : null, focus: d.systems.filter(s => ids.includes(String(s.o))).map(s => s.id), pairKind: kind};
+    },
+    sys(i) { return {pin: i, focus: [i]}; }
+  };
+
+  // ------------------------------------------------------------------ routes: shortest, least resistance, fewest losses
+  /* Entering a system costs 1 plus its lane length; any fight there costs more the closer it is to your fleet's strength.
+     Closed borders and fallen empires block the way unless you are at war with the owner; fights you would lose block it too. */
+  X.resist = (i, war) => {
+    const x = X.data.sxBy.get(i) || {}, out = [];
+    if (x.sb && war.has(String(x.sb.o)) && x.sb.def > 0) out.push({what: `${x.sb.lvl}`, who: x.sb.o, power: x.sb.def});
+    for (const f of x.fl || []) if (war.has(String(f[0])) && f[1] > 0) out.push({what: f[3], who: f[0], power: f[1]});
+    for (const m of x.mon || []) if (m[3] && m[2] > 0) out.push({what: m[1], who: 'm' + m[0], power: m[2], monster: true});
+    return out;
+  };
+  X.passable = (i, war) => {
+    const s = X.data.sys.get(i), o = s.o == null ? null : String(s.o);
+    if (o == null || X.isMe(o) || war.has(o)) return true;
+    if (X.data.feSet.has(o)) return false;
+    return !X.data.closedSet.has(o);
+  };
+  X.route = (to, war) => {
+    const d = X.data, W0 = new Set((war || []).map(String)), you = d.you.power;
+    const T = d.sys.get(to); if (!T) return null;
+    if (T.o != null && !X.isMe(T.o) && !X.passable(to, W0)) W0.add(String(T.o));       // to get in at all you need a war with the owner
+    // pass 1: only the wars given. pass 2 (if that fails): closed borders become wars too, at a price, so we can say which ones
+    const run = open => {
+      const dist = new Map(), prev = new Map(), pq = [];
+      for (const i of d.mine) { dist.set(i, 0); pq.push([0, i]); }
+      const pop = () => { let bi = 0; for (let j = 1; j < pq.length; j++) if (pq[j][0] < pq[bi][0]) bi = j; return pq.splice(bi, 1)[0]; };
+      while (pq.length) {
+        const [c, i] = pop(); if (c > dist.get(i)) continue; if (i === to) break;
+        for (const [t, len] of d.adj.get(i)) {
+          const o = d.sys.get(t).o == null ? null : String(d.sys.get(t).o);
+          let W = W0, extra = 0;
+          if (!X.passable(t, W0)) {
+            if (!open || !o || d.feSet.has(o)) continue;
+            W = new Set(W0); W.add(o); extra = 6;                         // a new war: worth about six jumps of detour
+          }
+          const R = X.resist(t, W).reduce((a, f) => a + f.power, 0);
+          if (R > 1.4 * you && t !== to) continue;
+          const nc = c + 1 + len / 40 + 8 * R / you + extra;
+          if (nc < (dist.has(t) ? dist.get(t) : Infinity)) { dist.set(t, nc); prev.set(t, i); pq.push([nc, t]); }
+        }
+      }
+      if (!dist.has(to)) return null;
+      const path = [to]; while (prev.has(path[0])) path.unshift(prev.get(path[0]));
+      return path;
+    };
+    let path = run(false), extra = [];
+    if (!path) {
+      path = run(true);
+      if (!path) return {to, path: [], blocked: true, war: [...W0]};
+      extra = [...new Set(path.map(i => d.sys.get(i).o).filter(o => o != null).map(String))].filter(o => d.closedSet.has(o) && !W0.has(o));
+    }
+    const W = new Set([...W0, ...extra]);
+    const fights = path.slice(1).flatMap(i => X.resist(i, W).map(f => Object.assign({sys: i}, f)));
+    const owners = [...new Set(path.map(i => d.sys.get(i).o).filter(o => o != null && !X.isMe(o)).map(String))];
+    const worms = path.slice(1).filter((i, k) => d.adj.get(path[k]).some(([t, , w]) => t === i && w));
+    return {to, path, from: path[0], jumps: path.length - 1, fights, owners, war: [...W].filter(o => owners.includes(o) || o === String(T.o)), extra, worms};
+  };
+  X.routeMany = (tos, war) => {
+    const rs = tos.map(t => X.route(t, war)).filter(Boolean);
+    const path = [...new Set(rs.flatMap(r => r.path))];
+    return {multi: rs, path, fights: rs.flatMap(r => r.fights || []).filter(Boolean).filter((f, i, a) => a.findIndex(g => g.sys === f.sys && g.what === f.what) === i)};
+  };
+  X.routeHtml = r => {
+    if (!r) return '';
+    if (r.multi) {
+      const ex = [...new Set(r.multi.flatMap(x => x.extra || []))];
+      return r.multi.map(x => `<div class="g-rt1"><b>${esc(X.sname(x.to))}</b>${x.blocked ? ' <span class="g-bad">no way in</span>' : ` <span>${x.jumps} jump${x.jumps === 1 ? '' : 's'} from ${esc(X.sname(x.from))}${(x.extra || []).length ? ' · through ' + x.extra.map(o => esc(X.empName(o))).join(', ') : ''}</span>`}</div>`).join('')
+        + (ex.length ? extraHtml(ex) : '') + fightsHtml(r.fights);
+    }
+    if (r.blocked) return `<p class="g-one g-bad">No way in: every route runs through closed borders or a fight you would lose.</p>`;
+    if (!r.jumps) return `<p class="g-one">It is yours.</p>`;
+    const d = X.data;
+    let h = `<div class="g-rt"><b>${r.jumps}</b><span>jump${r.jumps === 1 ? '' : 's'} from ${esc(X.sname(r.from))}${r.worms.length ? ' · uses a wormhole' : ''}</span></div>`;
+    const needs = r.war.filter(o => !(r.extra || []).includes(o)).filter(o => d.closedSet.has(o) || d.sxBy.get(r.to).sb && String(d.sxBy.get(r.to).sb.o) === o);
+    if (needs.length) h += `<p class="g-needs">Needs a war with ${needs.map(o => `${X.sw(o)}<b>${esc(X.empName(o))}</b>`).join(', ')}: ${needs.length > 1 ? 'their' : 'its'} borders are closed to you.</p>`;
+    if ((r.extra || []).length) h += extraHtml(r.extra);
+    return h + fightsHtml(r.fights);
+  };
+  function extraHtml(ex) {
+    return `<p class="g-needs g-ex">No open way in: the shortest road crosses ${ex.map(o => `${X.sw(o)}<b>${esc(X.empName(o))}</b>`).join(', ')}, whose borders are closed to you. That is one more war, or a deal that opens their borders.</p>`;
+  }
+  function fightsHtml(fs) {
+    if (!fs.length) return `<p class="g-clear">No fights on the way.</p>`;
+    return `<ul class="g-fights">${fs.map(f => { const [c, w] = X.odds(f.power); return `<li class="${c}"><button data-go="${f.sys}">${esc(X.sname(f.sys))}</button><span>${esc(f.what)}${f.monster ? '' : ` · ${esc(X.empName(f.who))}`}</span><em>${X.k(f.power)}</em><i>${w}</i></li>`; }).join('')}</ul>`;
+  }
+
+  // ------------------------------------------------------------------ system card: everything in one system
+  const STN = {mining: 'Mining station', research: 'Research station', observation: 'Observation post'};
+  X.sysCard = (i, opts) => {
+    const d = X.data, s = d.sys.get(i), x = d.sxBy.get(i) || {}, own = s.o == null ? null : String(s.o), lv = X.level(own);
+    const make = d.makes.get(i) || {}, cols = (x.pl || []).filter(p => p.pop);
+    const megas = (x.mg || []).map(id => d.megaById.get(id)).filter(Boolean);
+    const P = {};
+    P.head = `<header class="g-ch"><div><b>${esc(s.n)}</b><small>${esc(x.star || '')}${x.home ? ' · capital system' : ''}</small></div>
+      <div class="g-own">${own != null ? X.sw(own) : ''}<span>${esc(X.empName(own))}</span>${lv && lv !== 'you' ? X.chip(lv) : ''}${X.isMe(own) ? '' : `<em>${esc(X.jumpsTxt(i))}</em>`}</div>
+      ${opts && opts.close ? '<button class="g-x" data-close aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>' : ''}</header>`;
+    let h = '';
+    // the headline numbers
+    const fl = (x.fl || []).reduce((a, f) => a + f[1], 0), mon = (x.mon || []).filter(m => m[3]).reduce((a, m) => a + m[2], 0);
+    P.kpi = `<div class="g-kpi">
+      <span><b>${(x.pl || []).length + (x.rest || 0)}</b>bodies</span>
+      <span><b>${cols.length}</b>colon${cols.length === 1 ? 'y' : 'ies'}</span>
+      <span><b>${X.k(cols.reduce((a, p) => a + p.pop, 0))}</b>pops</span>
+      <span class="${x.sb ? '' : 'na'}"><b>${x.sb ? X.k(x.sb.def) : '–'}</b>${x.sb ? esc(x.sb.lvl) : 'no starbase'}</span>
+      ${fl ? `<span><b>${X.k(fl)}</b>fleets</span>` : ''}${mon ? `<span class="bad"><b>${X.k(mon)}</b>monsters</span>` : ''}</div>`;
+    const mk = Object.entries(make).filter(([, v]) => v >= .5);
+    P.makes = mk.length ? `<div class="g-sub">Makes a month</div>${X.resRow(make, 9)}` : '';
+    const untapped = Object.entries(x.dep || {}).map(([r, [a, b]]) => [r, a - b]).filter(([, v]) => v >= 1);
+    P.unt = !untapped.length ? '' : `<div class="g-sub">Not mined yet</div><span class="g-res un">${untapped.map(([r, v]) => `<span title="${esc(d.resName.get(r) || r)}">${X.ico(r)}<b>${X.k(v)}</b></span>`).join('')}</span>`;
+    P.megas = megas.length ? `<div class="g-sub">Megastructures</div>${megas.map(m => X.megaRow(m)).join('')}` : '';
+    if ((x.pl || []).length) {
+      h += `<div class="g-sub">Planets and stations${x.rest ? ` <small>· ${x.rest} more with nothing on them</small>` : ''}</div><ul class="g-pl">`;
+      for (const p of x.pl) {
+        const ic = H.img('globes', p.k, 'g-gb') || H.img('planets', p.k, 'g-gb') || '<i class="g-gb none"></i>';
+        const tags = [];
+        if (p.pop) tags.push(`<em class="pop">${X.k(p.pop)} pops</em>`);
+        if (p.hab != null && !p.pop) tags.push(`<em class="hab ${p.hab >= 60 ? 'g' : p.hab >= 30 ? 'm' : 'b'}">${p.hab}% for you</em>`);
+        if (p.st) tags.push(`<em>${esc(STN[p.st] || p.st)}</em>`);
+        if (p.an) tags.push(`<em class="an">anomaly</em>`);
+        h += `<li>${ic}<span class="n"><b>${esc(p.n)}</b><small>${esc(p.c)} · size ${p.s}${p.o != null && String(p.o) !== own ? ` · ${esc(X.empName(p.o))}` : ''}</small></span><span class="t">${tags.join('')}</span>${p.made ? X.resRow(p.made, 4) : ''}</li>`;
+      }
+      h += '</ul>';
+    }
+    P.planets = h; h = '';
+    if (x.sb) {
+      const mods = x.sb.mods.concat(x.sb.blds);
+      const grp = {}; for (const [k, n] of mods) { grp[k] = grp[k] || {n, c: 0}; grp[k].c++; }
+      const role = x.sb.role || {name: x.sb.lvl};
+      h += `<div class="g-sub">Starbase</div><div class="g-sbx">${X.roleIcon(role, X.isMe(x.sb.o) ? 'mine' : '')}<b>${esc(role.name)}</b><span>${esc(x.sb.lvl)} · ${esc(X.empName(x.sb.o))} · defence ${X.k(x.sb.def)}${x.sb.plat ? ` · ${x.sb.plat} platforms` : ''}</span></div>`;
+      if (role.n) h += `<p class="g-note">${X.roleLine(role, true)}</p>`;
+      if (role.k && role.k !== 'outpost') h += `<p class="g-note">${role.k === 'fort' ? 'Built to fight: guns, hangars and platforms.' : role.k === 'empty' ? 'Nothing built in it yet. Like every starbase from Starport up it still stops enemy fleets passing.' : 'Like every starbase from Starport up it stops enemy fleets passing, but it is built as ' + esc(X.anA(role.name)) + ', not for fighting.'}</p>`;
+      if (mods.length) h += `<div class="g-mods">${Object.entries(grp).map(([k, g]) => `<span>${H.img('starbase_modules', k, 'g-mi') || H.img('starbase_buildings', k, 'g-mi') || ''}${esc(g.n)}${g.c > 1 ? ' ×' + g.c : ''}</span>`).join('')}</div>`;
+    }
+    P.sb = h; h = '';
+    if ((x.fl || []).length || (x.mon || []).length) {
+      h += `<div class="g-sub">Ships here</div><ul class="g-fl">`;
+      for (const f of x.fl || []) h += `<li>${X.sw(f[0])}<span>${esc(f[3])}<small>${esc(X.empName(f[0]))} · ${f[2]} ship${f[2] === 1 ? '' : 's'}</small></span><em>${X.k(f[1])}</em></li>`;
+      for (const m of x.mon || []) { const [c, w] = X.odds(m[2]); h += `<li class="mon ${m[3] ? c : 'o-calm'}"><i class="g-mo"></i><span>${esc(m[1])}<small>${m[3] ? w : 'Leaves you alone'}</small></span><em>${X.k(m[2])}</em></li>`; }
+      h += '</ul>';
+    }
+    P.ships = h; h = '';
+    const gate = [];
+    for (const w of d.links) if (w.a === i || w.b === i) gate.push(`Wormhole to <button data-go="${w.a === i ? w.b : w.a}">${esc(X.sname(w.a === i ? w.b : w.a))}</button>`);
+    if (d.gates.lgate.some(g => g.sys === i)) gate.push('L-Gate');
+    if (d.gates.gateway.some(g => g.sys === i)) gate.push(d.gates.gateway.find(g => g.sys === i).ruined ? 'Gateway (ruined)' : 'Gateway');
+    if (x.relay) gate.push('Hyper Relay');
+    if ((x.site || []).length) gate.push(...x.site.map(n => 'Dig site: ' + esc(n)));
+    if (gate.length) h += `<div class="g-sub">Also here</div><p class="g-also">${gate.join(' · ')}</p>`;
+    P.also = h;
+    P.route = !X.isMe(own) ? `<div class="g-sub">Best way there</div><div class="g-routebox" data-routeto="${i}"></div>` : '';
+    if (opts && opts.wide) { const cols = [P.kpi + P.makes + P.unt + P.megas + P.sb, P.planets, P.ships + P.also + P.route].filter(Boolean); return P.head + `<div class="g-cw n${cols.length}">${cols.map(c => `<div>${c}</div>`).join('')}</div>`; }
+    return P.head + P.kpi + P.makes + P.unt + P.megas + P.planets + P.sb + P.ships + P.also + P.route;
+  };
+  X.megaRow = (m, wide) => {
+    const d = X.data, mv = d.moves.find(v => v.gain && v.pins && v.pins.some(p => p.sys === m.sys) && m.fam === 'orbital_arc_furnace');
+    const g = mv && mv.gain.find(x => x.name.startsWith(X.sname(m.sys)));
+    const lab = {good: 'WORTH IT', ok: 'PAYS ITS WAY', waste: 'COSTS MORE THAN IT MAKES', utility: 'NO OUTPUT', ruined: 'RUINED'}[m.verdict];
+    return `<div class="g-mg v-${m.verdict}${m.building ? ' bld' : ''}" data-megaid="${m.id}">
+      <i class="g-dia"></i><span class="n"><b>${esc(m.name)}</b><small>${wide ? `${esc(X.sname(m.sys))} · ` : ''}${esc(X.empName(m.o))}${m.stage != null && !m.building ? ` · stage ${m.stage}` : m.building ? ' · being built' : ''}${m.bodies != null ? ` · ${m.bodies} bodies` : ''}</small></span>
+      <span class="v">${m.net != null ? `<b class="${m.net >= 0 ? 'p' : 'q'}">${X.sg(m.net)}</b><small>a month</small>` : `<small>${lab}</small>`}</span>
+      ${m.makes && Object.keys(m.makes).length ? `<span class="mk">${X.resRow(m.makes, 3)}<i>−</i>${X.resRow(m.upkeep, 2)}${m.exact ? '' : '<small title="Modelled from the game rules: the save keeps no output for megastructures that are not yours">est.</small>'}</span>` : ''}
+      ${m.next && (m.next.gain_net != null) ? `<span class="nx">Next stage: <b class="${m.next.gain_net >= 0 ? 'p' : 'q'}">${X.sg(m.next.gain_net)}</b> a month</span>` : m.next && m.next.gain ? `<span class="nx">Next stage adds ${X.resRow(m.next.gain, 3)}</span>${m.next.payback ? `<span class="nx pb">Upgrade pays for itself in ${Math.round(m.next.payback / 12)} year${Math.round(m.next.payback / 12) === 1 ? '' : 's'}</span>` : ''}` : ''}
+      ${g ? `<span class="nx you">Worth <b class="p">+${g.value}</b> a month to you if you take it</span>` : ''}</div>`;
+  };
+
+  // ------------------------------------------------------------------ the galaxy map
+  const SHIELD = 'M0-9L8-6V0c0 5.4-3.6 8.4-8 10C-4.4 8.4-8 5.4-8 0V-6z';
+  const GL = {
+    khan: '<path d="M-7 4h14l1.6-9-4.8 3.6L0-6.5-3.2-1.4-8-5z"/>', khan_far: '<path d="M-7 4h14l1.6-9-4.8 3.6L0-6.5-3.2-1.4-8-5z"/>',
+    worm: '<path d="M-8 2c2-5 4-5 6 0s4 5 6 0 3-4 4-2" fill="none" stroke-width="2.6" stroke-linecap="round"/>',
+    worm_door: '<circle r="6.5" fill="none" stroke-width="2.4" stroke-dasharray="3 2"/>',
+    nogo: '<circle r="7" fill="none" stroke-width="2.6"/><path d="M-5-5L5 5" stroke-width="2.6"/>',
+    hub: '<rect x="-5.5" y="-5.5" width="11" height="11" fill="none" stroke-width="2.4"/><rect x="-2" y="-2" width="4" height="4"/>',
+    cetana: '<circle r="3"/><path d="M0-8v3M0 5v3M-8 0h3M5 0h3M-5.7-5.7l2 2M3.7 3.7l2 2M-5.7 5.7l2-2M3.7-3.7l2-2" stroke-width="2"/>',
+    rim: '<path d="M0 6L-6-4H6z" fill="none" stroke-width="2.2"/>', lgate: '<circle r="5.5" fill="none" stroke-width="2.4"/><circle r="1.8"/>',
+    gateway: '<rect x="-5" y="-5" width="10" height="10" rx="1" fill="none" stroke-width="2.4"/><circle r="1.8"/>',
+    relay: '<path d="M0-6L5.5 4H-5.5z" fill="none" stroke-width="2.2"/>',
+    paw: '<circle cx="0" cy="2.4" r="3.2"/><circle cx="-4.6" cy="-2" r="1.7"/><circle cx="-1.6" cy="-5" r="1.7"/><circle cx="1.6" cy="-5" r="1.7"/><circle cx="4.6" cy="-2" r="1.7"/>'
+  };
+  const SPOT_NAME = {khan: 'The Great Khan could rise here', khan_far: 'Another marauder clan', worm: 'Voidworm home', worm_door: 'Your end of the wormhole', nogo: 'Never settle: touches a fallen empire',
+    hub: 'Contingency hub', cetana: 'Cetana would strike here', rim: 'Rim system: the Prethoryn can land here', lgate: 'L-Gate'};
+  /* starbase jobs, each its own silhouette: shield = Bastion, cog = Shipyard, anchor = Anchorage, coin = Trade Hub, dish = Detection Array, gem = Mining Hub */
+  const SBG = {
+    fort: `<path class="fg fill" d="M0-6.3L5.6-4.2V0c0 3.8-2.5 5.9-5.6 7C-3.1 5.9-5.6 3.8-5.6 0V-4.2z"/>`,
+    yard: `<circle class="fg cog" r="4.6"/><circle class="fg fill" r="1.7"/>`,
+    anchor: `<path class="fg" d="M0-4.6V5.8M-3.2-2.2H3.2M-5.6 1.4C-5.2 4.8-2.8 5.8 0 5.8S5.2 4.8 5.6 1.4"/><circle class="fg" cy="-5.6" r="1.3"/>`,
+    trade: `<circle class="fg" r="5.2"/><path class="fg" d="M0-3.2V3.2M-2.2-1.2C-2.2-2.6 2.2-2.6 2.2-1.2S-2.2 0.6-2.2 1.8 2.2 2.8 2.2 1.4"/>`,
+    scan: `<path class="fg" d="M-5 3.6A6.4 6.4 0 0 1 5 3.6M-2.8 3.6A3.6 3.6 0 0 1 2.8 3.6"/><circle class="fg fill" cy="3.6" r="1.1"/>`,
+    mine: `<path class="fg fill" d="M0-5.6L5 0 0 5.6-5 0z"/>`,
+    empty: `<path class="fg" stroke-dasharray="2 1.6" d="M0-6.3L5.6-4.2V0c0 3.8-2.5 5.9-5.6 7C-3.1 5.9-5.6 3.8-5.6 0V-4.2z"/>`,
+  };
+  X.sbGlyph = (role, mini) => {
+    const k = SBG[role.k] ? role.k : 'empty';
+    return SBG[k] + (role.mix && SBG[role.mix] && !mini ? `<g class="fmix" transform="translate(6.4 -6.4) scale(.55)"><circle class="fmb" r="7"/>${SBG[role.mix]}</g>` : '');
+  };
+  X.roleIcon = (role, cls) => `<svg class="g-sbi ${cls || ''}" viewBox="-10 -10 20 20" aria-hidden="true"><rect class="fb" x="-8.5" y="-8.5" width="17" height="17" rx="3"/>${X.sbGlyph(role)}</svg>`;
+  X.anA = name => (/^[aeiou]/i.test(name) ? 'an ' : 'a ') + name.toLowerCase();
+  X.roleLine = (role, noName) => {
+    if (!role || !role.n) return noName ? '' : esc(role ? role.name : 'Starbase');
+    const n = role.n, bits = [];
+    if (n.guns) bits.push(`${n.guns} gun${n.guns > 1 ? 's' : ''}`); if (n.plat) bits.push(`${n.plat} platform${n.plat > 1 ? 's' : ''}`);
+    if (n.yard) bits.push(`${n.yard} shipyard${n.yard > 1 ? 's' : ''}`); if (n.anchor) bits.push(`${n.anchor} anchorage${n.anchor > 1 ? 's' : ''}`);
+    if (n.trade) bits.push(`${n.trade} trade hub${n.trade > 1 ? 's' : ''}`);
+    const lean = role.mix ? `leans ${esc((role.name.split('–')[0] || '').toLowerCase())} (${role.lean}%)` : '';
+    if (noName) return [lean, bits.join(', ')].filter(Boolean).join(' · ');
+    return `${esc(role.name)}${lean ? ` <small>${lean}</small>` : ''}${bits.length ? ` · <small>${bits.join(', ')}</small>` : ''}`;
+  };
+  X.glyph = (kind, cls) => `<svg class="g-gl ${cls || ''} sp-${kind}" viewBox="-10 -10 20 20" aria-hidden="true">${GL[kind] || ''}</svg>`;
+  X.shieldIcon = cls => `<svg class="shd ${cls || ''}" viewBox="-10 -11 20 22" aria-hidden="true"><path d="${SHIELD}"/></svg>`;
+  X.LAYERS = [['all', 'All'], ['threats', 'Threats'], ['defence', 'Defence'], ['politics', 'Politics'], ['resources', 'Resources'], ['megas', 'Megastructures'], ['monsters', 'Monsters'], ['gates', 'Gates']];
+  const BASE = {all: 'threat', threats: 'threat', defence: 'threat', politics: 'politics', resources: 'plain', megas: 'plain', monsters: 'plain', gates: 'plain'};
+
+  /* X.map(host) -> ctl: show(sel) · layer(name) · res(key) · names(on) · fit(ids) · home() · on('pick'|'hover', fn) */
+  X.map = function (host, opts) {
+    opts = opts || {};
+    const d = X.data;
+    const xs = d.systems.map(s => s.x), ys = d.systems.map(s => s.y);
+    const VB = [Math.min(...xs) - 20, Math.min(...ys) - 20, Math.max(...xs) - Math.min(...xs) + 40, Math.max(...ys) - Math.min(...ys) + 40];
+    host.classList.add('gmap');
+    host.innerHTML = `<svg class="g-svg" viewBox="${VB.join(' ')}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Galaxy map">
+      <defs><pattern id="lv-fort" class="cpat" data-rot="45" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V6" stroke="var(--ink)" stroke-width="1.5" stroke-opacity=".42"/></pattern>
+        <pattern id="lv-watch" class="cpat" data-rot="0" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.05" fill="var(--ink)" fill-opacity=".42"/></pattern>
+        <pattern id="hatch-risk" class="cpat" data-rot="45" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--bone2)" fill-opacity=".0"/><path d="M0 0V6" stroke="var(--gold-ink)" stroke-width="2.2"/></pattern>
+        <pattern id="hatch-lost" class="cpat" data-rot="-45" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><path d="M0 0V6" stroke="var(--red)" stroke-width="2.2"/></pattern></defs>
+      <g class="root"><g class="l-neb"></g><g class="l-terr"></g><g class="l-zone"></g><g class="l-lanes"></g><g class="l-pol"></g><g class="l-route"></g><g class="l-stars"></g><g class="l-over"></g><g class="l-elabel"></g>
+      <g class="l-sel"></g><g class="l-forts"></g><g class="l-names"></g><g class="l-labels"></g><g class="l-pin"></g><g class="l-hov"></g></g></svg>
+      <div class="g-tip" role="tooltip"></div>
+      <div class="g-zoom"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button><button data-z="home" aria-label="Whole galaxy">⌂</button><button data-z="me" aria-label="Your space" class="me">YOU</button>
+        <button data-z="names" class="nm" aria-pressed="false" title="Show every system name">ABC</button></div>
+      <div class="g-key"></div>`;
+    const svg = host.querySelector('svg'), root = svg.querySelector('.root'), tip = host.querySelector('.g-tip');
+    const G = n => svg.querySelector('.l-' + n);
+    const subs = {pick: [], hover: [], names: []};
+    let k = 1, tx = 0, ty = 0, sel = null, layer = opts.layer || 'threats', resKey = 'energy', namesOn = false;
+
+    G('neb').innerHTML = (d.nebulae || []).map(n => `<circle class="neb" cx="${n.x}" cy="${n.y}" r="${n.r}"/>`).join('');
+    // federation colours for the politics layer
+    const FEDC = ['#2f6f9f', '#8a4fa8', '#2f8f6f', '#b0702a', '#4f6aa8', '#7a7a2a'];
+    const fedOf = new Map(); d.pol.feds.forEach((f, n) => f.members.concat(f.assoc).forEach(m => fedOf.set(m, {n, assoc: f.assoc.includes(m)})));
+    const subOf = new Map(d.pol.subjects.map(([ov, sb]) => [String(sb), String(ov)]));
+    const byEmp = new Map();
+    for (const s of d.systems) if (s.cell && s.o != null) { const a = byEmp.get(s.o) || []; a.push(s); byEmp.set(s.o, a); }
+    let th = '', masks = [...new Set(subOf.values())].map(ov => `<pattern id="sub-${ov}" class="cpat" data-rot="-45" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><path d="M0 0V7" stroke="${X.rgb(ov)}" stroke-width="2.8"/></pattern>`).join('');
+    const labels = [];
+    for (const [e, list] of byEmp) {
+      const em = d.empires[String(e)] || {level: 'ignore'}, fd = fedOf.get(String(e));
+      const path = list.map(s => 'M' + s.cell.map(p => p.join(' ')).join('L') + 'Z').join('') +
+        d.fills.filter(f => f.o === e).map(f => 'M' + f.p.map(p => p.join(' ')).join('L') + 'Z').join('');
+      // the border is stroked on every cell, then masked to the outside of the territory: only the outer edge shows
+      masks += `<mask id="em-${e}" maskUnits="userSpaceOnUse" x="-4000" y="-4000" width="8000" height="8000"><rect x="-4000" y="-4000" width="8000" height="8000" fill="#fff"/><path d="${path}" fill="#000"/></mask>`;
+      th += `<g class="emp lv-${em.level}${em.kind === 'fallen_empire' ? ' fe' : ''}${fd ? ' fed' + (fd.assoc ? ' assoc' : '') : ''}${subOf.has(String(e)) ? ' subj' : ''}" data-e="${e}" style="--ec:${X.rgb(e)}${fd ? ';--fc:' + FEDC[fd.n % FEDC.length] : ''}"><path class="ef" d="${path}"/>${subOf.has(String(e)) ? `<path class="sbj" d="${path}" fill="url(#sub-${subOf.get(String(e))})"/>` : ''}${em.level === 'fortify' || em.level === 'watch' ? `<path class="lvp" d="${path}"/>` : ''}<path class="eb" d="${path}" mask="url(#em-${e})"/><path class="fb" d="${path}" mask="url(#em-${e})"/></g>`;
+      const own = new Set(list.map(s => s.id)), seen = new Set();
+      let best = [];
+      for (const id of own) {
+        if (seen.has(id)) continue;
+        const grp = [], q = [id]; seen.add(id);
+        while (q.length) { const i = q.pop(); grp.push(d.sys.get(i)); for (const t of d.sys.get(i).l) if (own.has(t) && !seen.has(t)) { seen.add(t); q.push(t); } }
+        if (grp.length > best.length) best = grp;
+      }
+      if (best.length < 2) continue;
+      labels.push({e, lv: em.level, c: X.rgb(e), x: best.reduce((a, s) => a + s.x, 0) / best.length, y: best.reduce((a, s) => a + s.y, 0) / best.length, n: best.length, name: em.name});
+    }
+    G('terr').innerHTML = `<defs>${masks}</defs>` + th;
+    G('elabel').innerHTML = labels.sort((a, b) => b.n - a.n).map(L => `<g class="mk el lv-${L.lv}" data-n="${L.n}" data-le="${L.e}" style="--ec:${L.c}" transform="translate(${L.x.toFixed(1)} ${L.y.toFixed(1)})"><g class="sc"><text class="elb">${esc(shortName(L.name))}</text>${L.lv === 'fortify' || L.lv === 'watch' ? `<text class="elt" y="12">${L.lv === 'fortify' ? 'FORTIFY AGAINST' : 'WATCH'}</text>` : ''}${subOf.has(String(L.e)) ? `<text class="els" y="12">SUBJECT OF ${esc(shortName(X.empName(subOf.get(String(L.e)))).toUpperCase())}</text>` : ''}</g></g>`).join('');
+    let lp = '';
+    for (const [a, b] of d.edges) { const P = d.sys.get(a), Q = d.sys.get(b); lp += `M${P.x} ${P.y}L${Q.x} ${Q.y}`; }
+    const arc = (a, b, bend) => { const P = d.sys.get(a), Q = d.sys.get(b), f = bend == null ? .2 : bend; return `M${P.x} ${P.y}Q${(P.x + Q.x) / 2 - (Q.y - P.y) * f} ${(P.y + Q.y) / 2 + (Q.x - P.x) * f} ${Q.x} ${Q.y}`; };
+    G('lanes').innerHTML = `<path class="ln" d="${lp}"/><path class="wh" d="${d.links.filter(w => d.sys.has(w.a) && d.sys.has(w.b)).map(w => arc(w.a, w.b)).join('')}"/>`;
+    G('stars').innerHTML = d.systems.map(s => `<circle class="st${X.isMe(s.o) ? ' mine' : ''}" cx="${s.x}" cy="${s.y}" r="${X.isMe(s.o) ? 1.5 : 1.1}"/>`).join('');
+    function shortName(n) { return n.replace(/^(Great|United|Galactic|Democratic|Federated|Cybernetic|Immutable|Timeless|Forgotten)\s+/, '').replace(/\s+(Coalition|Consciousness|Foundation|State|Accord|Suzerainty|Concord|Autocracy|Hegemony|Alliance|Consumer Products|Confederation|Bloodletters|Conglomerate|Preservers|Kingdom|Sovereign Nations|Citizen Union|Company|Nation|Corporation|Primal Stalkers|Chroniclers|Guardians|Continuum|Progenitors|Braves|Freebooters|Vestige)$/, ''); }
+    X.shortName = shortName;
+
+    /* every edge where two different empires meet: [p, q, owner1, centre1, owner2, centre2] */
+    const EDGE = [];
+    {
+      const ek = new Map(), kp = p => p[0].toFixed(2) + ',' + p[1].toFixed(2);
+      const add = (poly, o, c) => { for (let i = 0; i < poly.length; i++) { const P = poly[i], Q = poly[(i + 1) % poly.length], a = kp(P), b = kp(Q); if (a === b) continue; const kk = a < b ? a + '|' + b : b + '|' + a, v = ek.get(kk); if (v) v.push(o, c); else ek.set(kk, [P, Q, o, c]); } };
+      for (const s of d.systems) if (s.cell) add(s.cell, s.o == null ? null : String(s.o), [s.x, s.y]);
+      for (const f of d.fills) add(f.p, f.o == null ? null : String(f.o), f.p.reduce((a, q) => [a[0] + q[0] / f.p.length, a[1] + q[1] / f.p.length], [0, 0]));
+      for (const v of ek.values()) if (v.length === 6 && v[2] != null && v[4] != null && v[2] !== v[4]) EDGE.push(v);
+    }
+    /* where side A meets side D: the shared border as lines, a spot in its middle and which way A faces D there.
+       When they share no border, the shortest gap between their systems stands in for it. */
+    function meet(A, D) {
+      A = new Set([...A].map(String)); D = new Set([...D].map(String));
+      const segs = [];
+      for (const [P, Q, o1, c1, o2, c2] of EDGE) {
+        if (A.has(o1) && D.has(o2)) segs.push({P, Q, ca: c1, cd: c2});
+        else if (A.has(o2) && D.has(o1)) segs.push({P, Q, ca: c2, cd: c1});
+      }
+      if (segs.length) {
+        const kp = p => p[0].toFixed(2) + ',' + p[1].toFixed(2), ends = new Map();
+        segs.forEach((g, i) => [g.P, g.Q].forEach(p => { const kk = kp(p); (ends.get(kk) || ends.set(kk, []).get(kk)).push(i); }));
+        const used = new Set(), lines = [];
+        const order = [...ends.keys()].sort((a, b) => ends.get(a).length - ends.get(b).length);
+        for (const k0 of order) for (const i0 of ends.get(k0)) {
+          if (used.has(i0)) continue;
+          let kk = k0, i = i0; const pts = [k0 === kp(segs[i0].P) ? segs[i0].P : segs[i0].Q], ids = [];
+          while (i != null) { used.add(i); ids.push(i); const g = segs[i], nx = kp(g.P) === kk ? g.Q : g.P; pts.push(nx); kk = kp(nx); i = (ends.get(kk) || []).find(j => !used.has(j)); }
+          const len = pts.reduce((a, p, n) => n ? a + Math.hypot(p[0] - pts[n - 1][0], p[1] - pts[n - 1][1]) : 0, 0);
+          lines.push({pts, ids, len});
+        }
+        const L = lines.sort((a, b) => b.len - a.len)[0];
+        let half = L.len / 2, m = L.pts[0], gi = L.ids[0];
+        for (let n = 1; n < L.pts.length; n++) { const a = L.pts[n - 1], b = L.pts[n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (half <= l) { const f = l ? half / l : 0; m = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; gi = L.ids[n - 1]; break; } half -= l; }
+        const g = segs[gi], dx = g.cd[0] - g.ca[0], dy = g.cd[1] - g.ca[1];
+        return {d: lines.map(l => 'M' + l.pts.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L')).join(''), at: m, ang: Math.atan2(dy, dx) * 180 / Math.PI, touch: true};
+      }
+      let best = null, bd = 1e9;
+      const sa = d.systems.filter(s => s.o != null && A.has(String(s.o))), sd = d.systems.filter(s => s.o != null && D.has(String(s.o)));
+      for (const a of sa) for (const b of sd) { const dd = Math.hypot(a.x - b.x, a.y - b.y); if (dd < bd) { bd = dd; best = [a, b]; } }
+      if (!best) return null;
+      const [a, b] = best;
+      return {d: `M${a.x} ${a.y}L${b.x} ${b.y}`, at: [(a.x + b.x) / 2, (a.y + b.y) / 2], ang: Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI, touch: false};
+    }
+    X.meet = meet;
+    if (!X.pol) {
+      X.pol = X.polSides();
+      X.pol.wars = X.pol.wars.map(w => Object.assign({}, w, {meet: meet(w.a.map(x => x.id), w.d.map(x => x.id))}));
+      X.pol.plans.forEach(p => { p.meet = meet([p.a], [p.b]); });
+      X.pol.pacts.forEach(p => { p.meet = meet([p.a], [p.b]); });
+    }
+
+    const at = (id, inner, cls, data) => { const s = d.sys.get(id); return s ? `<g class="mk ${cls || ''}" ${data || ''} transform="translate(${s.x} ${s.y})"><g class="sc">${inner}</g></g>` : ''; };
+    const nameAt = (id, cls, txt) => { const s = d.sys.get(id); return s ? at(id, `<text class="lb ${cls || ''}" y="17">${esc(txt || s.n)}</text>`) : ''; };
+    const cellPath = ids => ids.map(i => d.sys.get(i)).filter(s => s && s.cell).map(s => 'M' + s.cell.map(p => p.join(' ')).join('L') + 'Z').join('');
+    const line = (a, b, cls, bend) => (d.sys.has(a) && d.sys.has(b)) ? `<path class="${cls}" d="${bend ? arc(a, b, bend) : `M${d.sys.get(a).x} ${d.sys.get(a).y}L${d.sys.get(b).x} ${d.sys.get(b).y}`}"/>` : '';
+    const arrowHead = (a, b, cls, back) => {
+      const P = d.sys.get(a), Q = d.sys.get(b); if (!P || !Q) return '';
+      const dx = Q.x - P.x, dy = Q.y - P.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, ex = Q.x - ux * (back || 9), ey = Q.y - uy * (back || 9);
+      return `<path class="${cls}" d="M${ex.toFixed(1)} ${ey.toFixed(1)}l${(-ux * 7 - uy * 4).toFixed(1)} ${(-uy * 7 + ux * 4).toFixed(1)}l${(uy * 8).toFixed(1)} ${(-ux * 8).toFixed(1)}z"/>`;
+    };
+
+    // ---------------------------------------------------------------- what each layer draws on its own
+    function overlay() {
+      const lay = layer, on = n => lay === n || lay === 'all';
+      svg.setAttribute('class', `g-svg m-${BASE[lay]} lay-${lay}${sel ? ' has-sel' : ''}${namesOn ? ' names' : ''}`);
+      let o = '', pol = '', zone = '';
+      const lab = new Set();
+      // DEFENCE: the whole fort plan (new forts by priority, backups, event-only lines)
+      if (on('defence') && !(sel && sel.plan)) {
+        for (const f of d.fortplan.sites) {
+          if (lay === 'all' && f.when !== 'now') continue;
+          const cls = f.when === 'now' ? (f.slot === 'free' ? 'fp now' : 'fp over') : 'fp ev';
+          const roleB = f.roles.every(r => r.role === 'backup');
+          o += at(f.sys, `<path class="sh" d="${SHIELD}" transform="translate(0 -13) scale(1.05)"/><text y="-11.5">${roleB ? '2' : '+'}</text>${f.heavy ? '<path class="hv" d="M-9-24h18" />' : ''}`, cls, `data-fp="${f.sys}"`);
+          if (f.when === 'now') lab.add(f.sys);
+        }
+      }
+      // POLITICS: each war is drawn where its two sides meet: a front line on their shared border and a numbered
+      // badge whose pointer shows who is pushing into whom. Plans the same in gold, pacts in blue; subjects wear stripes.
+      if (on('politics')) {
+        const badge = (m, cls, inner, data) => `<g class="mk ${cls}" ${data} transform="translate(${m.at[0].toFixed(1)} ${m.at[1].toFixed(1)})"><g class="sc">${inner}</g></g>`;
+        const ptr = ang => `<path class="bp" d="M11.5-5L19 0 11.5 5z" transform="rotate(${ang.toFixed(1)})"/>`;
+        // capitals first, so the badges always sit on top of them
+        if (lay === 'politics') for (const id of Object.keys(d.capital)) if (d.empires[id] && d.empires[id].kind === 'default') o += at(d.capital[id], `<circle class="cap" r="3.4"/>`, 'capm', `data-sys="${d.capital[id]}"`);
+        X.pol.wars.forEach((w, n) => {
+          const m = w.meet; if (!m) return;
+          pol += `<g class="war" data-war="${n}"><path class="wf${m.touch ? '' : ' gap'}" d="${m.d}"/><path class="wf2${m.touch ? '' : ' gap'}" d="${m.d}"/></g>`;
+          o += badge(m, 'war wb', `${ptr(m.ang)}<circle class="bc" r="10"/><text class="bn" y="0.5">${n + 1}</text>`, `data-war="${n}"`);
+        });
+        X.pol.plans.forEach((p, n) => {
+          const m = p.meet; if (!m) return;
+          pol += `<g class="wplan" data-plan="${n}"><path class="pf${m.touch ? '' : ' gap'}" d="${m.d}"/></g>`;
+          o += badge(m, 'wplan pb', `${ptr(m.ang)}<circle class="bc" r="10"/><path class="bi" d="M-4.5-5.5h9M-4.5 5.5h9M-3.5-5.5c0 4 7 4 7 11M3.5-5.5c0 4-7 4-7 11"/><text class="bd" y="21">${esc(p.date.replace(/^\d+\s+/, '').toUpperCase())}</text>`, `data-plan="${n}"`);
+        });
+        if (lay === 'politics') {
+          X.pol.pacts.forEach((p, n) => {
+            const m = p.meet; if (!m) return;
+            pol += `<g class="kpact" data-pact="${n}"><path class="kf${m.touch ? '' : ' gap'}" d="${m.d}"/></g>`;
+            o += badge(m, 'kpact kb', `<circle class="bc" r="8"/><path class="bi" d="M-4-2h8l-2.5-2.5M4 2h-8l2.5 2.5"/>`, `data-pact="${n}"`);
+          });
+        }
+      }
+      // RESOURCES: one bubble per system, size = how much it makes of the chosen resource
+      if (lay === 'resources') {
+        const vals = [];
+        for (const [i, m] of d.makes) if (m[resKey] >= .5) vals.push([i, m[resKey]]);
+        const mx = Math.max(1, ...vals.map(v => v[1]));
+        const top = new Set(vals.slice().sort((a, b) => b[1] - a[1]).slice(0, 10).map(v => v[0]));
+        for (const [i, v] of vals.sort((a, b) => a[1] - b[1])) {
+          const r = 2.2 + 10 * Math.sqrt(v / mx), mine = X.isMe(d.sys.get(i).o);
+          o += at(i, `<circle class="rb" r="${r.toFixed(1)}"/>`, 'resb' + (mine ? ' mine' : '') + (top.has(i) ? ' top' : ''), `data-sys="${i}"`);
+        }
+        for (const [i, x] of d.sxBy) { const dp = x.dep && x.dep[resKey]; if (dp && dp[0] - dp[1] >= 2 && !(d.makes.get(i) || {})[resKey]) o += at(i, `<circle class="ru" r="${(2 + 1.6 * Math.sqrt(dp[0] - dp[1])).toFixed(1)}"/>`, 'resu', `data-sys="${i}"`); }
+        [...top].forEach(i => lab.add(i));
+      }
+      // MEGASTRUCTURES
+      if (on('megas')) {
+        for (const m of d.megas) {
+          if (lay === 'all' && (m.verdict === 'utility' || m.verdict === 'ruined') && !X.isMe(m.o)) continue;
+          o += at(m.sys, `<rect class="dg" x="-4.6" y="-4.6" width="9.2" height="9.2" transform="translate(7 -7) rotate(45)"/>`, `mgm v-${m.verdict}${X.isMe(m.o) ? ' mine' : ''}${m.building ? ' bld' : ''}`, `data-mega="${m.id}" data-sys="${m.sys}"`);
+        }
+      }
+      // MONSTERS
+      if (on('monsters')) {
+        const you = d.you.power, seen = new Set();
+        for (const c of d.creatures) {
+          const per = new Map();
+          for (const f of c.fleets) per.set(f.sys, (per.get(f.sys) || 0) + f.power);
+          for (const [s, p] of per) {
+            if (!d.sys.has(s) || seen.has(s + ':' + c.id)) continue; seen.add(s + ':' + c.id);
+            if (lay === 'all' && !c.hostile) continue;
+            const [cls] = c.hostile ? X.odds(p) : ['o-calm'];
+            const r = 7 + 4 * Math.min(1, Math.sqrt(p / you));
+            o += at(s, `<circle class="mb" r="${r.toFixed(1)}"/><g class="mg2" transform="scale(${(r / 9).toFixed(2)})">${GL.paw}</g>`, `mon ${cls}`, `data-cre="${c.id}" data-sys="${s}"`);
+          }
+        }
+      }
+      // GATES
+      if (on('gates')) {
+        for (const g of d.gates.lgate) o += at(g.sys, `<circle class="gb" r="8"/><g class="gi">${GL.lgate}</g>`, 'gate lg', `data-gate="lgate" data-sys="${g.sys}"`);
+        for (const g of d.gates.gateway) o += at(g.sys, `<circle class="gb" r="8"/><g class="gi">${GL.gateway}</g>`, 'gate gw' + (g.ruined ? ' ruined' : ''), `data-gate="gateway" data-sys="${g.sys}"`);
+        if (lay === 'gates') for (const i of d.gates.relay) o += at(i, `<g class="gi">${GL.relay}</g>`, 'gate rl', `data-gate="relay" data-sys="${i}"`);
+        for (const w of d.links) if (d.sys.has(w.a) && d.sys.has(w.b)) o += at(w.a, `<circle class="we" r="4"/>`, 'gate wend', `data-gate="worm" data-sys="${w.a}"`) + at(w.b, `<circle class="we" r="4"/>`, 'gate wend', `data-gate="worm" data-sys="${w.b}"`);
+      }
+      // the pick: zones that fall between the lines
+      if (sel && sel.zone && sel.zone.length) zone += `<path class="zn ${sel.zoneKind}" d="${cellPath(sel.zone)}"/>`;
+      G('zone').innerHTML = zone;
+      G('pol').innerHTML = pol;
+      G('over').innerHTML = o;
+      return lab;
+    }
+
+    function draw() {
+      const S = sel || {};
+      const lab = overlay();
+      const tint = new Set((S.tint || []).map(String));
+      svg.querySelectorAll('.emp').forEach(g => g.classList.toggle('hot', tint.has(g.dataset.e)));
+      svg.querySelectorAll('.el').forEach(g => g.classList.toggle('hot', tint.has(g.dataset.le)));
+      const sa = new Set((S.warSides || {}).a || []), sdd = new Set((S.warSides || {}).d || []);
+      svg.querySelectorAll('.emp').forEach(g => { g.classList.toggle('side-a', sa.has(g.dataset.e)); g.classList.toggle('side-d', sdd.has(g.dataset.e)); });
+      svg.querySelectorAll('.el').forEach(g => { g.classList.toggle('side-a', sa.has(g.dataset.le)); g.classList.toggle('side-d', sdd.has(g.dataset.le)); });
+      svg.querySelectorAll('.war').forEach(g => g.classList.toggle('hot', S.warIdx != null && +g.dataset.war === S.warIdx));
+      svg.querySelectorAll('.wplan[data-plan]').forEach(g => g.classList.toggle('hot', S.planIdx != null && +g.dataset.plan === S.planIdx));
+      svg.querySelectorAll('.kpact[data-pact]').forEach(g => g.classList.toggle('hot', S.pactIdx != null && +g.dataset.pact === S.pactIdx));
+      // forts: in the layers about defence, or when the pick is about them
+      const fh = new Set(S.forts || []);
+      G('forts').innerHTML = !(['all', 'threats', 'defence'].includes(layer) || fh.size) ? '' : d.forts.map(f => at(f.sys, `<g transform="translate(0 -12)"><rect class="fb" x="-7.5" y="-7.5" width="15" height="15" rx="3"/><g transform="scale(.92)">${X.sbGlyph(f.role)}</g></g>`,
+        `fort r-${f.role.k}` + (f.role.mix ? ' mixed' : '') + (f.soft ? ' soft' : '') + (fh.has(f.sys) ? ' hot' : '') + (S.heavy && S.heavy.includes(f.sys) ? ' heavy' : ''), `data-fort="${f.sys}"`)).join('');
+      let h = '';
+      for (const p of S.paths || []) { if (p.length > 1) h += `<path class="inpath" d="${p.map((i, n) => (n ? 'L' : 'M') + d.sys.get(i).x + ' ' + d.sys.get(i).y).join('')}"/>`; }
+      for (const [a, b] of S.door || []) {
+        const P = d.sys.get(a), Q = d.sys.get(b), dx = Q.x - P.x, dy = Q.y - P.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, ex = Q.x - ux * 8, ey = Q.y - uy * 8;
+        h += `<g class="door"><path class="dl" d="M${P.x} ${P.y}L${ex.toFixed(1)} ${ey.toFixed(1)}"/><path class="ah" d="M${ex.toFixed(1)} ${ey.toFixed(1)}l${(-ux * 6 - uy * 3.6).toFixed(1)} ${(-uy * 6 + ux * 3.6).toFixed(1)}l${(uy * 7.2).toFixed(1)} ${(-ux * 7.2).toFixed(1)}z"/></g>`;
+        lab.add(a); lab.add(b);
+      }
+      for (const i of S.take || []) { h += at(i, `<circle class="ring" r="8"/><path class="tick" d="M-3.4 0l2.4 2.6 4.6-5"/>`, 'take', `data-sys="${i}"`); lab.add(i); }
+      for (const i of S.mega || []) { h += at(i, `<rect class="mg" x="-5.5" y="-5.5" width="11" height="11" transform="rotate(45)"/>`, 'mega', `data-sys="${i}"`); lab.add(i); }
+      for (const i of S.plan || []) { h += at(i, `<path class="sh" d="${SHIELD}" transform="translate(0 -13) scale(1.1)"/><text y="-11.2">+</text>${S.heavy && S.heavy.includes(i) ? '<path class="hv" d="M-9-25h18"/>' : ''}`, 'plan', `data-sys="${i}"`); lab.add(i); }
+      for (const i of S.backup || []) { h += at(i, `<path class="sh" d="${SHIELD}" transform="translate(0 -13) scale(1.1)"/><text y="-11.2">2</text>`, 'plan bk', `data-sys="${i}"`); lab.add(i); }
+      for (const i of S.nogo || []) { h += at(i, `<g class="gi">${GL.nogo}</g>`, 'spot sp-nogo', `data-spot="nogo" data-sys="${i}"`); lab.add(i); }
+      for (const p of S.spots || []) { h += at(p.sys, `<circle class="sb" r="10"/><g class="gi">${GL[p.kind] || ''}</g>`, 'spot sp-' + p.kind, `data-spot="${p.kind}" data-sys="${p.sys}"${p.label ? ` data-label="${esc(p.label)}"` : ''}`); if (!['lgate', 'rim'].includes(p.kind)) lab.add(p.sys); }
+      for (const [a, b] of S.links || []) h = `<path class="wh hot" d="${arc(a, b)}"/>` + h;
+      for (const i of S.forts || []) lab.add(i);
+      G('sel').innerHTML = h;
+      // the way there
+      let r = '';
+      const routes = S.route ? (S.route.multi || [S.route]) : [];
+      for (const R of routes) if (R.path && R.path.length > 1) {
+        r += `<path class="rt-c" d="${R.path.map((i, n) => (n ? 'L' : 'M') + d.sys.get(i).x + ' ' + d.sys.get(i).y).join('')}"/><path class="rt" d="${R.path.map((i, n) => (n ? 'L' : 'M') + d.sys.get(i).x + ' ' + d.sys.get(i).y).join('')}"/>`;
+        lab.add(R.path[0]); lab.add(R.to);
+      }
+      G('route').innerHTML = r;
+      const fights = S.route ? S.route.fights : [];
+      let pins = '';
+      for (const f of fights || []) { const [c] = X.odds(f.power); pins += at(f.sys, `<circle class="fx" r="5.5"/><path class="fxx" d="M-2.6-2.6L2.6 2.6M2.6-2.6L-2.6 2.6"/>`, 'fight ' + c, `data-sys="${f.sys}"`); }
+      for (const p of S.pins || []) { pins += at(p.sys, `<circle class="pr" r="12"/><circle class="pr2" r="16"/>`, 'pinm', `data-sys="${p.sys}"`); lab.add(p.sys); }
+      if (S.pin != null) { pins += at(S.pin, `<circle class="pr" r="10"/>`, 'pinm one', `data-sys="${S.pin}"`); lab.add(S.pin); }
+      G('pin').innerHTML = pins;
+      const pinLab = new Map((S.pins || []).map(p => [p.sys, p.label]));
+      G('labels').innerHTML = [...lab].map(i => nameAt(i, (X.isMe(d.sys.get(i).o) ? 'mine' : '') + (pinLab.has(i) ? ' pinl' : ''), pinLab.has(i) ? `${d.sys.get(i).n} · ${pinLab.get(i)}` : null)).join('');
+      relayout(true);
+    }
+
+    // ---------------------------------------------------------------- the key: only what is on screen right now
+    const keyHost = opts.keyHost || host.querySelector('.g-key');
+    if (opts.keyHost) { host.querySelector('.g-key').remove(); host.querySelector('[data-z="names"]').remove(); }
+    const KEYNAME = {khan: 'Khan could rise', khan_far: 'Other clans', worm: 'Voidworms', worm_door: 'Wormhole end', nogo: 'Never settle', hub: 'Contingency', cetana: 'Cetana', rim: 'Prethoryn landing', lgate: 'L-Gate'};
+    const sw = c => `<i class="k-sw ${c}"></i>`;
+    /* a short line drawn with the map's own classes, so it looks exactly like the line on the map */
+    const ln = (paths, wrap, head) => ({line: true, html: `<g class="${wrap || ''}">${paths.map(c => `<path class="${c}" d="M2 7H${head ? 20 : 26}"/>`).join('')}${head ? `<path class="${head}" d="M20 7l-6-3.6v7.2z"/>` : ''}</g>`});
+    /* [what it is, how to tell it is drawn, icon, words]. An icon left null is copied from the first mark the test found. */
+    const KEYS = [
+      ['you', () => terrIn('.emp.lv-you'), sw('ks-terr you" style="--ec:' + X.rgb(0)), 'Your space'],
+      ['fortify', () => base() === 'threat' && terrIn('.emp.lv-fortify'), sw('ks-terr fort'), 'Fortify against'],
+      ['watch', () => base() === 'threat' && terrIn('.emp.lv-watch'), sw('ks-terr watch'), 'Watch'],
+      ['sidea', () => base() === 'politics' && terrIn('.emp.side-a'), sw('ks-side a'), 'Attacking side'],
+      ['sided', () => base() === 'politics' && terrIn('.emp.side-d'), sw('ks-side d'), 'Defending side'],
+      ['war', () => lineIn('.l-pol .wf'), ln(['wf', 'wf2'], 'war'), 'War front'],
+      ['wb', () => mkIn('.l-over .wb'), null, 'War no., points at the attacked'],
+      ['plan', () => lineIn('.l-pol .pf'), ln(['pf'], 'wplan'), 'War being planned'],
+      ['pb', () => mkIn('.l-over .pb'), null, 'Planned war and month'],
+      ['pact', () => lineIn('.l-pol .kf'), ln(['kf'], 'kpact'), 'Defence pact'],
+      ['subj', () => base() === 'politics' && terrIn('.emp.subj'), sw('ks-subj'), "Subject (overlord's stripes)"],
+      ['fed', () => base() === 'politics' && terrIn('.emp.fed'), sw('ks-fed'), 'Federation'],
+      ['cap', () => mkIn('.capm'), null, 'Capital'],
+      ['fort', () => mkIn('.l-forts .fort.r-fort:not(.mixed):not(.soft)'), null, 'Your bastion'],
+      ['fyard', () => mkIn('.l-forts .fort.r-yard:not(.mixed)'), null, 'Your shipyard'],
+      ['fanchor', () => mkIn('.l-forts .fort.r-anchor:not(.mixed):not(.soft)'), null, 'Your anchorage'],
+      ['ftrade', () => mkIn('.l-forts .fort.r-trade:not(.mixed)'), null, 'Your trade hub'],
+      ['fother', () => mkIn('.l-forts .fort.r-scan:not(.mixed), .l-forts .fort.r-mine:not(.mixed), .l-forts .fort.r-empty'), null, 'Your other starbase'],
+      ['fmix', () => mkIn('.l-forts .fort.mixed:not(.soft)'), null, 'Two jobs (hybrid)'],
+      ['fsoft', () => mkIn('.l-forts .fort.soft'), null, 'Holds a choke, not a bastion'],
+      ['fpnow', () => mkIn('.fp.now'), null, 'Build now'],
+      ['fpover', () => mkIn('.fp.over'), null, 'Next (over limit)'],
+      ['fpev', () => mkIn('.fp.ev'), null, 'If an event fires'],
+      ['front', () => mkIn('.l-sel .plan:not(.bk)'), null, 'Front-line fort'],
+      ['backup', () => mkIn('.l-sel .plan.bk'), null, 'Backup fort'],
+      ['risk', () => lineIn('.zn.risk'), sw('ks-zn risk'), 'Falls if the front breaks'],
+      ['lost', () => lineIn('.zn.lost'), sw('ks-zn lost'), 'Given up'],
+      ['inpath', () => lineIn('.inpath'), ln(['inpath']), 'Their way in'],
+      ['door', () => lineIn('.door .dl'), ln(['dl'], 'door', 'ah'), 'Way in'],
+      ['take', () => mkIn('.l-sel .take'), null, 'Take'],
+      ['msel', () => mkIn('.l-sel .mega'), null, 'Megastructure'],
+      ['route', () => lineIn('.l-route .rt'), ln(['rt-c', 'rt']), 'Best way there'],
+      ['fwin', () => mkIn('.fight.o-win'), null, 'Fight you win'],
+      ['fclose', () => mkIn('.fight.o-close'), null, 'Close fight'],
+      ['flose', () => mkIn('.fight.o-lose'), null, 'Fight you lose'],
+      ['rbo', () => mkIn('.resb:not(.mine)'), null, 'Others make'],
+      ['rbm', () => mkIn('.resb.mine'), null, 'You make'],
+      ['ru', () => mkIn('.resu'), null, 'Not mined yet'],
+      ['mgood', () => mkIn('.mgm.v-good:not(.bld)'), null, 'Worth it'],
+      ['mok', () => mkIn('.mgm.v-ok:not(.bld)'), null, 'Pays its way'],
+      ['mwaste', () => mkIn('.mgm.v-waste:not(.bld)'), null, 'Costs more than it makes'],
+      ['mbld', () => mkIn('.mgm.bld'), null, 'Being built'],
+      ['mutil', () => mkIn('.mgm.v-utility:not(.bld)'), null, 'No output'],
+      ['mruin', () => mkIn('.mgm.v-ruined'), null, 'Ruined'],
+      ['mlose', () => mkIn('.mon.o-lose'), null, 'Beats you'],
+      ['mclose', () => mkIn('.mon.o-close'), null, 'Close fight'],
+      ['mwin', () => mkIn('.mon.o-win'), null, 'You can clear'],
+      ['mcalm', () => mkIn('.mon.o-calm'), null, 'Leaves you alone'],
+      ['lgate', () => mkIn('.gate.lg'), null, 'L-Gate'],
+      ['gw', () => mkIn('.gate.gw:not(.ruined)'), null, 'Gateway'],
+      ['gwr', () => mkIn('.gate.gw.ruined'), null, 'Ruined gateway'],
+      ['relay', () => mkIn('.gate.rl'), null, 'Hyper Relay'],
+      ['worm', () => lineIn('.wh.hot') || ((layer === 'gates' || layer === 'all') && lineIn('.l-lanes .wh')), ln(['wh']), 'Wormhole'],
+      ['wend', () => mkIn('.gate.wend'), null, 'Wormhole end'],
+      ...Object.keys(KEYNAME).map(kk => ['sp-' + kk, () => mkIn('.spot.sp-' + kk), null, KEYNAME[kk]])
+    ];
+    const base = () => BASE[layer];
+    /* drawn = in the picture somewhere (any zoom), not hidden by this layer's styles. Marks hidden only to avoid
+       overlaps at this zoom still count: they come back as you zoom in. */
+    const drawn = el => {
+      const r = el.getBoundingClientRect(); if (r.width + r.height <= 0) return false;
+      const gone = !!el.closest('.gone');
+      for (let n = el; n && n !== svg; n = n.parentNode) { const cs = getComputedStyle(n); if (cs.display === 'none' || +cs.opacity < .05 || (!gone && cs.visibility === 'hidden')) return false; }
+      return true;
+    };
+    const first = sel => { for (const el of svg.querySelectorAll(sel)) if (drawn(el)) return el; return null; };
+    const mkIn = sel => {
+      let best = null, ba = -1, n = 0;
+      for (const el of svg.querySelectorAll(sel)) { if (!drawn(el)) continue; const sc = el.querySelector(':scope > .sc'), b = sc && sc.getBBox(), a = b ? b.width * b.height : 0; if (a > ba) { ba = a; best = el; } if (++n >= 400) break; }
+      return best;
+    };
+    const lineIn = sel => !!first(sel);
+    const terrIn = sel => !!first('.l-terr ' + sel + ' .ef');
+    /* a mark's icon: the mark itself, copied out of the map without its zoom scaling or overlap shifts */
+    function markIcon(el) {
+      const sc = el.querySelector(':scope > .sc'); if (!sc) return '';
+      const cls = el.getAttribute('class').replace(/\b(gone|mini|hot|mk)\b/g, ' ').replace(/\s+/g, ' ').trim();
+      const inner = sc.innerHTML.replace(/<text class="(bd|lb)[^"]*"[^>]*>[^<]*<\/text>/g, '');
+      return `<svg class="k-ic" data-fit><g class="${cls}" style="${(el.getAttribute('style') || '').replace(/--o[xy]:[^;]*;?/g, '')}">${inner}</g></svg>`;
+    }
+    let kt = 0, keySig = '';
+    function key() {
+      clearTimeout(kt);
+      kt = setTimeout(() => {
+        const sig = [layer, resKey, namesOn, svg.getAttribute('class').replace(/\b(z2|z4|pt)\b/g, ''), G('sel').innerHTML.length, G('over').innerHTML.length, G('pol').innerHTML.length, G('route').innerHTML.length, G('forts').innerHTML.length, G('zone').innerHTML.length, JSON.stringify((sel && sel.warSides) || '')].join('|');
+        if (sig === keySig) return;
+        keySig = sig;
+        const it = [];
+        for (const K of KEYS) {
+          let hit; try { hit = K[1](); } catch (e) { hit = false; }
+          if (!hit) continue;
+          const ic = K[2] == null ? (hit instanceof Element ? markIcon(hit) : '') : K[2].line ? `<svg class="k-ic kln" width="28" height="14" viewBox="0 0 28 14">${K[2].html}</svg>` : K[2];
+          it.push(`<span data-k="${K[0]}">${ic}${esc(K[3])}</span>`);
+        }
+        if (layer === 'resources') it.unshift(`<span class="k-res">${X.ico(resKey, 'g-ri s')}${esc(d.resName.get(resKey))}</span>`);
+        const html = it.join('') || '<span class="k-none">Nothing marked here</span>';
+        const kl = opts.keyHost ? keyHost.querySelector('.g-kl') : keyHost;
+        // every icon svg wears the map's classes (so layer styles apply) and is framed to what it holds, at map size
+        const mc = svg.getAttribute('class').replace(/\bg-svg\b/, 'g-svk').replace(/\b(has-sel|pt|z2|z4)\b/g, '').replace(/\s+/g, ' ').trim();
+        if (kl._html === html + mc) return;
+        kl.innerHTML = html; kl._html = html + mc;
+        kl.querySelectorAll('svg.k-ic').forEach(k => {
+          k.setAttribute('class', 'k-ic ' + (k.classList.contains('kln') ? 'kln ' : '') + mc);
+          if (!k.hasAttribute('data-fit')) return;
+          const b = k.firstElementChild.getBBox(), pad = 2, w = b.width + pad * 2, h = b.height + pad * 2, f = Math.min(1, 22 / Math.max(w, h, 1));
+          k.setAttribute('viewBox', `${(b.x - pad).toFixed(1)} ${(b.y - pad).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
+          k.setAttribute('width', (w * f).toFixed(1)); k.setAttribute('height', (h * f).toFixed(1));
+        });
+      }, 120);
+    }
+    if (opts.keyHost) {
+      keyHost.classList.add('g-keyb');
+      keyHost.innerHTML = `<b class="g-kt">KEY</b><div class="g-kl"></div><button class="g-nsw" data-z="names" aria-pressed="false" title="Show the name of every system">System names<i aria-hidden="true"></i></button>`;
+      keyHost.querySelector('.g-nsw').addEventListener('click', () => ctl.names(!namesOn));
+    }
+
+    // ---------------------------------------------------------------- pan / zoom
+    function px() { const r = svg.getBoundingClientRect(); return Math.min(r.width / VB[2], r.height / VB[3]) || 1; }
+    function apply() { root.setAttribute('transform', `translate(${tx} ${ty}) scale(${k})`); svg.querySelectorAll('.cpat').forEach(p => p.setAttribute('patternTransform', `scale(${(1 / k).toFixed(4)}) rotate(${p.dataset.rot})`)); svg.style.setProperty('--ik', 1 / (k * px())); svg.classList.toggle('z2', k >= 2.2); svg.classList.toggle('z4', k >= 4); relayout(false); }
+    const PR = {you: 0, fortify: 1, watch: 2, ignore: 3};
+    const hit = (a, b, m) => a.left < b.right + m && a.right > b.left - m && a.top < b.bottom + m && a.bottom > b.top - m;
+    const ovl = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+    const area = r => Math.max(1, (r.right - r.left) * (r.bottom - r.top));
+    const sysOf = el => { const m = /translate\(([-\d.e]+) ([-\d.e]+)\)/.exec(el.getAttribute('transform') || ''); return m ? [+m[1], +m[2]] : null; };
+    /* ---------- marks: the ones that share a system sit side by side in a row above the star; rings stay round the star.
+       Then, most important first, any mark that would cover one already placed shrinks to a dot (it grows back as you zoom in). */
+    const RINGS = '.take,.mega,.pinm,.resb,.resu,.capm';
+    const BADGES = '.l-over .mk, .l-forts .mk, .l-sel .mk, .l-pin .mk';
+    const RANK = [['.fight', 0], ['.wb', 0], ['.pb', 1], ['.kb', 2], ['.l-sel .spot', 1], ['.l-sel .plan', 1], ['.fp.now', 2], ['.fort.hot', 2], ['.mon.o-lose', 3], ['.fort', 4], ['.mgm.mine', 4], ['.mgm.v-good', 5], ['.mgm.v-waste', 5],
+      ['.mon.o-close', 5], ['.mon.o-win', 6], ['.gate.lg', 7], ['.gate.gw', 7], ['.fp.over', 7], ['.fp.ev', 8], ['.mgm.v-ok', 8], ['.gate.wend', 9], ['.mgm', 10], ['.mon.o-calm', 11], ['.gate.rl', 12], ['.mk', 13]];
+    const rank = el => RANK.find(([q]) => el.matches(q))[1];
+    function slotMarks() {
+      const by = new Map();
+      for (const el of svg.querySelectorAll(BADGES)) {
+        el.style.removeProperty('--ox'); el.style.removeProperty('--oy'); el.classList.remove('mini', 'slot');
+        if (el.matches(RINGS)) continue;
+        const key = el.getAttribute('transform'); (by.get(key) || by.set(key, []).get(key)).push(el);
+      }
+      for (const [key, list] of by) {
+        if (list.length < 2) continue;
+        const p = sysOf(list[0]), [sx, sy] = toScreen(p[0], p[1], k, tx, ty);
+        list.sort((a, b) => rank(a) - rank(b));
+        const box = list.map(el => el.querySelector('.sc').getBoundingClientRect());
+        const ws = box.map(r => Math.min(26, r.width)), tot = ws.reduce((a, w) => a + w, 0) + 3 * (list.length - 1);
+        let x = -tot / 2;
+        list.forEach((el, i) => {
+          const r = box[i], cx = (r.left + r.right) / 2 - sx, cy = (r.top + r.bottom) / 2 - sy;
+          const tx2 = x + ws[i] / 2, ty2 = -13;
+          el.style.setProperty('--ox', (tx2 - cx).toFixed(1) + 'px'); el.style.setProperty('--oy', (ty2 - cy).toFixed(1) + 'px'); el.classList.add('slot');
+          x += ws[i] + 3;
+        });
+      }
+    }
+    function hotMarks() {
+      const on = new Set([...G('pin').children, ...G('labels').children, ...G('sel').children].map(g => g.getAttribute('transform')));
+      const S = sel || {};
+      svg.querySelectorAll('.l-over .mk').forEach(el => el.classList.toggle('hot', on.has(el.getAttribute('transform'))
+        || (S.warIdx != null && el.dataset.war === String(S.warIdx)) || (S.planIdx != null && el.dataset.plan === String(S.planIdx)) || (S.pactIdx != null && el.dataset.pact === String(S.pactIdx))));
+    }
+    let placedMarks = [], ringBoxes = [];
+    function shrinkMarks() {
+      const V = viewRect(), kept = [];
+      const all = [...svg.querySelectorAll(BADGES)].filter(el => !el.matches(RINGS));
+      all.forEach(el => el.classList.remove('mini', 'gone'));
+      const items = all.map(el => ({el, r: el.querySelector('.sc').getBoundingClientRect(), pr: rank(el)}))
+        .filter(o => o.r.width && o.r.right > V.l - 30 && o.r.left < V.r + 30 && o.r.bottom > V.t - 30 && o.r.top < V.b + 30)
+        .sort((a, b) => (b.el.classList.contains('hot') - a.el.classList.contains('hot')) || a.pr - b.pr);
+      const picked = svg.classList.contains('has-sel');
+      const hotRings = picked ? [...svg.querySelectorAll('.l-pin .pinm .sc, .l-sel .mk .sc')].map(e => e.getBoundingClientRect()) : [];
+      const minis = [];
+      const shrink = r => { const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, w = (r.right - r.left) * .26, h = (r.bottom - r.top) * .26; return {left: cx - w, right: cx + w, top: cy - h, bottom: cy + h}; };
+      for (const o of items) {
+        const faded = picked && !o.el.classList.contains('hot');
+        if (kept.some(K => ovl(o.r, K.r) > .15 * Math.min(area(o.r), area(K.r))) || (faded && hotRings.some(R => ovl(o.r, R) > .15 * area(o.r)))) {
+          /* a shrunk icon that would still sit mostly on another one adds nothing: hide it (the system keeps it in its card and hover) */
+          const m = shrink(o.r);
+          if (minis.some(M => ovl(m, M) > .5 * area(m)) || kept.some(K => ovl(m, K.r) > .5 * area(m))) { o.el.classList.add('gone'); continue; }
+          o.el.classList.add('mini'); minis.push(m); continue;
+        }
+        kept.push(o);
+      }
+      placedMarks = kept.map(o => o.r).concat(minis);
+      ringBoxes = [...svg.querySelectorAll(RINGS)].map(el => ({t: el.getAttribute('transform'), r: (el.querySelector('.sc') || el).getBoundingClientRect()}))
+        .filter(o => o.r.width && o.r.right > V.l - 30 && o.r.left < V.r + 30 && o.r.bottom > V.t - 30 && o.r.top < V.b + 30);
+    }
+    /* ---------- system names of the pick: below the star, else above, right or left; never over another name or a mark */
+    function placeLabels() {
+      const V = viewRect(), kept = [];
+      const L = [...G('labels').children].map(g => {
+        const t = g.querySelector('text'); t.setAttribute('x', 0); t.setAttribute('y', 17); t.removeAttribute('text-anchor'); t.style.textAnchor = ''; g.classList.remove('hid');
+        const p = sysOf(g), [sx, sy] = toScreen(p[0], p[1], k, tx, ty), bb = t.getBBox();
+        return {g, t, sx, sy, w: bb.width, h: bb.height, pr: t.classList.contains('pinl') ? 0 : t.classList.contains('mine') ? 1 : 2};
+      }).filter(o => o.sx > V.l - 60 && o.sx < V.r + 60 && o.sy > V.t - 30 && o.sy < V.b + 30).sort((a, b) => a.pr - b.pr);
+      const above = new Set([...svg.querySelectorAll('.slot')].map(el => el.getAttribute('transform')));
+      const RR = {pinm: 16, take: 8, mega: 8, resb: 12, capm: 4};
+      const ring = new Map();
+      for (const el of svg.querySelectorAll(RINGS)) { const c = [...el.classList].find(x => RR[x]); if (c) { const t = el.getAttribute('transform'); ring.set(t, Math.max(ring.get(t) || 0, RR[c])); } }
+      const many = L.filter(o => o.pr === 0).length > 6;
+      for (const o of L) {
+        const tr = o.g.getAttribute('transform'), rr = ring.get(tr) || 0;
+        const hiAbove = above.has(tr) ? -33 : -Math.max(13, rr + 5), lo = Math.max(17, rr + 12), sd = Math.max(13, rr + 4);
+        const C = [[0, lo, 'middle'], [0, hiAbove, 'middle'], [sd, 4, 'start'], [-sd, 4, 'end']].map(([x, y, a]) => {
+          const l = a === 'middle' ? o.sx + x - o.w / 2 : a === 'start' ? o.sx + x : o.sx + x - o.w, top = o.sy + y - o.h * .78;
+          return {x, y, a, r: {left: l, right: l + o.w, top, bottom: top + o.h}};
+        });
+        const inV = c => c.r.left >= V.l && c.r.right <= V.r && c.r.top >= V.t && c.r.bottom <= V.b;
+        const score = c => kept.filter(K => hit(c.r, K, 2)).length * 10 + placedMarks.filter(M => ovl(c.r, M) > 4).length
+          + ringBoxes.filter(R => R.t !== tr && ovl(c.r, R.r) > 12).length + (inV(c) ? 0 : 5);
+        let best = C.find(c => score(c) === 0);
+        if (!best && o.pr === 0 && !many) best = C.slice().sort((a, b) => score(a) - score(b))[0];
+        if (!best) { o.g.classList.add('hid'); continue; }
+        o.t.setAttribute('x', best.x); o.t.setAttribute('y', best.y); o.t.style.textAnchor = best.a === 'middle' ? '' : best.a;
+        kept.push(best.r);
+      }
+    }
+    let rl = 0, rlDraw = false;
+    function relayout(fromDraw) {
+      rlDraw = rlDraw || fromDraw;
+      clearTimeout(rl);
+      rl = setTimeout(() => { if (rlDraw) hotMarks(); rlDraw = false; slotMarks(); shrinkMarks(); placeLabels(); names(); declutter(); key(); }, fromDraw ? 0 : 70);
+    }
+    let dc = 0;
+    /* empire names, most important first: each takes the first spot near its middle that covers no other name and no mark;
+       failing that, the first that covers no other name; failing that it is hidden (hovering still names it). */
+    const SM = .74, shrink = (r, f) => { const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, w = (r.right - r.left) * f / 2, h = (r.bottom - r.top) * f / 2; return {left: cx - w, right: cx + w, top: cy - h, bottom: cy + h}; };
+    function declutter() {
+      cancelAnimationFrame(dc);
+      dc = requestAnimationFrame(() => {
+        const els = [...G('elabel').children];
+        els.forEach(g => { g.classList.remove('hid'); g.style.removeProperty('--oy'); });
+        const V = viewRect();
+        const vis = els.filter(g => getComputedStyle(g).opacity !== '0').map(g => {
+          const lv = [...g.classList].find(c => c.startsWith('lv-')).slice(3);
+          return {g, pr: (g.classList.contains('hot') ? -.5 : 0) + (PR[lv] == null ? 3 : PR[lv]), n: +g.dataset.n, r: g.getBoundingClientRect()};
+        }).filter(L => L.r.right > V.l && L.r.left < V.r && L.r.bottom > V.t && L.r.top < V.b).sort((a, b) => a.pr - b.pr || b.n - a.n);
+        const kept = [...G('labels').querySelectorAll('.mk:not(.hid) text'), ...G('names').querySelectorAll('text')].map(g => g.getBoundingClientRect()).filter(r => r.width);
+        const marks = placedMarks.filter(r => r.right > V.l && r.left < V.r);
+        const rings = ringBoxes.map(o => o.r).filter(r => r.right > V.l && r.left < V.r);
+        const OFF = [0, -15, 15, -28, 28, -40, 40];
+        for (const L of vis) {
+          const push = L.r.top < V.t + 2 ? V.t + 2 - L.r.top : L.r.bottom > V.b - 2 ? V.b - 2 - L.r.bottom : 0;
+          const at = dy => ({left: L.r.left, right: L.r.right, top: L.r.top + dy + push, bottom: L.r.bottom + dy + push});
+          const free = (r, withRings) => !kept.some(K => hit(r, K, 3)) && !marks.some(M => hit(r, M, -1)) && (!withRings || !rings.some(R => ovl(r, R) > .3 * area(R)));
+          /* full size clear of icons and rings, then clear of icons, then smaller; only yours and the threats may sit on icons, the rest step out of the way */
+          const atS = o => shrink(at(o), SM);
+          let dy = OFF.find(o => free(at(o), true)), sm = false;
+          if (dy == null) dy = OFF.find(o => free(at(o), false));
+          if (dy == null) { dy = OFF.find(o => free(atS(o), false)); sm = dy != null; }
+          if (dy == null && L.pr <= 1.5) {
+            const cost = o => kept.some(K => hit(atS(o), K, 3)) ? 1e9 : marks.reduce((a, M) => a + ovl(atS(o), M), 0);
+            const best = OFF.map(o => [o, cost(o)]).sort((a, b) => a[1] - b[1])[0];
+            if (best[1] < 1e9) { dy = best[0]; sm = true; }
+          }
+          L.g.classList.toggle('sm', sm);
+          if (dy == null) { L.g.classList.add('hid'); continue; }
+          if (dy + push) L.g.style.setProperty('--oy', (dy + push) + 'px');
+          kept.push(sm ? atS(dy) : at(dy));
+        }
+      });
+    }
+    /* every system name, when the switch is on: placed greedily in screen space, yours and colonies first, never over a mark or another name */
+    function names() {
+      if (!namesOn) { if (G('names').childElementCount) G('names').innerHTML = ''; return; }
+      const V = viewRect(), taken = placedMarks.slice().concat([...G('labels').querySelectorAll('.mk:not(.hid) text')].map(t => t.getBoundingClientRect())), out = [];
+      const pri = s => (X.isMe(s.o) ? 0 : 2) - (d.colSet.has(s.id) ? 1 : 0) - ((d.sxBy.get(s.id) || {}).pl || []).some(p => p.pop) * .5;
+      const shown = new Set([...G('labels').children].map(g => g.getAttribute('transform')));
+      const cand = d.systems.map(s => { const [x, y] = toScreen(s.x, s.y, k, tx, ty); return {s, x, y}; }).filter(c => c.x > V.l - 40 && c.x < V.r + 40 && c.y > V.t - 20 && c.y < V.b + 20)
+        .sort((a, b) => pri(a.s) - pri(b.s));
+      for (const c of cand) {
+        if (shown.has(`translate(${c.s.x} ${c.s.y})`)) continue;
+        const w = c.s.n.length * 6 + 4, box = {left: c.x - w / 2, right: c.x + w / 2, top: c.y + 6, bottom: c.y + 17};
+        if (taken.some(t => hit(box, t, 1))) continue;
+        taken.push(box); out.push(c.s);
+        if (out.length > 420) break;
+      }
+      G('names').innerHTML = out.map(s => nameAt(s.id, 'nm' + (X.isMe(s.o) ? ' mine' : ''))).join('');
+    }
+    function toUser(x, y) { const p = svg.createSVGPoint(); p.x = x; p.y = y; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+    function toRoot(x, y) { const p = svg.createSVGPoint(); p.x = x; p.y = y; return p.matrixTransform(root.getScreenCTM().inverse()); }
+    function zoomAt(f, x, y) { const u = toUser(x, y), nk = Math.max(.9, Math.min(14, k * f)); tx = u.x - (u.x - tx) * nk / k; ty = u.y - (u.y - ty) * nk / k; k = nk; apply(); }
+    let anim = 0;
+    function animateTo(nk, ntx, nty) {
+      cancelAnimationFrame(anim);
+      const k0 = k, x0 = tx, y0 = ty, t0 = performance.now(), T = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 420;
+      const f = t => { const p = Math.min(1, (t - t0) / T), e = 1 - Math.pow(1 - p, 3); k = k0 + (nk - k0) * e; tx = x0 + (ntx - x0) * e; ty = y0 + (nty - y0) * e; apply(); if (p < 1) anim = requestAnimationFrame(f); };
+      anim = requestAnimationFrame(f);
+    }
+    /* the part of the map you can actually see: minus the drawer, the key and anything else laid over it */
+    function viewRect() {
+      const r = svg.getBoundingClientRect(), ins = Object.assign({l: 0, r: 0, t: 0, b: 0}, opts.inset ? opts.inset() : {});
+      return {l: r.left + ins.l, t: r.top + ins.t, r: r.right - ins.r, b: r.bottom - ins.b, R: r};
+    }
+    const toScreen = (x, y, kk, ttx, tty) => { const V = svg.getBoundingClientRect(), sc = px(); return [V.left + (V.width - VB[2] * sc) / 2 + ((x * kk + ttx) - VB[0]) * sc, V.top + (V.height - VB[3] * sc) / 2 + ((y * kk + tty) - VB[1]) * sc]; };
+    /* frame the systems in the visible part of the map. Padding is in screen pixels, so it does not grow as you zoom.
+       One system: a close-up, but never further out than you already are when it is already in view. */
+    function fit(ids, o) {
+      o = o || {};
+      if (!ids || !ids.length) return animateTo(1, 0, 0);
+      const pts = ids.map(i => d.sys.get(i)).filter(Boolean); if (!pts.length) return;
+      const x0 = Math.min(...pts.map(p => p.x)), x1 = Math.max(...pts.map(p => p.x)), y0 = Math.min(...pts.map(p => p.y)), y1 = Math.max(...pts.map(p => p.y));
+      const V = viewRect(), sc = px(), P = o.pad == null ? 56 : o.pad, one = pts.length === 1 || o.single;
+      const W = Math.max(120, V.r - V.l - 2 * P), Hh = Math.max(90, V.b - V.t - 2 * P);
+      const MIN = one ? 0 : (o.min || 30), bw = Math.max(x1 - x0, MIN, 1), bh = Math.max(y1 - y0, MIN, 1);
+      let nk = Math.max(1, Math.min(one ? (o.close || 3.4) : (o.max || 5), W / (bw * sc), Hh / (bh * sc)));
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, cxs = (V.l + V.r) / 2, cys = (V.t + V.b) / 2;
+      if (one && k >= nk) {
+        // already closer than the close-up: keep the zoom, and only move if the system is near an edge or hidden
+        const [sx, sy] = toScreen(mx, my, k, tx, ty), m = 70;
+        if (sx > V.l + m && sx < V.r - m && sy > V.t + m && sy < V.b - m) return;
+        nk = k;
+      }
+      const R = V.R, ox = R.left + (R.width - VB[2] * sc) / 2, oy = R.top + (R.height - VB[3] * sc) / 2;
+      animateTo(nk, (cxs - ox) / sc + VB[0] - mx * nk, (cys - oy) / sc + VB[1] - my * nk);
+    }
+    const mine = d.mine;
+    svg.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * .0016), e.clientX, e.clientY); }, {passive: false});
+    let drag = null, moved = false;
+    svg.addEventListener('pointerdown', e => { if (e.button !== 0) return; drag = {x: e.clientX, y: e.clientY, tx, ty}; moved = false; svg.setPointerCapture(e.pointerId); });
+    svg.addEventListener('pointermove', e => {
+      if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) moved = true; if (moved) { const s = 1 / px(); tx = drag.tx + dx * s; ty = drag.ty + dy * s; apply(); host.classList.add('panning'); } return; }
+      hover(e);
+    });
+    svg.addEventListener('pointerup', e => { const was = drag; drag = null; host.classList.remove('panning'); if (was && !moved) click(e); });
+    svg.addEventListener('pointerleave', () => { tip.classList.remove('on'); G('hov').innerHTML = ''; last = ''; });
+    host.querySelector('.g-zoom').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return; const r = svg.getBoundingClientRect();
+      if (b.dataset.z === 'home') return fit(null);
+      if (b.dataset.z === 'me') return fit(mine, {pad: 40});
+      if (b.dataset.z === 'names') return ctl.names(!namesOn);
+      zoomAt(b.dataset.z === 'in' ? 1.5 : 1 / 1.5, r.left + r.width / 2, r.top + r.height / 2);
+    });
+    /* what is under the pointer: a marker, else the nearest star within a few pixels, else an empire */
+    function nearestStar(e) {
+      const u = toRoot(e.clientX, e.clientY), lim = 11 / (k * px());
+      let best = null, bd = lim;
+      for (const s of d.systems) { const dd = Math.hypot(s.x - u.x, s.y - u.y); if (dd < bd) { bd = dd; best = s; } }
+      return best;
+    }
+    function target(e) {
+      const t = document.elementFromPoint(e.clientX, e.clientY); if (!t || !svg.contains(t)) return null;
+      const sp = t.closest('[data-spot]'); if (sp) return {kind: 'spot', spot: sp.dataset.spot, sys: +sp.dataset.sys, label: sp.dataset.label};
+      const mg = t.closest('[data-mega]'); if (mg) return {kind: 'mega', id: +mg.dataset.mega, sys: +mg.dataset.sys};
+      const cr = t.closest('[data-cre]'); if (cr) return {kind: 'cre', id: cr.dataset.cre, sys: +cr.dataset.sys};
+      const ga = t.closest('[data-gate]'); if (ga) return {kind: 'gate', gate: ga.dataset.gate, sys: +ga.dataset.sys};
+      const fp = t.closest('[data-fp]'); if (fp) return {kind: 'fp', sys: +fp.dataset.fp};
+      const f = t.closest('[data-fort]'); if (f) return {kind: 'fort', sys: +f.dataset.fort};
+      const wr = t.closest('[data-war]'); if (wr) return {kind: 'war', idx: +wr.dataset.war};
+      const pn = t.closest('[data-plan]'); if (pn) return {kind: 'plan', idx: +pn.dataset.plan};
+      const pc = t.closest('[data-pact]'); if (pc) return {kind: 'pact', idx: +pc.dataset.pact};
+      const sy = t.closest('[data-sys]'); if (sy) return {kind: 'sys', sys: +sy.dataset.sys};
+      const st = nearestStar(e); if (st) return {kind: 'sys', sys: st.id};
+      const em = t.closest('[data-e]'); if (em) return {kind: 'empire', id: em.dataset.e};
+      return null;
+    }
+    let last = '';
+    function hover(e) {
+      const t = target(e); svg.classList.toggle('pt', !!t);
+      if (!t) { tip.classList.remove('on'); G('hov').innerHTML = ''; last = ''; return; }
+      const kk = JSON.stringify(t);
+      if (kk !== last) {
+        tip.innerHTML = tipHtml(t); last = kk;
+        G('hov').innerHTML = t.sys != null ? at(t.sys, `<circle class="hr" r="7"/>`) + (G('labels').querySelector(`[transform="translate(${d.sys.get(t.sys).x} ${d.sys.get(t.sys).y})"]`) ? '' : nameAt(t.sys, 'hv' + (X.isMe(d.sys.get(t.sys).o) ? ' mine' : ''))) : '';
+        subs.hover.forEach(f => f(t));
+      }
+      const r = host.getBoundingClientRect(); let x = e.clientX - r.left + 16, y = e.clientY - r.top + 14;
+      tip.classList.add('on');
+      if (x + tip.offsetWidth > r.width - 8) x = e.clientX - r.left - tip.offsetWidth - 12;
+      if (y + tip.offsetHeight > r.height - 8) y = e.clientY - r.top - tip.offsetHeight - 10;
+      tip.style.transform = `translate(${x}px,${y}px)`;
+    }
+    function tipHtml(t) {
+      if (t.kind === 'empire') {
+        if (X.isMe(t.id)) return `<b>${esc(d.you.name)}</b><span>You · fleet ${X.k(d.you.power)}</span>`;
+        const b = d.boardBy.get(t.id), em = d.empires[t.id] || {};
+        return `<b>${esc(em.name || 'Unknown')}</b>${em.etype ? `<span class="g-et">${esc(em.etype)}</span>` : ''}${b ? X.chip(b.level) + `<span>${esc(b.why)}</span>` : '<span>No contact</span>'}`;
+      }
+      const side = xs => xs.map(x => `<span class="g-ts">${X.sw(x.id || x)}${esc(X.shortName(X.empName(x.id || x)))}${x.power != null ? `<em>${X.k(x.power)}</em>` : ''}</span>`).join('');
+      if (t.kind === 'war') { const w = d.pol.wars[t.idx]; return `<b>War ${t.idx + 1} · ${esc(w.name)}</b><span>${esc(w.goal)} · since ${esc(w.since)}</span><div class="g-tw"><div class="a"><small>Attacking</small>${side(w.a)}</div><div class="d"><small>Defending</small>${side(w.d)}</div></div><small class="g-cl">Click to see both sides</small>`; }
+      if (t.kind === 'plan') { const p = X.pol.plans[t.idx]; return `<b>War planned · ${esc(p.date)}</b><span>${esc(X.empName(p.a))} is getting ready to attack ${esc(X.empName(p.b))}</span><div class="g-tw"><div class="a"><small>Would attack</small>${side(p.sa)}</div><div class="d"><small>Would defend</small>${side(p.sd)}</div></div><small class="g-cl">Click to see both sides</small>`; }
+      if (t.kind === 'pact') { const p = X.pol.pacts[t.idx]; return `<b>Defence pact</b><span>${esc(X.empName(p.a))} and ${esc(X.empName(p.b))} defend each other</span>`; }
+      const s = d.sys.get(t.sys), x = d.sxBy.get(t.sys) || {}, mk = d.makes.get(t.sys) || {};
+      let sub = '';
+      if (t.kind === 'spot') sub = esc(t.label || SPOT_NAME[t.spot] || t.spot);
+      else if (t.kind === 'mega') { const m = d.megaById.get(t.id); sub = `${esc(m.name)} · ${esc(X.empName(m.o))}${m.net != null ? ` · ${X.sg(m.net)} a month` : ''}`; }
+      else if (t.kind === 'cre') { const c = d.creBy.get(t.id), p = c.fleets.filter(f => f.sys === t.sys).reduce((a, f) => a + f.power, 0); sub = `${esc(c.name)} · ${X.k(p)} · ${c.hostile ? X.odds(p)[1] : 'leaves you alone'}`; }
+      else if (t.kind === 'gate') sub = {lgate: 'L-Gate', gateway: 'Gateway', relay: 'Hyper Relay', worm: 'Wormhole'}[t.gate];
+      else if (t.kind === 'fp') { const f = d.fortplan.sites.find(x => x.sys === t.sys); sub = `${f.when === 'now' ? (f.slot === 'free' ? 'Build a fort here now' : 'Next fort (over your limit)') : 'Fort only if an event fires'}`; }
+      else if (t.kind === 'fort') { const f = d.forts.find(x => x.sys === t.sys); sub = `Your ${X.roleLine(f.role)} · ${esc(f.level)} · defence ${X.k(f.def)}${f.job === 'holds' ? '</span><span>Holds back ' + f.vs.map(esc).join(', ') : ''}${f.soft ? `</span><span class="g-et">Not a bastion: ${X.k(f.def)} defence vs ${X.k(d.bastionDef)} on your bastions` : ''}`; }
+      else { const et = s.o != null && (d.empires[String(s.o)] || {}).etype; sub = `${esc(X.empName(s.o))}${x.sb ? ` · ${esc(x.sb.lvl)}` : ''}${et ? `</span><span class="g-et">${esc(et)}` : ''}`; }
+      const cols = (x.pl || []).filter(p => p.pop).length;
+      const extra = layer === 'resources' && mk[resKey] ? `<span class="g-tr">${X.ico(resKey, 'g-ri s')}<b>${X.k(mk[resKey])}</b> a month</span>` : X.resRow(mk, 4);
+      return `<b>${esc(s.n)}</b><span>${sub}</span>${cols ? `<span>${cols} colon${cols === 1 ? 'y' : 'ies'} · ${X.k((x.pl || []).reduce((a, p) => a + (p.pop || 0), 0))} pops</span>` : ''}${extra}<small class="g-cl">Click for everything in it</small>`;
+    }
+    function click(e) { tip.classList.remove('on'); const t = target(e); subs.pick.forEach(f => f(t)); }
+    new ResizeObserver(apply).observe(host);
+    draw(); apply();
+    const ctl = {
+      on: (ev, f) => subs[ev].push(f), fit, host, svg,
+      get layerName() { return layer; }, get resKey() { return resKey; }, get namesOn() { return namesOn; }, get sel() { return sel; },
+      home() { sel = null; draw(); fit(opts.start === 'me' ? mine : null, {pad: 40}); },
+      show(s, noFit) { sel = s; draw(); if (!noFit && s && s.focus && s.focus.length) { const ids = [...new Set(s.focus.concat(s.focusMine ? mine : []))]; fit(ids, {single: ids.length === 1}); } },
+      clear() { sel = null; draw(); },
+      layer(n) { layer = n; draw(); },
+      res(kk) { resKey = kk; draw(); },
+      names(on) { namesOn = !!on; const b = (opts.keyHost || host).querySelector('[data-z="names"]'); b.classList.toggle('on', namesOn); b.setAttribute('aria-pressed', namesOn); draw(); subs.names.forEach(f => f(namesOn)); },
+      redraw: draw
+    };
+    if (opts.start === 'me') requestAnimationFrame(() => fit(mine, {pad: 40}));
+    return ctl;
+  };
+
+  // ------------------------------------------------------------------ the layer panels (shared by every layout)
+  X.panel = {};
+  X.panel.defence = () => {
+    const d = X.data, fp = d.fortplan, now = fp.sites.filter(x => x.when === 'now'), ev = fp.sites.filter(x => x.when === 'event');
+    const tn = id => { const t = d.defBy.get(id); return t ? t.short || t.name.replace(/ \(.*\)$/, '') : id; };
+    const roleTxt = f => f.roles.filter(r => d.defBy.get(r.t).rating !== 'event' || f.when === 'event').map(r => `${r.role === 'front' ? 'Front line' : 'Backup'} vs ${esc(tn(r.t))}`).join(' · ');
+    const site = f => {
+      const x = d.sxBy.get(f.sys) || {}, cols = (x.pl || []).filter(p => p.pop), pops = cols.reduce((a, p) => a + p.pop, 0);
+      const front = f.roles.find(r => r.role === 'front' && d.defBy.get(r.t).rating !== 'event'), back = f.roles.find(r => r.role === 'backup' && d.defBy.get(r.t).rating !== 'event');
+      let why = '';
+      if (front) why = `Stops ${esc(tn(front.t))} at the door: ${front.colonies} colonies, ${X.k(front.pops)} pops behind it.`;
+      else if (back) why = `If the front falls, this still keeps ${back.colonies} colonies (${X.k(back.pops)} pops) safe from ${esc(tn(back.t))}.`;
+      else why = `Needed only if ${f.roles.map(r => esc(tn(r.t))).filter((v, i, a) => a.indexOf(v) === i).join(' or ')} happens.`;
+      const lvl = f.heavy ? 'Star Fortress or more, with defence platforms: a colony sits in it' : front ? 'Starport or more: your FTL inhibitor stops them passing' : 'Starport, upgrade when the front is under attack';
+      return `<li class="g-fp ${f.when === 'now' ? f.slot : 'ev'}" data-go="${f.sys}">
+        <span class="ic">${X.shieldIcon(f.when === 'now' ? (f.slot === 'free' ? 'k-plan' : 'k-over') : 'k-ev')}</span>
+        <span class="n"><b>${esc(X.sname(f.sys))}${f.heavy ? ' <em class="hvy">HEAVY</em>' : ''}</b><small>${roleTxt(f)}</small></span>
+        <span class="w">${why}<i>${lvl}${cols.length ? ` · ${cols.length} colony, ${X.k(pops)} pops inside` : f.val ? '' : ' · nothing of value in it'}</i></span></li>`;
+    };
+    let h = `<div class="g-cap"><span>Starbases</span>${'<b class="u"></b>'.repeat(fp.used)}${'<b class="f"></b>'.repeat(fp.free)}<em>${fp.used} of ${fp.cap} used · ${fp.free} free</em></div>`;
+    h += `<div class="g-gh go">Build now <b>${now.filter(x => x.slot === 'free').length}</b></div><ul class="g-fps">${now.filter(x => x.slot === 'free').map(site).join('')}</ul>`;
+    h += `<div class="g-gh nx">Next, over your limit <b>${now.filter(x => x.slot === 'over').length}</b></div><ul class="g-fps">${now.filter(x => x.slot === 'over').map(site).join('')}</ul><p class="g-note">Each starbase over your limit raises the upkeep of all of them.</p>`;
+    const fortOf = i => d.forts.find(f => f.sys === i) || {role: {k: 'empty', name: 'Starbase'}};
+    h += `<div class="g-gh hold">Already holding <b>${fp.hold.length}</b></div><ul class="g-hold">${fp.hold.map(x => { const f = fortOf(x.sys); return `<li data-go="${x.sys}" class="${f.soft ? 'soft' : ''}">${X.roleIcon(f.role, 'mine' + (f.soft ? ' soft' : ''))}<b>${esc(X.sname(x.sys))}${x.heavy ? ' <em class="hvy">HEAVY</em>' : ''}<em class="rl">${esc(f.role.name)} · ${X.k(f.def)}</em></b><small>${x.holds.filter(t => d.defBy.get(t).rating !== 'event').map(t => esc(tn(t))).join(', ') || 'voidworms only'}</small></li>`; }).join('')}</ul>`;
+    const soft = d.forts.filter(f => f.soft);
+    if (soft.length) h += `<p class="g-risk">${soft.length === 1 ? `${esc(X.sname(soft[0].sys))} holds a chokepoint but is` : `${soft.map(f => esc(X.sname(f.sys))).join(', ')} hold chokepoints but are`} built as ${[...new Set(soft.map(f => f.role.name.split('–')[0].toLowerCase() + 's'))].join(' and ')}, not bastions. They still stop enemy fleets passing, but hold out for less (${soft.map(f => X.k(f.def)).join(', ')} defence against ${X.k(d.bastionDef)} on your bastions), and losing them costs their shipyards or naval capacity. Usual advice: bastions on the border, shipyards and anchorages further in.</p>`;
+    h += `<div class="g-gh ev">Only if an event fires <b>${ev.length}</b></div><ul class="g-fps">${ev.map(site).join('')}</ul>`;
+    h += `<div class="g-gh by">Line by line, per threat</div>`;
+    for (const t of d.def) {
+      h += `<section class="g-th lv-${t.rating}" data-def="${t.id}"><button class="g-thh"><b>${esc(tn(t.id))}</b>${X.chip(t.rating)}<small>${t.now.colonies} colonies, ${X.k(t.now.pops)} pops in reach today</small></button>
+        <div class="g-thb"></div></section>`;
+    }
+    return h;
+  };
+  X.defBody = (t, opt) => {
+    const d = X.data, has = t.backup.length;
+    opt = opt || (has ? 'layered' : 'front');
+    const new1 = t.line1, stop = t.stoppers;
+    const o = (k, n) => `<button class="${opt === k ? 'on' : ''}" data-defopt="${k}">${n}</button>`;
+    let h = `<div class="g-seg">${new1.length || stop.length ? o('front', 'Front line') : ''}${has ? o('layered', 'Front + backup') : ''}${has ? o('deep', 'Backup only') : ''}</div>`;
+    const fl = new1.length ? `New fort${new1.length > 1 ? 's' : ''} at ${new1.map(i => X.sysBtn(i)).join(' ')}` : '';
+    const st = stop.length ? `your fort${stop.length > 1 ? 's' : ''} at ${stop.map(i => X.sysBtn(i)).join(' ')} already in the way` : '';
+    if (opt === 'front') h += `<p class="g-one">${[fl, st].filter(Boolean).join(', with ')}. Keeps all ${t.now.colonies} colonies (${X.k(t.now.pops)} pops) out of reach.</p><p class="g-risk">If one fort falls there is nothing behind it.</p>`;
+    if (opt === 'layered') h += `<p class="g-one">${[fl, st].filter(Boolean).join(', with ')}, and a backup at ${t.backup.map(i => X.sysBtn(i)).join(' ')}.</p>
+      <div class="g-two"><div><b>${X.k(t.now.pops)}</b><span>pops safe while the front holds</span></div><div><b>${X.k((t.backup_saves || {}).pops || 0)}</b><span>still safe if the front falls</span></div></div>
+      <p class="g-risk">Between the lines (hatched): ${t.between_sum.systems} systems, ${t.between_sum.colonies} colon${t.between_sum.colonies === 1 ? 'y' : 'ies'}, ${X.k(t.between_sum.pops)} pops.</p>`;
+    if (opt === 'deep') h += `<p class="g-one">Skip the front: one line at ${t.backup.map(i => X.sysBtn(i)).join(' ')}${new1.length ? `, ${new1.length} fort${new1.length > 1 ? 's' : ''} fewer` : ''}.</p>
+      <div class="g-two"><div class="bad"><b>${t.between_sum.systems}</b><span>systems given up</span></div><div class="bad"><b>${X.k(t.between_sum.pops)}</b><span>pops given up (${t.between_sum.colonies} colon${t.between_sum.colonies === 1 ? 'y' : 'ies'})</span></div></div>
+      <p class="g-risk">${t.between_sum.pops < 2000 ? 'Cheap to give up: little lives there.' : 'Costly: real colonies sit in the part you give up.'}</p>`;
+    if (t.heavy.length) h += `<p class="g-act"><span>Heavy</span>${t.heavy.map(i => esc(X.sname(i))).join(', ')}: a colony sits in or right behind ${t.heavy.length > 1 ? 'them' : 'it'}. Make it a Star Fortress with defence platforms.</p>`;
+    return h;
+  };
+
+  X.panel.politics = () => {
+    const d = X.data, P = d.pol, Q = X.pol;
+    const side = xs => xs.map(x => `<span>${X.sw(x.id || x)}${esc(X.shortName(X.empName(x.id || x)))}${x.power != null ? `<em>${X.k(x.power)}</em>` : ''}</span>`).join('');
+    const pw = xs => xs.reduce((a, x) => a + (x.power != null ? x.power : ((d.empires[x] || {}).power || 0)), 0);
+    let h = `<p class="g-note g-poln">Click a war or a plan to see who stands on which side.</p>`;
+    h += `<div class="g-gh war">At war now <b>${P.wars.length}</b></div>`;
+    h += P.wars.map((w, n) => {
+      const ap = pw(w.a), dp = pw(w.d), m = Math.max(ap, dp) || 1;
+      return `<section class="g-war" data-warn="${n}"><button class="g-wh"><b><i class="g-wn">${n + 1}</i>${esc(w.name)}</b><small>${esc(w.goal)} · since ${esc(w.since)}</small></button>
+        <div class="g-ws"><div class="a"><small>Attacking</small>${side(w.a)}</div><i>vs</i><div class="d"><small>Defending</small>${side(w.d)}</div></div>
+        <div class="g-wb"><b style="width:${(50 * ap / m).toFixed(1)}%" class="a"></b><b style="width:${(50 * dp / m).toFixed(1)}%" class="d"></b></div>
+        <div class="g-wx"><span>War weariness</span><em>${w.ex[0]}%</em><em>${w.ex[1]}%</em></div></section>`;
+    }).join('');
+    h += `<div class="g-gh plan">Getting ready for war <b>${Q.plans.length}</b></div>`;
+    h += Q.plans.map((p, n) => `<section class="g-war g-plan" data-plann="${n}"><button class="g-wh"><b><i class="g-wn pl" aria-hidden="true"></i>${esc(X.shortName(X.empName(p.a)))} <span class="g-to">→</span> ${esc(X.shortName(X.empName(p.b)))}</b><small>Planned for ${esc(p.date)}</small></button>
+        <div class="g-ws"><div class="a"><small>Would attack</small>${side(p.sa)}</div><i>vs</i><div class="d"><small>Would defend</small>${side(p.sd)}</div></div>
+        ${p.note ? `<p class="g-pnote">${esc(p.note)}</p>` : ''}</section>`).join('');
+    const mine = P.rivals.filter(([a, b]) => X.isMe(a) || X.isMe(b));
+    const rv = [...new Set(mine.map(([a, b]) => X.isMe(a) ? String(b) : String(a)))];
+    const them = [...new Set(P.rivals.filter(([a, b]) => X.isMe(b)).map(([a]) => String(a)))];
+    h += `<div class="g-gh riv">Rivalries with you <b>${rv.length}</b></div><ul class="g-pairs">${rv.map(r => `<li><span class="g-rv">${X.sw(r)}${esc(X.empName(r))}<small>${them.includes(r) ? 'rivals you back' : ''}</small></span></li>`).join('')}</ul>`;
+    return h;
+  };
+
+  X.panel.resources = key => {
+    const d = X.data;
+    const vals = [...d.makes].filter(([, m]) => m[key] >= .5).map(([i, m]) => [i, m[key]]).sort((a, b) => b[1] - a[1]);
+    const mine = vals.filter(([i]) => X.isMe(d.sys.get(i).o)), tot = vals.reduce((a, v) => a + v[1], 0);
+    const unt = [...d.sxBy].map(([i, x]) => [i, x.dep && x.dep[key] ? x.dep[key][0] - x.dep[key][1] : 0]).filter(([i, v]) => v >= 2 && (d.jumps.get(i) || 99) <= 4 && (d.sys.get(i).o == null || X.isMe(d.sys.get(i).o))).sort((a, b) => b[1] - a[1]).slice(0, 8);
+    const row = ([i, v], n, mx) => `<li data-go="${i}"><span class="r">${n + 1}</span><span class="n"><b>${esc(X.sname(i))}</b><small>${esc(X.shortName(X.empName(d.sys.get(i).o)))}</small></span><span class="bar"><b style="width:${(100 * v / mx).toFixed(1)}%"></b></span><em>${X.k(v)}</em></li>`;
+    const mx = vals.length ? vals[0][1] : 1;
+    let h = `<div class="g-rpick">${d.res.filter(r => vals.length || r.key === key).map(r => `<button data-res="${r.key}" class="${r.key === key ? 'on' : ''}" title="${esc(r.name)}">${X.ico(r.key)}</button>`).join('')}</div>`;
+    h += `<div class="g-rh">${X.ico(key, 'g-ri l')}<b>${esc(d.resName.get(key))}</b><span>${X.k(tot)} a month across the galaxy · you make ${tot ? Math.round(100 * mine.reduce((a, v) => a + v[1], 0) / tot) : 0}%</span></div>`;
+    h += `<div class="g-gh tp">Top systems in the galaxy</div><ol class="g-top">${vals.slice(0, 10).map((v, n) => row(v, n, mx)).join('')}</ol>`;
+    h += `<div class="g-gh you">Your top systems</div><ol class="g-top">${mine.slice(0, 8).map((v, n) => row(v, n, mx)).join('') || '<li class="none">None of your systems make it</li>'}</ol>`;
+    h += `<div class="g-gh un">Not mined yet, near you</div><ol class="g-top">${unt.map(([i, v], n) => `<li data-go="${i}"><span class="r">${n + 1}</span><span class="n"><b>${esc(X.sname(i))}</b><small>${X.isMe(d.sys.get(i).o) ? 'yours: build a station' : `unclaimed · ${d.jumps.get(i)} jump${d.jumps.get(i) === 1 ? '' : 's'}`}</small></span><em>${X.k(v)}</em></li>`).join('') || '<li class="none">Nothing left near you</li>'}</ol>`;
+    h += `<p class="g-note">Systems add up every colony, station and megastructure in them. Numbers are what each makes before upkeep.</p>`;
+    return h;
+  };
+
+  X.panel.megas = () => {
+    const d = X.data, M = d.megas, mineM = M.filter(m => X.isMe(m.o));
+    const others = M.filter(m => !X.isMe(m.o));
+    const prod = others.filter(m => m.net != null && !m.building).sort((a, b) => b.net - a.net);
+    const near = m => (d.jumps.get(m.sys) || 99);
+    const cnt = v => M.filter(m => m.verdict === v).length;
+    let h = `<div class="g-mcount"><span class="v-good"><b>${cnt('good')}</b>worth it</span><span class="v-ok"><b>${cnt('ok')}</b>pays its way</span><span class="v-waste"><b>${cnt('waste')}</b>costs more</span><span class="v-utility"><b>${cnt('utility')}</b>no output</span><span class="v-ruined"><b>${cnt('ruined')}</b>ruined</span></div>`;
+    h += `<div class="g-gh you">Yours <b>${mineM.length}</b></div>${mineM.map(m => X.megaRow(m)).join('')}`;
+    const bld = M.filter(m => m.building);
+    h += `<div class="g-gh bld">Being built now <b>${bld.length}</b></div>${bld.map(m => X.megaRow(m, true)).join('') || '<p class="g-note">Nothing under construction.</p>'}`;
+    h += `<div class="g-gh good">Worth it elsewhere, nearest first</div>${prod.filter(m => m.net > 0).sort((a, b) => near(a) - near(b)).map(m => X.megaRow(m, true)).join('')}`;
+    h += `<div class="g-gh waste">Costing their owners more than they make <b>${prod.filter(m => m.net <= 0).length}</b></div><details class="g-more"><summary>Show them</summary>${prod.filter(m => m.net <= 0).map(m => X.megaRow(m, true)).join('')}</details>`;
+    h += `<div class="g-gh ruin">Ruined: can be repaired <b>${cnt('ruined')}</b></div><details class="g-more"><summary>Show them</summary>${M.filter(m => m.verdict === 'ruined').sort((a, b) => near(a) - near(b)).map(m => X.megaRow(m, true)).join('')}</details>`;
+    // what neighbours could build next: the save keeps no AI build plans, so this is what their tech allows
+    const nb = Object.keys(d.can).filter(id => !X.isMe(id) && d.board.some(b => b.id === id && b.jumps != null && b.jumps <= 4));
+    h += `<div class="g-gh can">What your neighbours can build</div><p class="g-note">The save does not record what an AI plans to build. This is what each neighbour has the tech for.</p>`;
+    h += `<ul class="g-can">${nb.map(id => `<li>${X.sw(id)}<b>${esc(X.shortName(X.empName(id)))}</b><span>${d.can[id].map(t => esc(d.techname[t])).join(' · ') || 'none yet'}</span></li>`).join('')}</ul>`;
+    h += `<p class="g-note">Output of megastructures that are not yours is modelled from the game's rules (est.): the save keeps none for them. Values use the market price of each resource.</p>`;
+    return h;
+  };
+
+  X.panel.monsters = () => {
+    const d = X.data, you = d.you.power;
+    const rows = d.creatures.map(c => {
+      const near = Math.min(...c.fleets.map(f => d.jumps.has(f.sys) ? d.jumps.get(f.sys) : 99));
+      const big = Math.max(...c.fleets.map(f => f.power));
+      return {c, near, big};
+    }).sort((a, b) => (b.c.hostile - a.c.hostile) || a.near - b.near);
+    let h = `<p class="g-note">Each fight is your whole fleet (${X.k(you)}) against the biggest group in one system.</p>`;
+    for (const grp of [['Hostile', r => r.c.hostile], ['Leave you alone', r => !r.c.hostile]]) {
+      const list = rows.filter(grp[1]);
+      h += `<div class="g-gh ${grp[0] === 'Hostile' ? 'host' : 'calm'}">${grp[0]} <b>${list.length}</b></div><ul class="g-mons">`;
+      for (const {c, near, big} of list) {
+        const [cls, w] = c.hostile ? X.odds(big) : ['o-calm', 'Harmless unless you attack'];
+        h += `<li class="${cls}" data-cre="${c.id}"><button class="g-mh">${X.glyph('paw', 'k-mon ' + cls)}<span class="n"><b>${esc(c.name)}</b><small>${c.fleets.length} group${c.fleets.length === 1 ? '' : 's'} · ${near >= 99 ? 'far away' : near === 0 ? 'inside your space' : near + ' jump' + (near === 1 ? '' : 's')}${c.moves ? ' · roams' : ''}</small></span><span class="p"><em>${X.k(big)}</em><i>${w}</i></span></button><div class="g-mb"></div></li>`;
+      }
+      h += '</ul>';
+    }
+    return h;
+  };
+  // how to fight a creature: what they hide behind, what hits them hardest, and what protects your ships
+  X.fightGuide = c => {
+    const p = c.pools, t = (p.shield + p.armor + p.hull) || 1, pc = v => Math.round(v * 100) + '%';
+    const seg = (k, v, l) => v > 0 ? `<i class="${k}" style="flex:${v / t}"><span>${v / t >= .14 ? l : ''}</span></i>` : '';
+    let h = `<div class="g-sub">What they hide behind</div><div class="g-stk">${seg('sh', p.shield, 'Shields')}${seg('ar', p.armor, 'Armour')}${seg('hu', p.hull, 'Hull')}</div>
+      <div class="g-stkk"><span><i class="sh"></i>${pc(p.shield / t)} shields</span><span><i class="ar"></i>${pc(p.armor / t)} armour</span><span><i class="hu"></i>${pc(p.hull / t)} hull</span>${p.evasion >= 20 ? `<span class="ev">dodges ${Math.round(p.evasion)}%: use high-tracking weapons</span>` : ''}</div>`;
+    const hw = (c.hit_with || []).slice().sort((a, b) => b.value - a.value);
+    const best = hw.filter(w => w.have).slice(0, 2), worst = hw.filter(w => w.have).slice(-1)[0];
+    if (best.length) h += `<div class="g-sub">Hit them with</div><ul class="g-why">${best.map(w => `<li class="yes"><b>✓</b><span>${esc(w.label)}</span><em>×${w.value.toFixed(2)}</em><small>${esc(w.part)}</small></li>`).join('')}${worst && !best.includes(worst) && worst.value < .85 ? `<li class="no"><b>✕</b><span>${esc(worst.label)}</span><em>×${worst.value.toFixed(2)}</em><small>wasted on them</small></li>` : ''}</ul>`;
+    const pr = c.protect || {}, rows = [];
+    const sh = pr.pass_shield >= .6 ? ['no', `${pc(pr.pass_shield)} of their damage goes straight through shields`] : pr.shield >= 1.5 ? ['no', `their weapons do ×${pr.shield.toFixed(1)} to shields`] : pr.shield <= .6 ? ['yes', `their weapons do only ×${pr.shield.toFixed(2)} to shields`] : null;
+    const ar = pr.pass_armor >= .6 ? ['no', `${pc(pr.pass_armor)} of their damage goes straight through armour`] : pr.armor >= 1.5 ? ['no', `their weapons do ×${pr.armor.toFixed(1)} to armour`] : pr.armor <= .6 ? ['yes', `their weapons do only ×${pr.armor.toFixed(2)} to armour`] : null;
+    if (sh) rows.push(['Shields'].concat(sh)); if (ar) rows.push(['Armour'].concat(ar));
+    if (sh && sh[0] === 'no' && !ar) rows.push(['Armour', 'yes', 'it takes what gets past your shields']);
+    if (ar && ar[0] === 'no' && !sh) rows.push(['Shields', 'yes', 'they stop what would hit your armour']);
+    if (pr.pass_shield >= .6 && pr.pass_armor >= .6) rows.push(['Hull', 'yes', 'only hull stops it: kill them fast']);
+    if (pr.missile >= .25) rows.push(['Point defence', 'yes', `${pc(pr.missile)} of their damage is missiles it shoots down`]);
+    if (pr.craft >= .15) rows.push(['Flak', 'yes', `${pc(pr.craft)} of their damage is strike craft`]);
+    if (pr.short >= .3) rows.push(['Long range', 'yes', `${pc(pr.short)} of their damage is close range: keep your distance`]);
+    if (rows.length) h += `<div class="g-sub">Protect your ships with</div><ul class="g-why">${rows.map(([k, v, w]) => `<li class="${v}"><b>${v === 'yes' ? '✓' : '✕'}</b><span>${k}</span><small>${esc(w)}</small></li>`).join('')}</ul>`;
+    return h;
+  };
+  /* ---------- who can use a creature option: its rule paths from the game files, checked against our empire.
+     open = you can do it now; later = you need a tech, perk or event first; used = done already; closed = not possible for your empire */
+  const ROOT = id => String(id).replace(/^ethic_(fanatic|absolute)_/, 'ethic_');
+  /* what a game flag means, in words; hard = your empire can't change it */
+  const FLAG = {
+    amoeba_encountered: ['after you meet the Space Amoebas'], crystals_encountered: ['after you meet the Crystalline Entities'],
+    cutholoids_encountered: ['after you meet the Cutholoids'], synthetic_empire: ['after synthetic ascension'],
+    animal_handler_alignment: ['only with the Primal Calling animal-handler stance', 1],
+  };
+  const NOFLAG = {
+    attacked_curators: ['You attacked the Curators, so they no longer deal with you', 1],
+    worm_events_available: ['Not while the Horizon Signal story is running in your empire', 1],
+    finish_shroud_forged_liberation_flag: ['Not after the Shroud-Forged liberation', 1],
+    genetic_ascension_stage_3_purity: ['Not past stage 3 of the BioGenesis purity path', 1],
+    genetic_ascension_stage_3_cloning: ['Not past stage 3 of the BioGenesis cloning path', 1],
+  };
+  /* conditions the rules give in words; each is checked against what the save records, or left as a note when it can't be */
+  let CRE = null;
+  const GEN = ['ap_engineered_evolution'], PSI = ['ap_mind_over_matter'], CYB = ['ap_the_flesh_is_weak', 'ap_organo_machine_interfacing'], SYN = ['ap_synthetic_evolution', 'ap_synthetic_age'];
+  const tookAny = l => X.data.me.perks.filter(x => l.includes(x));
+  const OTHER = [
+    [/^Has the .?Ever Hungry/i, me => me.menace.includes('menp_behemoth_ever_hungry') ? null : {hard: 1, why: 'Only on the Behemoth crisis path (Ever Hungry perk)'}],
+    [/Ever Hungry/i, me => me.menace.includes('menp_behemoth_ever_hungry') ? {hard: 1, why: 'Not with the Ever Hungry menace perk'} : null],
+    [/Galactic Community member/i, me => me.gc ? null : {soft: 1, why: 'Join the Galactic Community first'}],
+    [/at least one rival/i, me => me.rivals ? null : {soft: 1, why: 'Declare a rival first'}],
+    [/Nomadic empire/i, me => me.nomadic ? {hard: 1, why: 'Nomadic empires are never raided'} : null],
+    [/Curator Enclave/i, me => me.curators === 'contact' ? null : me.curators === 'none' ? {hard: 1, why: 'There are no Curators in this galaxy'} : {soft: 1, why: 'Meet the Curator Order first (find their enclave)'}],
+    [/not hostile to the/i, () => CRE && CRE.relation && CRE.relation.killed_by_you ? {hard: 1, why: 'You have already attacked it'} : null],
+    [/You have contact with the/i, () => !CRE || !CRE.relation || CRE.relation.contact ? null : {soft: 1, why: 'Send a ship into its system first'}],
+    [/Biomorphosis or Mind Over Matter/i, me => { const t = tookAny(GEN.concat(PSI)); return t.length ? {hard: 1, why: `You took ${list(t, 'and')}; machine parts are only for the cybernetic and synthetic paths`} : null; }],
+    [/No Cybernetic, Psionic or Synthetic/i, me => { const t = tookAny(CYB.concat(PSI, SYN)); return t.length ? {hard: 1, why: `You took ${list(t, 'and')}; DNA is only for the genetic path or none`} : null; }],
+    [/Integrated Anatomy/i, me => me.traditions.some(x => /integrated_anatomy$/.test(x)) ? null : {soft: 1, why: 'Adopt Integrated Anatomy (Cybernetics traditions) first'}],
+    [/individualist machine/i, me => me.founder_class === 'MACHINE' ? null : {hard: 1, why: 'Only for machine (robot) empires'}],
+    [/already have Starborne Biology/i, () => hasTech('tech_unique_mutation_starborne_biology') ? {used: 1, why: 'You already have Starborne Biology'} : null],
+    [/Mutated Voidworm Nest relic/i, () => ({soft: 1, why: 'Get the Mutated Voidworm Nest relic first'})],
+  ];
+  X.nm = id => { const d = X.data, t = window.TT && TT.byKey.get(id); return (t && t.name) || (d.names || {})[id] || String(id).replace(/^(tech|ethic|civic|origin|auth|ap)_/, '').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase()); };
+  const list = (v, w) => { const n = v.map(X.nm); return n.length < 2 ? n[0] || '' : n.slice(0, -1).join(', ') + ' ' + w + ' ' + n[n.length - 1]; };
+  const hasTech = id => { const t = window.TT && TT.byKey.get(id); return t ? t.state === 'researched' : X.data.me.techs.includes(id); };
+  function cond(c) {
+    const me = X.data.me, eth = me.ethics, gest = eth.includes('ethic_gestalt_consciousness');
+    const yourEth = () => 'you are ' + list(eth.filter(x => x !== 'ethic_gestalt_consciousness'), 'and');
+    switch (c.k) {
+      case 'ethic_any': return c.v.some(x => eth.includes(x)) ? null : {hard: 1, why: `Needs ${list([...new Set(c.v.map(ROOT))], 'or')} ethics; ${gest ? 'you are a gestalt' : yourEth()}`};
+      case 'ethic_none': { const bad = c.v.filter(x => eth.includes(x)); return bad.length ? {hard: 1, why: `Not for ${list(bad, 'or')} empires`} : null; }
+      case 'gestalt': return c.v === gest ? null : {hard: 1, why: c.v ? 'Only for hive minds and machine intelligences' : 'Not for hive minds or machine intelligences'};
+      case 'authority_any': return c.v.includes(me.authority) ? null : {hard: 1, why: `Needs ${list(c.v, 'or')} authority; yours is ${X.nm(me.authority)}`};
+      case 'authority_none': return c.v.includes(me.authority) ? {hard: 1, why: `Not for ${X.nm(me.authority)} empires`} : null;
+      case 'civic_any': return c.v.some(x => me.civics.includes(x)) ? null : {hard: 1, why: `Needs the ${list(c.v, 'or')} civic`};
+      case 'civic_none': { const bad = c.v.filter(x => me.civics.includes(x)); return bad.length ? {hard: 1, why: `Not with the ${list(bad, 'or')} civic`} : null; }
+      case 'origin_any': return c.v.includes(me.origin) ? null : {hard: 1, why: `Only for the ${list(c.v, 'or')} origin; yours is ${X.nm(me.origin)}`};
+      case 'origin_none': return c.v.includes(me.origin) ? {hard: 1, why: `Not with your ${X.nm(me.origin)} origin`} : null;
+      case 'dlc': return me.dlcs.some(x => x.toLowerCase().replace(/^the /, '') === String(c.v).toLowerCase().replace(/^the /, '')) ? null : {hard: 1, why: `Needs the ${c.v} DLC, which this game doesn't have`};
+      case 'tech': { const miss = c.v.filter(x => !hasTech(x)); return miss.length ? {soft: 1, techs: miss, why: `Research ${list(miss, 'and')} first`} : null; }
+      case 'tech_any': return c.v.some(hasTech) ? null : {soft: 1, techs: c.v, why: `Research ${list(c.v, 'or')} first`};
+      case 'perk': { const miss = c.v.filter(x => !me.perks.includes(x)); return miss.length ? {soft: 1, why: `Take the ${list(miss, 'and')} ascension perk first`} : null; }
+      case 'flag': { if (me.flags.includes(c.v)) return null; const f = FLAG[c.v] || ['Only after an earlier event']; return f[1] ? {hard: 1, why: f[0][0].toUpperCase() + f[0].slice(1)} : {soft: 1, why: f[0][0].toUpperCase() + f[0].slice(1)}; }
+      case 'no_flag': { if (!me.flags.includes(c.v)) return null; const f = NOFLAG[c.v]; return f ? {hard: 1, why: f[0]} : {used: 1, why: 'Already decided in this game'}; }
+      case 'other': { const m = OTHER.find(([re]) => re.test(c.text)); return m ? m[1](me) : {unk: 1, why: c.text}; }
+      default: return null;
+    }
+  }
+  const PICK = {amoeba: 'AMOEBAS', crystal: 'CRYSTALS', drone: 'DRONES', cutholoid: 'CUTHOLOIDS', voidworm: 'VOIDWORMS'};
+  const chosen = (type, name) => {
+    const me = X.data.me, key = Object.keys(PICK).find(k => type && type.startsWith(k)); if (!key) return null;
+    const P = PICK[key], mods = me.mods || [], pr = me.projects || [];
+    const pick = mods.includes(`${key}_hunting_buff`) || mods.includes(`${key}s_hunting_buff`) ? 'hunt'
+      : pr.includes(`${P}_PACIFICATION_PROJECT`) || mods.includes(`pacified_${key}s`) ? 'peace' : pr.includes(`${P}_PROJECT`) ? 'study' : null;
+    const mine = /^hunt/i.test(name) ? 'hunt' : /^study/i.test(name) ? 'study' : /^make peace/i.test(name) ? 'peace' : null;
+    if (!mine) return null;
+    const fc = CRE && (me.fc || {})[String(CRE.id)];
+    if (!pick && fc === 'in_progress') return {st: 'later', fc: 1, why: ['Finish first contact with them first: you choose when it ends'], extra: [], other: []};
+    if (!pick) return null;
+    const NAME = {hunt: 'Hunt them', study: 'Study them', peace: 'Make peace'};
+    return mine === pick ? {st: 'used', mine: 1, why: [pick === 'hunt' ? 'You chose this at first contact' : 'You chose this at first contact; the research project is still open'], extra: [], other: []}
+      : {st: 'used', why: [`You chose ${NAME[pick]} instead`], extra: [], other: []};
+  };
+  X.optCheck = (o, type) => {
+    const me = X.data.me;
+    if (!me) return {st: 'open', why: [], extra: []};
+    const ch = chosen(type, o.name);
+    if (ch && (ch.mine || ch.fc)) return ch;
+    const all = (o.paths && o.paths.length ? o.paths : [[]]);
+    /* a path made only of things the save can't show (an anomaly choice) is listed as another way, never counted as open */
+    const unk = c => c.k === 'other' && !OTHER.some(([re]) => re.test(c.text));
+    const special = all.filter(p => p.length && p.every(unk)).map(p => p.map(c => c.text).join(' and '));
+    const paths = all.filter(p => !(p.length && p.every(unk))).map(p => {
+      const res = p.map(cond).filter(Boolean), fails = res.filter(f => !f.unk);
+      return {fails, hard: fails.filter(f => f.hard).length, used: fails.some(f => f.used), soft: fails.filter(f => f.soft).length,
+              extra: res.filter(f => f.unk).map(f => f.why)};
+    }).sort((a, b) => (a.used - b.used) || (a.hard - b.hard) || (a.soft - b.soft) || (a.extra.length - b.extra.length));
+    if (!paths.length) return {st: 'later', why: ['Only in special cases'], extra: [], other: special};
+    const b = paths[0];
+    /* never possible for this empire beats "already decided"; then a choice made at first contact or an event that ran once */
+    if (!b.hard && o.once && me.flags.includes(o.once)) return ch || {st: 'used', why: ['Already decided in this game'], extra: [], other: []};
+    const st = !b.fails.length ? 'open' : b.used ? 'used' : b.hard ? 'closed' : 'later';
+    const why = [...new Set((st === 'closed' ? b.fails.filter(f => f.hard) : b.fails).map(f => f.why))];
+    return {st, why, extra: b.extra, other: st === 'open' ? [] : special};
+  };
+  const STAMP = {open: ['YOU CAN', 'o-open'], later: ['NOT YET', 'o-later'], used: ['DONE', 'o-used'], closed: ['NOT FOR YOU', 'o-closed'], mine: ['YOUR CHOICE', 'o-used o-mine']};
+  X.techChip = id => {
+    const t = window.TT && TT.byKey.get(id), stt = t ? t.state : (hasTech(id) ? 'researched' : 'locked');
+    const ic = t && window.MF && MF.H ? MF.H.ti(t, 18) : '';
+    const sg = (window.MF && MF.SG || {})[stt] || '';
+    const lab = window.TT && TT.STATES[stt] ? TT.STATES[stt].label : stt;
+    return `<button class="g-tch s-${stt}" data-tech="${esc(id)}" title="${esc(X.nm(id))} · ${esc(lab)} · open in the tech tree">${ic}<span>${esc(X.nm(id))}</span><i class="sgl s-${stt}">${sg}</i></button>`;
+  };
+  X.optRow = (o, e) => {
+    const [lab, cls] = STAMP[e.mine ? 'mine' : e.st];
+    const techs = (o.techs || []).filter((x, i, a) => a.indexOf(x) === i);
+    return `<li class="g-opt ${cls}"${e.st === 'closed' ? ' aria-disabled="true"' : ''}><div class="g-oh"><b>${esc(o.name)}</b><span class="g-ost">${lab}</span></div>`
+      + (e.st !== 'open' && e.why.length ? `<span class="g-owhy">${e.why.map(esc).join(' · ')}</span>` : '')
+      + (e.other && e.other.length ? `<span class="g-oalso"><em>Another way:</em> ${e.other.map(esc).join(' · ')}</span>` : '')
+      + (o.how ? `<span><em>How:</em> ${esc(o.how)}</span>` : '') + (o.gives ? `<span><em>You get:</em> ${esc(o.gives)}</span>` : '')
+      + (e.extra && e.extra.length ? `<span class="g-oalso"><em>${e.st === 'open' ? 'Also needs' : 'And'}:</em> ${e.extra.map(esc).join(' · ')}</span>` : '')
+      + (techs.length ? `<span class="g-otech">${techs.map(X.techChip).join('')}</span>` : '') + '</li>';
+  };
+  X.creBody = c => {
+    const d = X.data, you = d.you.power, L = (d.lore || {})[c.type];
+    const big = Math.max(...c.fleets.map(f => f.power));
+    let h = c.hostile ? X.bars(you, big, 'Biggest group', X.odds(big)[0] === 'o-lose' ? 'lv-fortify' : 'lv-watch') : '';
+    h += `<div class="g-sub">Where</div><div class="g-sysc">${[...new Set(c.fleets.map(f => f.sys))].filter(s => d.sys.has(s)).map(s => `<button data-go="${s}">${esc(X.sname(s))}</button>`).join('')}</div>`;
+    if (c.hostile && c.pools) h += X.fightGuide(c);
+    if (L) {
+      if (L.what) h += `<p class="g-one">${esc(L.what)}</p>`;
+      if (L.options && L.options.length) {
+        CRE = c;
+        const ev = L.options.map(o => ({o, e: X.optCheck(o, c.type)})), RK = {open: 0, later: 1, used: 2, closed: 3};
+        ev.sort((a, b) => ((b.e.mine || 0) - (a.e.mine || 0)) || RK[a.e.st] - RK[b.e.st]);
+        const n = ev.filter(x => x.e.st === 'closed').length;
+        h += `<div class="g-sub">What you can do with them${n ? `<small>${n} not possible for your empire</small>` : ''}</div><ul class="g-opts">${ev.map(({o, e}) => X.optRow(o, e)).join('')}</ul>`;
+      }
+      if (L.kill) h += `<div class="g-sub">If you kill them</div><ul class="g-opts"><li>${L.kill.gives ? `<span><em>You get:</em> ${esc(L.kill.gives)}</span>` : ''}${L.kill.risk ? `<span><em>Watch out:</em> ${esc(L.kill.risk)}</span>` : ''}</li></ul>`;
+      if (L.quirk) h += `<p class="g-risk">${esc(L.quirk)}</p>`;
+    } else h += `<p class="g-note">Options and events for this creature are still being looked up in the game files.</p>`;
+    return h;
+  };
+
+  X.panel.gates = () => {
+    const d = X.data, G2 = d.gates, N = G2.notes || {};
+    const dist = i => d.jumps.has(i) ? d.jumps.get(i) : 99;
+    const ev = d.evBy.get('voidworms'), worm = ev && (ev.spots || []).find(x => x.kind === 'worm') ? ev.spots.find(x => x.kind === 'worm').sys : null;
+    const worms = G2.worm.filter(w => d.sys.has(w.a) && d.sys.has(w.b)).sort((a, b) => Math.min(dist(a.a), dist(a.b)) - Math.min(dist(b.a), dist(b.b)));
+    let h = `<div class="g-gh worm">Wormholes <b>${worms.length}</b></div><p class="g-note">${esc(N.worm || '')}</p><ul class="g-gl2">${worms.map(w => `<li><button data-go="${w.a}">${esc(X.sname(w.a))}</button><i>⇄</i><button data-go="${w.b}">${esc(X.sname(w.b))}</button><em>${Math.min(dist(w.a), dist(w.b))} jumps</em>${[w.a, w.b].includes(worm) ? '<small>Voidworm home on the far side</small>' : ''}</li>`).join('')}</ul>`;
+    h += `<div class="g-gh lg">L-Gates <b>${G2.lgate.length}</b></div><p class="g-note">${esc(N.lgate || '')}</p><ul class="g-gl2">${G2.lgate.sort((a, b) => dist(a.sys) - dist(b.sys)).map(g => `<li><button data-go="${g.sys}">${esc(X.sname(g.sys))}</button><small>${g.owner ? esc(X.empName(g.owner)) : 'unclaimed'}</small><em>${dist(g.sys)} jumps</em></li>`).join('')}</ul>`;
+    h += `<div class="g-gh gwy">Gateways <b>${G2.gateway.length}</b></div><p class="g-note">${esc(N.gateway || '')}</p><ul class="g-gl2">${G2.gateway.sort((a, b) => dist(a.sys) - dist(b.sys)).map(g => `<li><button data-go="${g.sys}">${esc(X.sname(g.sys))}</button><small>${esc(X.empName(g.o))}${g.ruined ? ' · ruined' : ''}</small><em>${dist(g.sys)} jumps</em></li>`).join('')}</ul>`;
+    h += `<div class="g-gh rl">Hyper Relays <b>${G2.relay.length}</b></div><p class="g-note">Shown on the map in this layer.</p>`;
+    return h;
+  };
+
+  X.panel.all = () => {
+    const d = X.data, fp = d.fortplan, now = fp.sites.filter(x => x.when === 'now' && x.slot === 'free');
+    const host = d.creatures.filter(c => c.hostile && c.fleets.some(f => (d.jumps.get(f.sys) || 99) <= 3));
+    const good = d.megas.filter(m => m.verdict === 'good' && !X.isMe(m.o)).sort((a, b) => (d.jumps.get(a.sys) || 99) - (d.jumps.get(b.sys) || 99));
+    const card = (lay, title, body) => `<button class="g-allc" data-layer="${lay}"><span>${title}</span>${body}<i>Open this layer →</i></button>`;
+    return [
+      card('threats', 'Threats', `<b>${d.levels.fortify.length} to fortify against · ${d.levels.watch.length} to watch</b><small>${esc(d.levels.fortify.map(b => b.label || b.name).join(', '))}</small>`),
+      card('defence', 'Defence', `<b>Build ${now.length} fort${now.length === 1 ? '' : 's'} now</b><small>${now.map(x => esc(X.sname(x.sys))).join(' and ')} · ${fp.free} of your ${fp.cap} slots are free</small>`),
+      card('politics', 'Politics', `<b>${d.pol.wars.length} wars · ${d.pol.plans.length} being planned</b><small>${d.pol.plans.map(p => esc(X.shortName(X.empName(p.a))) + ' → ' + esc(X.shortName(X.empName(p.b)))).join(' · ')}</small>`),
+      card('megas', 'Megastructures', `<b>${good.length} worth it outside your space</b><small>${good.length ? 'Nearest: ' + good.slice(0, 2).map(m => esc(m.name)).join(', ') : 'None near you'}</small>`),
+      card('monsters', 'Monsters', `<b>${host.length} hostile within 3 jumps</b><small>${host.length ? host.map(c => esc(c.name)).join(', ') : 'Nothing hostile close by'}</small>`),
+      card('gates', 'Gates', `<b>${d.gates.worm.length} wormholes · ${d.gates.lgate.length} L-Gates</b><small>${esc((d.gates.notes || {}).card || '')}</small>`),
+      card('resources', 'Resources', `<b>What every system makes</b><small>Pick a resource to see who makes the most</small>`)
+    ].join('');
+  };
+
+  /* clicks inside any panel or card: systems, routes, defence options, wars, megastructures, monsters, resources */
+  X.wire = (el, ctl, api) => {
+    el.addEventListener('click', e => {
+      const tc = e.target.closest('[data-tech]');
+      if (tc) { e.stopPropagation(); if (window.MF && MF.openTech) MF.openTech(tc.dataset.tech); return; }
+      const go = e.target.closest('[data-go]');
+      if (go) { e.stopPropagation(); return api.openSys(+go.dataset.go); }
+      const rs = e.target.closest('[data-res]'); if (rs) return api.res(rs.dataset.res);
+      const ly = e.target.closest('[data-layer]'); if (ly && api.layer) return api.layer(ly.dataset.layer);
+      const mg = e.target.closest('[data-megaid]'); if (mg) { const m = X.data.megaById.get(+mg.dataset.megaid); return api.openSys(m.sys); }
+      const df = e.target.closest('[data-defopt]'); if (df) { const sec = df.closest('[data-def]'); return api.def(sec.dataset.def, df.dataset.defopt, sec); }
+      const th = e.target.closest('.g-thh'); if (th) { const sec = th.closest('[data-def]'); return api.def(sec.dataset.def, null, sec, true); }
+      const wr = e.target.closest('.g-wh'); if (wr) return api.war(+wr.closest('[data-warn]').dataset.warn, wr.closest('[data-warn]'));
+      const cr = e.target.closest('.g-mh'); if (cr) return api.cre(cr.closest('[data-cre]').dataset.cre, cr.closest('[data-cre]'));
+      const dl = e.target.closest('.g-link[data-def]'); if (dl && api.gotoDef) return api.gotoDef(dl.dataset.def);
+    });
+  };
+  /* fill every route box inside a container (moves and system cards) */
+  X.fillRoutes = (el, ctl) => {
+    el.querySelectorAll('[data-routeto]').forEach(b => { const r = X.route(+b.dataset.routeto); b.innerHTML = X.routeHtml(r) + `<button class="g-link" data-showroute="${b.dataset.routeto}">Show it on the map →</button>`; b._r = r; });
+    el.querySelectorAll('[data-routefor]').forEach(b => { const m = X.data.moveBy.get(b.dataset.routefor); b.innerHTML = X.routeHtml(X.routeMany(m.route.to, m.route.war)); });
+  };
+
+
+  // ------------------------------------------------------------------ panels wired to the map (same in every layout)
+  X.LDESC = {all: 'Everything on one map', threats: 'Who to fortify against, what to do about them, and what is coming',
+    defence: 'Where to put forts: front lines, backups behind them, and what you can afford to give up',
+    politics: 'Who is at war, who is getting ready for one, and who stands with whom', resources: 'What every system makes, colonies, stations and megastructures together',
+    megas: 'Every megastructure in the galaxy and whether it pays for itself', monsters: 'Space creatures: how strong, where, and what you can do with them',
+    gates: 'Wormholes, L-Gates, Gateways and Hyper Relays'};
+  X.LICON = {
+    all: '<path d="M-7-2L0-6 7-2 0 2z"/><path d="M-7 1.5L0 5.5 7 1.5" fill="none" stroke-width="1.8"/>',
+    threats: '<circle r="6.5" fill="none" stroke-width="2"/><circle r="2.6"/>',
+    defence: '<path d="M0-7L6-4.6V0c0 4-2.7 6.3-6 7.5C-3.3 6.3-6 4-6 0V-4.6z"/>',
+    politics: '<path d="M-5.5-6L6 5.5M5.5-6L-6 5.5" fill="none" stroke-width="2.2" stroke-linecap="round"/><path d="M-7 3.5l3.5 3.5M7 3.5l-3.5 3.5" fill="none" stroke-width="2.2" stroke-linecap="round"/>',
+    resources: '<path d="M0-7L6-1 0 7-6-1z"/>', megas: '<circle r="6" fill="none" stroke-width="2.4"/><circle r="2"/>',
+    monsters: '<circle cx="0" cy="2.4" r="3.2"/><circle cx="-4.6" cy="-2" r="1.7"/><circle cx="-1.6" cy="-5" r="1.7"/><circle cx="1.6" cy="-5" r="1.7"/><circle cx="4.6" cy="-2" r="1.7"/>',
+    gates: '<circle r="6" fill="none" stroke-width="2" stroke-dasharray="3 2"/><circle r="2.2"/>'};
+  X.licon = k => `<svg class="g-li" viewBox="-8 -8 16 16" aria-hidden="true">${X.LICON[k]}</svg>`;
+
+  /* The three tabs: WHO · MOVES · COMING. tabsEl: where the tab buttons go (null = inside the container) */
+  X.mountThreats = (box, map, api, startTab) => {
+    const d = X.data;
+    const near = d.levels.ignore.filter(b => !b.far), far = d.levels.ignore.filter(b => b.far);
+    const doN = d.moves.filter(m => m.verdict === 'do').length, conN = d.moves.filter(m => m.verdict === 'consider').length;
+    const coming = d.timeline.slice(1), anyEv = ['khan', 'raids', 'voidworms'].map(id => d.evBy.get(id)).filter(Boolean);
+    const grp = (lv, name, list) => `<div class="wm-gh lv-${lv}"><span>${name}</span><b>${list.length}</b></div><ul class="g-rows">${list.map(b => X.boardRow(b)).join('')}</ul>`;
+    box.innerHTML = `${api.tabsOutside ? '' : `<nav class="wm-tabs" role="tablist">
+        <button role="tab" data-t="who"><b>WHO</b><small><em class="r">${d.levels.fortify.length}</em> fortify · <em class="g">${d.levels.watch.length}</em> watch</small></button>
+        <button role="tab" data-t="moves"><b>MOVES</b><small><em class="s">${doN}</em> to do · ${conN} maybe</small></button>
+        <button role="tab" data-t="coming"><b>COMING</b><small>${coming.length ? 'next: ' + esc(coming[0].date) : 'nothing dated'}</small></button></nav>`}
+      <div class="wm-pane" data-p="who">${grp('fortify', 'Fortify against', d.levels.fortify)}${grp('watch', 'Watch', d.levels.watch)}${grp('ignore', 'Ignore', near)}
+        <details class="wm-far"><summary>${far.length} more to ignore, all far away</summary><ul class="g-rows">${far.map(b => X.boardRow(b)).join('')}</ul></details></div>
+      <div class="wm-pane" data-p="moves">${d.moves.map(m => `<section class="wm-mv vd-${m.verdict}" data-move="${m.id}"><button class="wm-mh">
+          <span class="wm-when">${esc(m.when)}</span>${X.vchip(m.verdict)}<strong>${esc(m.title)}</strong><small>${esc(m.one)}</small></button><div class="wm-mb"></div></section>`).join('')}</div>
+      <div class="wm-pane" data-p="coming"><ol class="wm-tl">${d.timeline.map((t, i) => `<li class="k-${t.kind}" data-tl="${i}"><button class="wm-th"><span class="wm-d">${esc(t.date)}</span><b>${esc(t.title)}</b>${t.note ? `<small>${esc(t.note)}</small>` : ''}</button><div class="wm-tb"></div></li>`).join('')}</ol>
+        ${anyEv.length ? `<div class="wm-anyh">Could happen any year</div>
+        <ul class="wm-any">${anyEv.map(e => `<li data-ev="${e.id}"><button class="wm-th"><b>${esc(e.title)}</b><small>${esc(e.odds || e.when)}</small></button><div class="wm-tb"></div></li>`).join('')}</ul>` : ''}</div>`;
+    const closeAll = () => box.querySelectorAll('.open').forEach(x => { x.classList.remove('open'); const b = x.querySelector('.g-rb,.wm-mb,.wm-tb'); if (b) b.innerHTML = ''; });
+    const tab = t => {
+      (api.tabsOutside || box).querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+      box.querySelectorAll('.wm-pane').forEach(p => p.classList.toggle('on', p.dataset.p === t));
+    };
+    const toggle = (node, body, html, sel) => {
+      const was = node.classList.contains('open');
+      closeAll();
+      if (was) { map.home(); return; }
+      node.classList.add('open'); node.querySelector(body).innerHTML = html; X.fillRoutes(node, map);
+      node.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+      map.show(sel);
+    };
+    const ctl = {
+      tab: t => { closeAll(); map.home(); tab(t); },
+      openMove(id) { tab('moves'); const n = box.querySelector(`.wm-mv[data-move="${id}"]`), m = d.moveBy.get(id); if (!n.classList.contains('open')) toggle(n, '.wm-mb', X.moveBody(m), X.sel.move(m)); },
+      openEv(id) { tab('coming'); const n = box.querySelector(`[data-ev="${id}"]`) || box.querySelector(`.wm-tl li[data-tl="${d.timeline.findIndex(t => t.ref === id)}"]`), e = d.evBy.get(id); if (n && !n.classList.contains('open')) toggle(n, '.wm-tb', X.evBody(e), X.sel.ev(e)); },
+      openBoard(id) { const b = d.boardBy.get(id); if (!b) return; tab('who'); const row = box.querySelector(`.g-row[data-b="${b.id}"]`); if (row.closest('details')) row.closest('details').open = true; if (!row.classList.contains('open')) toggle(row, '.g-rb', X.boardBody(b), X.sel.board(b)); }
+    };
+    box._h = e => {
+      const t = e.target.closest('[data-t]'); if (t && !api.tabsOutside) return ctl.tab(t.dataset.t);
+      const lm = e.target.closest('.g-link[data-move]'); if (lm) return ctl.openMove(lm.dataset.move);
+      const le = e.target.closest('.g-link[data-ev]'); if (le) return ctl.openEv(le.dataset.ev);
+      const ld = e.target.closest('.g-link[data-def]'); if (ld) return api.gotoDef(ld.dataset.def);
+      const rh = e.target.closest('.g-rh'); if (rh) return ctl.openBoard(rh.closest('.g-row').dataset.b);
+      const mh = e.target.closest('.wm-mh'); if (mh) { const n = mh.closest('.wm-mv'), m = d.moveBy.get(n.dataset.move); return toggle(n, '.wm-mb', X.moveBody(m), X.sel.move(m)); }
+      const th = e.target.closest('.wm-th'); if (th) {
+        const li = th.closest('li');
+        if (li.dataset.ev) { const ev = d.evBy.get(li.dataset.ev); return toggle(li, '.wm-tb', X.evBody(ev), X.sel.ev(ev)); }
+        const t1 = d.timeline[+li.dataset.tl];
+        if (t1.kind === 'news') return toggle(li, '.wm-tb', `<p class="g-one">${esc(t1.note)}</p>`, X.sel.news());
+        if (d.moveBy.has(t1.ref)) { const m = d.moveBy.get(t1.ref); return toggle(li, '.wm-tb', X.moveBody(m), X.sel.move(m)); }
+        const ev = d.evBy.get(t1.ref); return toggle(li, '.wm-tb', X.evBody(ev), X.sel.ev(ev));
+      }
+      return 'unhandled';
+    };
+    tab(startTab || 'who');
+    return ctl;
+  };
+
+  /* one layer's panel in box; api.openSys(id) opens a system the layout's own way */
+  X.mountLayer = (box, lay, map, api, arg) => {
+    const d = X.data;
+    if (!box._wired) {
+      box._wired = true;
+      box.addEventListener('click', e => {
+        if (e.target.closest('[data-showroute]')) { const b = e.target.closest('[data-routeto]'); const i = +e.target.closest('[data-showroute]').dataset.showroute; return map.show({pin: i, route: X.route(i), focus: X.route(i).path}); }
+        if (box._h && box._h(e) !== 'unhandled') return;
+        const go = e.target.closest('[data-go]'); if (go) { e.stopPropagation(); return api.openSys(+go.dataset.go); }
+        if (box._h2) box._h2(e);
+      });
+    }
+    box._h = null; box._h2 = null; X._polPick = null;
+    map.layer(lay === 'threats' ? 'threats' : lay);
+    if (lay === 'threats') return X.mountThreats(box, map, api, arg);
+    if (lay === 'defence') {
+      box.innerHTML = X.panel.defence(); map.show(X.sel.fortplan());
+      const open = (id, opt, sec, toggleIt) => {
+        const was = sec.classList.contains('open');
+        box.querySelectorAll('.g-th.open').forEach(x => { x.classList.remove('open'); x.querySelector('.g-thb').innerHTML = ''; });
+        if (toggleIt && was) { map.show(X.sel.fortplan()); return; }
+        const t = d.defBy.get(id); opt = opt || (t.backup.length ? 'layered' : 'front');
+        sec.classList.add('open'); sec.querySelector('.g-thb').innerHTML = X.defBody(t, opt);
+        sec.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+        map.show(X.sel.def(t, opt));
+      };
+      box._h2 = e => {
+        const df = e.target.closest('[data-defopt]'); if (df) { const sec = df.closest('[data-def]'); return open(sec.dataset.def, df.dataset.defopt, sec); }
+        const th = e.target.closest('.g-thh'); if (th) { const sec = th.closest('[data-def]'); return open(sec.dataset.def, null, sec, true); }
+      };
+      if (arg) { const sec = box.querySelector(`[data-def="${arg}"]`); if (sec) open(arg, null, sec); }
+      return;
+    }
+    if (lay === 'politics') {
+      box.innerHTML = X.panel.politics(); map.clear(); map.fit(null);
+      const Q = X.pol;
+      const pick = (el, sel) => {
+        const was = el.classList.contains('open');
+        box.querySelectorAll('.open').forEach(x => x.classList.remove('open'));
+        if (was) return map.clear();
+        el.classList.add('open'); map.show(sel);
+      };
+      X._polPick = (kind, idx) => {
+        if (kind === 'pact') {
+          box.querySelectorAll('.open').forEach(x => x.classList.remove('open'));
+          const p = Q.pacts[idx], cur = map.sel;
+          return cur && cur.pactIdx === idx ? map.clear() : map.show(X.sel.pair(p.a, p.b, 'pact', idx));
+        }
+        const el = box.querySelector(kind === 'war' ? `[data-warn="${idx}"]` : `[data-plann="${idx}"]`);
+        if (!el) return;
+        if (!el.classList.contains('open')) el.querySelector('.g-wh') ? el.querySelector('.g-wh').click() : el.click();
+        el.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+      };
+      box._h2 = e => {
+        const w = e.target.closest('[data-warn] > .g-wh'); if (w) { const sec = w.parentNode; return pick(sec, X.sel.war(d.pol.wars[+sec.dataset.warn])); }
+        const pl = e.target.closest('[data-plann] > .g-wh'); if (pl) { const sec = pl.parentNode; return pick(sec, X.sel.plan(+sec.dataset.plann)); }
+      };
+      if (arg && arg.kind) X._polPick(arg.kind, arg.idx);
+      return;
+    }
+    if (lay === 'resources') {
+      const draw = k => { box.innerHTML = X.panel.resources(k); map.res(k); };
+      draw(arg || map.resKey); map.clear();
+      box._h2 = e => { const r = e.target.closest('[data-res]'); if (r) draw(r.dataset.res); };
+      return;
+    }
+    if (lay === 'megas') { box.innerHTML = X.panel.megas(); map.clear(); box._h2 = e => { const m = e.target.closest('[data-megaid]'); if (m) api.openSys(d.megaById.get(+m.dataset.megaid).sys); }; return; }
+    if (lay === 'monsters') {
+      box.innerHTML = X.panel.monsters(); map.clear();
+      box._h2 = e => {
+        const h = e.target.closest('.g-mh'); if (!h) return;
+        const li = h.closest('[data-cre]'), was = li.classList.contains('open'), c = d.creBy.get(li.dataset.cre);
+        box.querySelectorAll('.g-mons li.open').forEach(x => { x.classList.remove('open'); x.querySelector('.g-mb').innerHTML = ''; });
+        if (was) return map.clear();
+        li.classList.add('open'); li.querySelector('.g-mb').innerHTML = X.creBody(c);
+        const per = new Map(); for (const f of c.fleets) if (d.sys.has(f.sys)) per.set(f.sys, (per.get(f.sys) || 0) + f.power);
+        map.show({pins: [...per].map(([s, p]) => ({sys: s, label: `${X.k(p)}`})), focus: [...per.keys()]});
+      };
+      if (arg) { const li = box.querySelector(`[data-cre="${arg}"] .g-mh`); if (li) li.click(); }
+      return;
+    }
+    if (lay === 'gates') { box.innerHTML = X.panel.gates(); map.clear(); return; }
+    if (lay === 'all') { box.innerHTML = X.panel.all(); map.clear(); box._h2 = e => { const l = e.target.closest('[data-layer]'); if (l) api.layer(l.dataset.layer); }; return; }
+  };
+  /* a map click, read the same way in every layout */
+  X.onPick = (map, api) => map.on('pick', t => {
+    if (!t) return;
+    if (t.kind === 'empire') return !X.isMe(t.id) && api.empire && api.empire(t.id);
+    if (t.kind === 'war' || t.kind === 'plan' || t.kind === 'pact') return map.layerName === 'politics' && X._polPick ? X._polPick(t.kind, t.idx) : api.layerTo && api.layerTo('politics', {kind: t.kind, idx: t.idx});
+    if (t.kind === 'cre' && api.cre) return api.cre(t.id, t.sys);
+    if (t.sys != null) return api.openSys(t.sys);
+  });
+
+  // ------------------------------------------------------------------ view shell
+  let builtFor = null;
+  X.view = render => {
+    MF.views.map = {
+      render(el) {
+        if (builtFor && builtFor !== MF.S.st) { X.reset(); builtFor = null; el.dataset.built = '0'; }
+        if (X.err) { el.innerHTML = `<div class="g-load err"><b>The map could not be drawn</b><span>${esc(X.err)}</span></div>`; return; }
+        if (!X.data) {
+          el.innerHTML = '<div class="g-load">Loading the galaxy…</div>'; el.dataset.built = '0';
+          X.load().then(() => MF.S.view === 'map' && MF.renderView('map', true), e => { X.err = e.message || String(e); loading = null; MF.S.view === 'map' && MF.renderView('map', true); });
+          return;
+        }
+        if (el.dataset.built === '1') return;
+        el.dataset.built = '1'; builtFor = MF.S.st;
+        render(el, X.data);
+      }
+    };
+  };
+})();
+
+/* C · RAIL + DRAWER: a rail of layers down the map's left edge; the panel follows the layer.
+ * A system opens in a wide drawer along the bottom of the map: what it makes, its planets, and the way there side by side. */
+(function () {
+  'use strict';
+  const X = window.GAL, esc = X.esc;
+  X.view((el, d) => {
+    el.innerHTML = `<div class="wm vc">
+      <aside class="wm-side box"><div class="ttl"><span class="vc-t">THE GALAXY AND YOU</span></div><p class="vc-d"></p><div class="vc-body"></div></aside>
+      <div class="vc-main"><nav class="vc-rail" role="tablist" aria-label="Map layers">${X.LAYERS.map(([k, n]) => `<button role="tab" data-l="${k}">${X.licon(k)}<span>${k === 'megas' ? 'Megas' : n}</span></button>`).join('')}</nav>
+        <div class="vc-mapbox"><div class="vc-key"></div><div class="vc-mapin"><div class="wm-map"></div><section class="vc-drawer" hidden aria-label="System"><div class="vc-dh"></div><div class="vc-cin"></div></section></div></div></div></div>`;
+    const body = el.querySelector('.vc-body'), drawer = el.querySelector('.vc-drawer'), cin = el.querySelector('.vc-cin'), dh = el.querySelector('.vc-dh');
+    const map = X.map(el.querySelector('.wm-map'), {start: 'me', keyHost: el.querySelector('.vc-key'), inset: () => ({r: 52, b: drawer.hidden ? 0 : drawer.offsetHeight + 14})});
+    let cur = null, threats = null, prev = null;
+    const api = {
+      openSys(i) {
+        if (drawer.hidden) prev = map.sel;
+        cin.innerHTML = `<div class="g-card wide">${X.sysCard(i, {close: true, wide: true})}</div>`;
+        dh.replaceChildren(cin.querySelector('.g-ch'));   /* the header stays put while the rest scrolls */
+        drawer.hidden = false; cin.scrollTop = 0;
+        X.fillRoutes(cin, map); map.show(X.sel.sys(i));
+      },
+      layer: k => setLayer(k), layerTo: (k, arg) => setLayer(k, arg),
+      gotoDef: id => setLayer('defence', id),
+      empire: id => { if (cur !== 'threats') setLayer('threats'); threats.openBoard(id); },
+      cre: id => setLayer('monsters', id)
+    };
+    drawer.addEventListener('click', e => {
+      if (e.target.closest('[data-close]')) return closeDrawer();
+      const sr = e.target.closest('[data-showroute]'); if (sr) { const r = X.route(+sr.dataset.showroute); return map.show({pin: r.to, route: r, focus: r.path}); }
+      const go = e.target.closest('[data-go]'); if (go) return api.openSys(+go.dataset.go);
+      const mg = e.target.closest('[data-megaid]'); if (mg) return setLayer('megas');
+    });
+    function closeDrawer() { if (drawer.hidden) return; drawer.hidden = true; map.show(prev, true); }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !drawer.hidden && el.isConnected) closeDrawer(); });
+    function setLayer(k, arg) {
+      cur = k;
+      el.querySelectorAll('.vc-rail [data-l]').forEach(b => { b.classList.toggle('on', b.dataset.l === k); b.setAttribute('aria-selected', b.dataset.l === k); });
+      el.querySelector('.vc-t').textContent = k === 'threats' ? 'THE GALAXY AND YOU' : X.LAYERS.find(l => l[0] === k)[1].toUpperCase();
+      el.querySelector('.vc-d').textContent = X.LDESC[k];
+      body.classList.toggle('thr', k === 'threats');
+      drawer.hidden = true; body.scrollTop = 0;
+      const r = X.mountLayer(body, k, map, api, arg);
+      if (k === 'threats') { threats = r; map.home(); }
+    }
+    el.querySelector('.vc-rail').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) setLayer(b.dataset.l); });
+    X.onPick(map, api);
+    setLayer('threats');
+  });
+})();

@@ -36,6 +36,9 @@ pub struct GameData {
     pub sprites: std::collections::BTreeMap<String, String>,
     /// Flag colour name → RGB (`flags/colors.txt`).
     pub flag_colors: std::collections::BTreeMap<String, [u8; 3]>,
+    /// Flag colour name → the RGB the galaxy map uses for it (`flags/colors.txt`, `map`).
+    #[serde(default)]
+    pub map_colors: std::collections::BTreeMap<String, [u8; 3]>,
     /// Game rules that react to dangerous techs (policies, ethics, ...).
     pub danger_rules: Vec<tech::DangerRule>,
     /// Planet classes, habitability traits, deposits, terraforming, defines.
@@ -75,6 +78,7 @@ impl GameData {
         let tech_icons = icons::build_sheet(game, &techs.techs, &mut warnings);
         let sprites = art::load_sprites(game, &mut warnings);
         let flag_colors = art::load_flag_colors(game, &mut warnings);
+        let map_colors = art::load_map_colors(game, &mut Vec::new());
         let danger_rules = tech::load_danger_rules(game, &vars, &loc, &mut warnings);
         let world = world::WorldDefs::load(game, &vars, &mut warnings);
         let modifiers = modifiers::ModifierDefs::load(game, &vars, &mut warnings);
@@ -88,6 +92,7 @@ impl GameData {
             tech_icons,
             sprites,
             flag_colors,
+            map_colors,
             danger_rules,
             world,
             modifiers,

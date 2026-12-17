@@ -61,6 +61,7 @@ venv/
 node_modules/
 # written by scripts/generate_release_notes.py (the release workflow makes it on GitHub)
 /RELEASE_NOTES.md
+/RELEASE_PROMPT.txt
 # design prototypes made while working on the UI
 /prototypes/
 

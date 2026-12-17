@@ -79,6 +79,16 @@ const ASSETS: &[(&str, &str, &str)] = &[
         include_str!("../assets/world.js"),
     ),
     (
+        "map.js",
+        "text/javascript; charset=utf-8",
+        include_str!("../assets/map.js"),
+    ),
+    (
+        "map.css",
+        "text/css; charset=utf-8",
+        include_str!("../assets/map.css"),
+    ),
+    (
         "empires.js",
         "text/javascript; charset=utf-8",
         include_str!("../assets/empires.js"),
@@ -113,6 +123,8 @@ struct Bundle {
     tree_html: String,
     /// The tech tree as JSON, for the page's tree view.
     tree_json: String,
+    /// The galaxy map's data (or `{"error": …}`), for the map view.
+    map_json: String,
     /// The empire flag (256 px) and its emblem alone, as PNG.
     flag_png: Option<Vec<u8>>,
     emblem_png: Option<Vec<u8>>,
@@ -431,7 +443,15 @@ fn build(cfg: &ResolvedConfig, info: &SaveFileInfo, country: Option<u64>) -> Res
 
     // The views always get every section; copying follows export.toml.
     let overview = stellaris_export::build(&snap, &game, &ExportConfig::default());
-    let tree = stellaris_techtree::analyse(Some(&snap), &game, &cfg.raw.dlc);
+    // the galaxy map is built beside the tech tree; if it fails the rest still loads
+    let (tree, map_json) = std::thread::scope(|sc| {
+        let map = sc.spawn(|| map_json(&save, &snap, &overview, &game));
+        let tree = stellaris_techtree::analyse(Some(&snap), &game, &cfg.raw.dlc);
+        let map = map.join().unwrap_or_else(|_| {
+            json!({ "error": "The map could not be built from this save" }).to_string()
+        });
+        (tree, map)
+    });
     let tree_html = stellaris_techtree::html::render(&tree);
     let tree_json = serde_json::to_string(&tree).context("tech tree as JSON")?;
 
@@ -498,6 +518,7 @@ fn build(cfg: &ResolvedConfig, info: &SaveFileInfo, country: Option<u64>) -> Res
         state_json: state.to_string(),
         tree_html,
         tree_json,
+        map_json,
         flag_png,
         emblem_png,
         banner_png,
@@ -505,6 +526,26 @@ fn build(cfg: &ResolvedConfig, info: &SaveFileInfo, country: Option<u64>) -> Res
         campaign: info.path.parent().map(Path::to_path_buf),
         choice_failed: country.is_some() && note.is_some(),
     })
+}
+
+/// The galaxy map's data as JSON, from the shown empire's side.
+fn map_json(
+    save: &stellaris_save::LoadedSave,
+    snap: &Snapshot,
+    report: &stellaris_export::Report,
+    game: &GameData,
+) -> String {
+    match stellaris_save::extract::galaxy::galaxy(save, snap.player.country.0) {
+        Ok(g) => serde_json::to_string(&stellaris_map::build(&g, snap, report, game))
+            .unwrap_or_else(|e| {
+                json!({ "error": format!("The map could not be written: {e}") }).to_string()
+            }),
+        Err(e) => {
+            tracing::warn!("galaxy map: {e:#}");
+            json!({ "error": format!("The galaxy could not be read from this save: {e}") })
+                .to_string()
+        }
+    }
 }
 
 /// The art keys the report mentions, by kind (the page only asks for these).
@@ -964,6 +1005,18 @@ fn handle(app: &Arc<App>, mut req: tiny_http::Request, port: u16) -> Result<()> 
             match png {
                 Some(png) => send_image(req, &png, rest.contains('/')),
                 None => send(req, 404, "text/plain; charset=utf-8", "no such art"),
+            }
+        }
+        (Get, "/api/map") => {
+            let b = app.lock().bundle.clone();
+            match b {
+                Some(b) => send(
+                    req,
+                    200,
+                    "application/json; charset=utf-8",
+                    b.map_json.clone(),
+                ),
+                None => send_json(req, 503, &json!({ "error": "no save loaded yet" })),
             }
         }
         (Get, "/api/poll") => {

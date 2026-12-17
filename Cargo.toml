@@ -5,6 +5,7 @@ members = [
     "crates/save",
     "crates/gamedata",
     "crates/export",
+    "crates/map",
     "crates/techtree",
     "crates/webui",
     "crates/update",
@@ -38,6 +39,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 dirs = "7"
 tempfile = "3"
 open = "5"
+delaunator = "1.1"
 # update checks: HTTPS through the system's own TLS (SChannel on Windows, Security.framework on macOS)
 ureq = { version = "3.6", default-features = false, features = ["native-tls-no-default"] }
 sha2 = "0.11"
@@ -46,6 +48,7 @@ stellaris-core = { path = "crates/core" }
 stellaris-save = { path = "crates/save" }
 stellaris-gamedata = { path = "crates/gamedata" }
 stellaris-export = { path = "crates/export" }
+stellaris-map = { path = "crates/map" }
 stellaris-techtree = { path = "crates/techtree" }
 stellaris-webui = { path = "crates/webui" }
 stellaris-update = { path = "crates/update" }

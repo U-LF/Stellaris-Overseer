@@ -752,6 +752,95 @@ settings chosen when the game was set up. Each key is named from the game's
 setup screen text, and the values are shown as the game shows them (sizes,
 multipliers, on/off, years). `meta.required_dlcs` lists the DLC the save uses.
 
+## The galaxy map
+
+The map view reads the whole galaxy, not just the player's empire
+(`crates/save/src/extract/galaxy.rs`). Coordinates are mirrored on x so the
+map faces the same way as the game's.
+
+### galactic_object.&lt;SystemId&gt;: every system
+
+```
+5= { coordinate= { x=92.48 y=321.47 origin=4294967295 ... } name= { key="Botein" }
+  planet=1658 planet=1659 ... star_class="sc_pulsar"
+  hyperlane= { { to=805 length=39 } { to=335 length=25 } { to=220 length=24 } { to=95 length=15 } }
+  flags= { marauder_system=62808000 marauder_capital_3=62808000 marauder_cluster=62808000 ... }
+  starbases= { 86 } ... }
+```
+
+| Field | Meaning |
+|-------|---------|
+| `coordinate.x`, `coordinate.y` | Where the system sits on the galaxy map. |
+| `hyperlane[].to`, `.length` | Lanes to other systems and their length; every lane is listed from both ends. |
+| `star_class` | Star type. |
+| `planet` (repeated) | PlanetIds in the system. |
+| `bypasses` | BypassIds (wormholes, gateways, L-Gates, relays) in the system. |
+| `flags` | System flags. Each marauder clan's home has `marauder_capital_N`; the voidworm home has `voidworms_system`. |
+| `claims[]` | Each empire's claim on the system: `owner`, `date` and `claims` (the claim strength), e.g. `{ owner=32 date="2303.01.24" claims=10 }`. |
+
+### bypasses.&lt;BypassId&gt;
+
+```
+24= { type="wormhole" active=yes linked_to=25 connections= { 25 } ... }
+23= { type="lgate" active=no ... }
+```
+
+`type` (seen: `relay_bypass`, `wormhole`, `gateway`, `lgate`,
+`shroud_tunnel`), `linked_to` (the BypassId a wormhole leads to) and `active`
+(`no` while a gateway or L-Gate is still closed).
+
+### nebula (top level, one per cloud)
+
+`name`, `coordinate.x` / `.y` and `radius`.
+
+### Countries, as the map uses them
+
+For every country: `type`, `name`, `personality`, `flag.colors` (the colour
+names; their map RGB is `map = rgb { }` in the game's `flags/colors.txt`),
+`starting_system`, `military_power`, `fleets_manager.owned_fleets` and
+`tech_status.technology` (empires and fallen empires only).
+
+| Field | Meaning |
+|-------|---------|
+| `capital` | A **ColonyId**, not a planet. Its colony's `carrier.reference` (with `carrier.type = "planet"`) gives the planet. |
+| `ai.prepare_war`, `ai.target`, `ai.prepare_war_date_start`, `ai.prepare_war_date` | An AI getting ready for war: whom, since when and until when. |
+| `relations_manager.relation[]` | `closed_borders`, `is_rival` and `alliance` between every pair. Closed borders only matter between empires: the map ignores them for fauna and other non-empire countries. |
+
+For the player's own country it also reads `ascension_perks`, `menace_perks`,
+`timed_modifier.items[].modifier`, `events.special_project[].special_project`,
+`founder_species_ref` → `species_db.<id>.class`, each relation's `contact`,
+`hostile` and `killed_ships`, and `first_contact.contacts` →
+`first_contacts.contacts.<id>.country` / `.status`. These decide which
+creature options (study, hunt, tame…) the empire can still take.
+
+### Fleets, starbases, colonies and the rest
+
+| Where | Fields |
+|-------|--------|
+| `fleet.<id>` | `ship_class`, `military_power`, `movement_manager.coordinate.origin` (the system it is in), `movement_manager.orbit.orbitable.planet`, `ships`, `name`. Its owner is the country whose `owned_fleets` lists it. |
+| `starbase_mgr.starbases.<id>` | `level`, `modules`, `buildings`, and `station` → `ships.<id>.fleet` for its owner, system and power. The map sorts starbases into defence forts, shipyards, anchorages and trade hubs by their modules and buildings. |
+| `colony.<id>` | `carrier.reference` (the planet) and `produces`. **The colony has no owner field** (none of 270 colonies in a 4.6.2 save or 131 in a 4.5.4 save): the owner is the planet's `planets.planet.<id>.owner`. Pops come from `pop_groups` as in [colony](#colonyltcolonyidgt-colony-state). |
+| `megastructures.<id>` | `type`, `owner`, `planet` and `coordinate.origin` (its system). |
+| `archaeological_sites.sites.<id>` | `type` and `location.id` (the planet). A site with `last_excavator_country` and no `index` is finished. |
+| `galactic_community.members` | Members of the Galactic Community. |
+
+Creature ships (fleets of countries that are not empires) also read
+`ships.<id>.max_hitpoints`, `max_armor_hitpoints`, `max_shield_hitpoints` and
+`ship_design_implementation.design` → `ship_design.<id>`: the hull
+(`ship_size`, in `growth_stages[0]` for creatures that grow) and the parts
+(`section[].component[].template`, `required_component`). The hull also
+tells voidworms apart: every `voidworms_*` hull counts towards the plague
+(`voidworms_titan` three times), `voidworm_nest` does not, but the plague
+needs at least one nest.
+
+### Galaxy setup used for events
+
+From `gamestate.galaxy`: `mid_game_start` and `end_game_start` (years after
+the `START_YEAR` define), `crises`, `template` (galaxy size) and
+`voidworms_scaling`. The Great Khan, marauder raids and the voidworm plague
+use them, with the odds taken from the game's own events
+(`marauder.500`, `marauder.100`, `grand_archive.2300`).
+
 ---
 
 ## Names

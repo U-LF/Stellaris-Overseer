@@ -378,6 +378,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "delaunator"
+version = "1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3e1ee323c1275374f7e612d3724d12707079fb6a2117349fe144def656f5a880"
+dependencies = [
+ "robust",
+]
+
+[[package]]
 name = "der"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1261,6 +1270,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
+name = "robust"
+version = "1.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4e27ee8bb91ca0adcf0ecb116293afa12d393f9c2b9b9cd54d33e8078fe19839"
+
+[[package]]
 name = "rustix"
 version = "1.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1475,6 +1490,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "stellaris-map"
+version = "0.1.0"
+dependencies = [
+ "delaunator",
+ "serde",
+ "serde_json",
+ "stellaris-core",
+ "stellaris-export",
+ "stellaris-gamedata",
+ "stellaris-save",
+]
+
+[[package]]
 name = "stellaris-overseer"
 version = "0.1.0"
 dependencies = [
@@ -1553,6 +1581,7 @@ dependencies = [
  "stellaris-core",
  "stellaris-export",
  "stellaris-gamedata",
+ "stellaris-map",
  "stellaris-save",
  "stellaris-techtree",
  "stellaris-update",

@@ -1,0 +1,3573 @@
+{
+ "types": {
+  "primal_mind": {
+   "what": "Primal Mind: the sleeping core of the Hive Fallen Empires (Biogenesis), guarded by its fleets at Last Thought.",
+   "moves": "Never leaves Last Thought (AI off). Neutral until you provoke it, but its fleets sit on aggressive stance with range 200. Does not grow or spawn more.",
+   "options": [
+    {
+     "name": "Leave when warned",
+     "how": "The first time one of your ships enters Last Thought (all 3 Hive Fallen Empires alive, you not at war with them) you are warned: pick 'Engage the Emergency FTL.' Later visits offer the same choice ('Hit the Emergency FTL!').",
+     "gives": "Your ship heads home; no penalty.",
+     "paths": [
+      []
+     ],
+     "confidence": "high",
+     "note": "The first warning sets country flag warned_about_last_thought, but later entries (at most every 180 days) fire bio.3005 with the same leave option, so this never becomes unavailable."
+    },
+    {
+     "name": "Defy the Fallen Empires",
+     "how": "At the warning pick 'We will not leave.' (or enter again later), then 'We will have your secrets.'",
+     "gives": "The Primal Mind's guardians turn hostile to you and all 3 Hive Fallen Empires get a 'refused demand' opinion penalty toward you.",
+     "paths": [
+      []
+     ],
+     "confidence": "high",
+     "note": "No empire restriction; only needs a regular empire not at war with the Hive Fallen Empires."
+    },
+    {
+     "name": "Dig at Last Thought",
+     "how": "Dig site 'The Last Thought' in the system: science ship with a scientist, 4 stages (difficulty 5-8).",
+     "gives": "Minor artifacts every stage (most at the end; needs Ancient Relics) and society research worth 6 + 8 + 18 months. With the Behemoth Fury ascension perk: +1000 Feral Insight per stage and +3000 at the end. The last stage makes the Primal Mind hostile.",
+     "paths": [
+      []
+     ],
+     "confidence": "high",
+     "note": "Old text said '18 months' research' and '+3000 Feral Insight': research is 6/8/18 months over stages 2-4, Feral Insight 1000+1000+1000+3000. One site per galaxy (max_instances = 1); the first empire to finish it gets it. Artifacts only drop with Ancient Relics (has_ancrel)."
+    }
+   ],
+   "kill": {
+    "gives": "No direct kill reward found.",
+    "risk": "Provoking it angers all three Hive Fallen Empires."
+   },
+   "quirk": "Primal Wrath is a Great Dragon-class monster (Leviathans DLC); other fleets are big amoebas and Tiyanki.",
+   "uncertain": [
+    "No kill-reward event for the Primal Mind fleets was found; there may be none.",
+    "Whether its aggressive-stance fleets attack ships that just pass through without provoking it is not clear from script (faction is neutral)."
+   ]
+  },
+  "voidworms": {
+   "what": "Voidworms (Grand Archive): worm swarms that live around nests, roam, and bombard planets to breed.",
+   "moves": "Roams (AI on). Worms age and grow bigger. Nests keep producing new worms while the swarm is below a galaxy-size cap. Bombarded planets spawn 3+ baby worms unless the planet's owner has Voidworm Immunity. Can grow into the Voidworm Plague mid-game crisis.",
+   "options": [
+    {
+     "name": "Study them",
+     "how": "At first contact pick 'Fascinating creatures.' (not offered to genocidal empires) to start 'Voidworm Research' (1500 society research).",
+     "gives": "Then pick 'Harness their fertility' (+5% food, permanent) or 'Find a cure' (Voidworm Immunity becomes researchable at 50% progress; only if you don't have it).",
+     "paths": [
+      [
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "No 'Ever Hungry' menace perk (Behemoth Fury crisis path)"
+       }
+      ]
+     ],
+     "techs": [
+      "tech_voidworm_immunity"
+     ],
+     "confidence": "high",
+     "note": "First contact happens once per empire, so Study and Hunt exclude each other and can't be redone (no flag; tied to first contact). Treasure Hunters empires that meet the worms via the gateway-worm event get the same choice through grand_archive.2006 without the genocide check, but that origin can't take genocidal civics anyway."
+    },
+    {
+     "name": "Hunt them",
+     "how": "At first contact pick 'Easy prey.' (genocidal empires: 'Mindless beasts to be culled.', their only choice).",
+     "gives": "Voidworms Hunter: +33% damage against all voidworms (plague and frenzied worms too) and +1000 food for each voidworm fleet you destroy.",
+     "paths": [
+      []
+     ],
+     "confidence": "high",
+     "note": "Same one-time first-contact choice as Study. The food reward fires for voidworm, plague and treasure-hunter worm fleets, not for frenzied worms."
+    },
+    {
+     "name": "Get Voidworm Immunity",
+     "how": "It never comes up as a normal research option: only 'Find a cure' at the end of the Voidworm Research project unlocks it (at 50%); then research it.",
+     "gives": "Your planets stop spawning new worms when bombarded; +15% damage vs voidworms. During the plague: +100 plague progress and worms bombarding your planets go passive.",
+     "paths": [
+      [
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "No 'Ever Hungry' menace perk (Behemoth Fury crisis path)"
+       }
+      ]
+     ],
+     "techs": [
+      "tech_voidworm_immunity"
+     ],
+     "confidence": "medium",
+     "note": "The only add_research_option source is grand_archive.2015, reached through the Study choice (non-genocidal). An empire that picked Hunt at first contact can't get it this way. Indirect sources (e.g. tech theft) were not ruled out."
+    },
+    {
+     "name": "Capture it (Grand Archive)",
+     "how": "Research Gravity Snares, then launch a snare from a science ship (with a scientist) at a fleet of this fauna. You must have finished first contact with it; the chance rises 10% per scientist level.",
+     "gives": "The creature goes to your Vivarium; breed it at a Beastport starbase module (needs Artificial Breeding or a Beastmasters civic). Primal Calling origin: +15% capture chance.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Grand Archive"
+       },
+       {
+        "k": "tech",
+        "v": [
+         "tech_gravity_wells"
+        ]
+       }
+      ]
+     ],
+     "techs": [
+      "tech_gravity_wells",
+      "tech_alien_cloning"
+     ],
+     "confidence": "high",
+     "note": "No 'defeat it first' requirement exists in script (the old text said 'beaten fleet'): can_fleet_be_captured_by_snares only needs communications with the fauna's country and a capturable critter type that is not a guardian. Gravity Snares itself needs Grand Archive and having met any fauna (or a Beastmasters civic)."
+    },
+    {
+     "name": "Keep the plague away",
+     "how": "From 3 years after mid-game until end-game, the worms roll once a year to become the Voidworm Plague. Chance = the galaxy's voidworm setting + half of the worms above a minimum (16/32/48/64/80 for tiny to huge galaxies, times the voidworm setting), max 50% a year.",
+     "gives": "Killing worms keeps the chance low; with no nests left it can't start.",
+     "paths": [
+      []
+     ],
+     "confidence": "high",
+     "note": "Old text said the minimum was '+ nests'; it is the size value multiplied by the voidworm scaling setting. grand_archive.2300 needs at least one nest (voidworm_nest_owned > 0)."
+    },
+    {
+     "name": "Plague situation (if the crisis starts)",
+     "how": "Every empire gets the 'Voidworm Plague' situation. Approaches: Do Nothing; Support Our Fleets (+15% alloys from jobs, +15% damage vs plague worms, -10% consumer goods, -5% happiness); Purge Infected (bombarded planets stop spawning worms, -30% bombardment damage, -10% happiness); Search for a Cure (+25% unity, -50% society research, fastest). Only under Search for a Cure can the 'Voidworm Glands' event appear: harvest a bombarding Troika's remains for +100 progress and unity.",
+     "gives": "At 600 progress the cure is found: worms can no longer bombard you. Killing worms and Voidworm Immunity also add progress.",
+     "paths": [
+      []
+     ],
+     "techs": [
+      "tech_voidworm_immunity"
+     ],
+     "confidence": "high",
+     "note": "No approach has an empire restriction. Some random side events per approach are restricted (e.g. grand_archive.2430 not for gestalt, genocidal or robotic species)."
+    },
+    {
+     "name": "Galactic law",
+     "how": "Galactic Community resolution 'Voidworm Eradication'.",
+     "gives": "While a voidworm nest exists, members with voidworms inside their borders are in breach.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Federations"
+       },
+       {
+        "k": "dlc",
+        "v": "Grand Archive"
+       },
+       {
+        "k": "other",
+        "text": "Your empire is a Galactic Community member (to propose or vote)"
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "potential needs has_federations_dlc and has_grand_archive_dlc and the worms not extinct."
+    }
+   ],
+   "kill": {
+    "gives": "Each nest destroyed: 'Voidworm Burrow Destroyed' = +25% damage vs voidworms (permanent). Destroying the last nest ends the plague crisis and gives the Voidworm Heart specimen. With the hunting choice: +1000 food per fleet.",
+    "risk": "None for killing. Leaving them alone lets them bomb colonies and raises plague odds."
+   },
+   "quirk": "Bites deal double damage to shields and armor; worms are stronger near their home nests.",
+   "uncertain": [
+    "The save marks them hostile; the base country type is not hostile, so hostility is set by script."
+   ]
+  },
+  "frenzied_voidworms": {
+   "what": "Mutated (Frenzied) Voidworms: a special nest created for an empire with the Primal Calling origin, joined by a hyperlane to that empire's home system.",
+   "moves": "The nest never moves. While its situation runs and hostility is 60+, a new, stronger worm fleet spawns every 12 months and flies at the origin empire's homeworld. When the situation ends with hostility above -60 (anything except successful feeding), all worms head for the homeworld and bombard it; at 100% devastation it becomes a shattered world.",
+   "options": [
+    {
+     "name": "Situation: Frenzied Voidworms (origin empire only)",
+     "how": "Primal Calling only: after mid-game, once you have met every fauna type, a nest system appears joined to your home system by a hyperlane. Approaches: Do Nothing (hostility +3/month); Hide our Presence (hostility frozen; home system -30% job output, building crippled); Stir the nests (+6/month, -100 energy/month, +30% society research); Feed the Nests (not for genocidal empires; -1/month, -100 minerals/month). Ends at 300 progress (1/month, 4/month with any approach but Do Nothing; +30 per worm wave killed).",
+     "gives": "Ends at -60 hostility or lower: the worms are tamed. Otherwise every worm flies at your homeworld (+30% hull, armor, fire rate and damage if hostility reached 60+). While hostility is 60+, a stronger wave attacks every 12 months.",
+     "paths": [
+      [
+       {
+        "k": "origin_any",
+        "v": [
+         "origin_primal_calling"
+        ]
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Starts once per game. Flag origin_primal_calling_frenzied_voidworms_start is set when it starts, so it is always set while this creature exists; don't use it to grey this out. Target is your original homeworld if you still own it, else your capital."
+    },
+    {
+     "name": "Tame them by feeding",
+     "how": "Use Feed the Nests (not for genocidal empires) long enough that hostility is -60 or lower when the situation ends.",
+     "gives": "All mobile frenzied worm fleets join you at half naval-cap use, the nest disappears, a large unity reward and the Mutated Voidworm Nest relic.",
+     "paths": [
+      [
+       {
+        "k": "origin_any",
+        "v": [
+         "origin_primal_calling"
+        ]
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "No 'Ever Hungry' menace perk (Behemoth Fury crisis path)"
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Feeding from the start ends near -75 (75 months at 4 progress/month); time on Do Nothing or Stir has to be made up."
+    },
+    {
+     "name": "Kill the nest",
+     "how": "Destroy the nest station, during or after the situation; any empire can.",
+     "gives": "Mutated Voidworm Nest relic. The Primal Calling empire also gets unity, plus +10% fauna damage on the relic if it kills enraged worms after a failed situation. If another empire kills it, the origin empire's situation just ends.",
+     "paths": [
+      []
+     ],
+     "confidence": "high",
+     "note": "Not possible after the origin empire tamed them (the nest is deleted)."
+    },
+    {
+     "name": "Use the relic",
+     "how": "Mutated Voidworm Nest relic: passive +25% fauna build speed at starbases and +25 Vivarium capacity. Activate for 5000 minerals; afterwards all relics are on a 10-year cooldown.",
+     "gives": "A fleet of 6 mature, 3 juvenile and 9 nymph Frenzied Voidworms at your capital, outside naval cap; each later use gives the new fleet +3% more fire rate.",
+     "paths": [
+      [
+       {
+        "k": "other",
+        "text": "You own the Mutated Voidworm Nest relic"
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "The +10% fauna damage passive needs country flag killed_enraged_voidworms."
+    }
+   ],
+   "kill": {
+    "gives": "Relic Mutated Voidworm Nest; origin empire also gets unity (tier 4).",
+    "risk": "If a third party kills it, the origin empire's situation simply ends."
+   },
+   "quirk": "If enraged (situation ended at 60+ hostility): +30% hull, armor, fire rate and damage.",
+   "uncertain": [
+    "Which empire in this save has Primal Calling was not checked; the nest only appears for a Primal Calling empire that has met every fauna type after mid-game."
+   ]
+  },
+  "dormant_marauders": {
+   "what": "Marauder clans: raider empires living in Void Dwelling stations. Source of the Great Khan crisis.",
+   "moves": "Dwellings never move. From year 25 a clan can send raiding fleets at empires it has contact with; raiders go home afterwards.",
+   "options": [
+    {
+     "name": "Hire a raid on someone",
+     "how": "Talk to the clan: 'We know of a good raiding target...' and pick one of your rivals. 3000 energy.",
+     "gives": "The clan raids that empire.",
+     "paths": [
+      [
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       },
+       {
+        "k": "origin_none",
+        "v": [
+         "origin_heirs_of_the_khan"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "You have at least one rival (Fallen Empires and Nomadic empires can't be targeted)"
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Genocidal empires (civics listed) are refused talks (marauder.19). Heirs of the Khan get their own marauder menu (marauder.750-765) with no hiring. Not offered while the clan is raiding or resting after a raid."
+    },
+    {
+     "name": "Hire mercenaries",
+     "how": "Talk to the clan: 'We would like to hire mercenaries.' Only once that clan offers mercenaries (rolled from mid-game). Large / medium / small fleet: 9000 / 6500 / 4000 energy; each fleet serves one empire at a time.",
+     "gives": "The fleet works for you for 5 years (1800 days).",
+     "paths": [
+      [
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       },
+       {
+        "k": "origin_none",
+        "v": [
+         "origin_heirs_of_the_khan"
+        ]
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Same diplomacy restrictions as hiring a raid."
+    },
+    {
+     "name": "Hire a leader",
+     "how": "Talk to the clan: 'We would like to hire a leader.' 2000 energy.",
+     "gives": "A level 3 marauder admiral with the Mercenary Warrior and Aggressive traits.",
+     "paths": [
+      [
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       },
+       {
+        "k": "origin_none",
+        "v": [
+         "origin_heirs_of_the_khan"
+        ]
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Same diplomacy restrictions as hiring a raid."
+    },
+    {
+     "name": "Pay them off during a raid",
+     "how": "When a clan announces a raid on you, or by opening talks while it runs, offer tribute in energy, minerals or food. Raids someone hired against you can't be bought off.",
+     "gives": "The raid ends at once and the clan rests 600 days. Price depends on your monthly mineral income: 250-2500 at the announcement, 500-5000 once the raid has started.",
+     "paths": [
+      [
+       {
+        "k": "other",
+        "text": "Not a Nomadic empire (nomads are never raided)"
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Old text said the price rises with each payment; it is set by your monthly mineral income tier (<=50, 50-100, 100-150, 150-200, 200-250, >250). Genocidal empires can still pay. Heirs of the Khan can pay at the announcement, but their mid-raid talks use their own menu."
+    },
+    {
+     "name": "Great Khan timing",
+     "how": "From 3 years after mid-game until end-game, each clan still holding its home system can raise the Great Khan: about 100 years per clan on average, doubled when 3 clans exist (x1.5 with 2), a third shorter after 50 mid-game years, 50x faster with a human Heirs of the Khan player. Destroying a Void Dwelling of a clan with 3+ dwellings has a 2% chance to wake the Khan at once (not with a human Heirs of the Khan player).",
+     "gives": "Only clans holding their home system can raise the Khan, so wiping out every clan prevents the crisis.",
+     "paths": [
+      []
+     ],
+     "confidence": "high",
+     "note": "Old text missed the clan-count factors (x1.5 / x2) and that the dwelling-kill roll is off with a human Heirs of the Khan player. With 3 clans each averages ~200 years, so the first Khan comes ~67 years on average."
+    }
+   ],
+   "kill": {
+    "gives": "No loot found. The clan is removed; its hired mercenaries desert their employers.",
+    "risk": "If any empire had hired that clan's mercenaries, the killer gets a revenge attack ('Marauder Vengeance') about 100-150 days later. Each Void Dwelling kill carries the ~2% Khan chance above."
+   },
+   "quirk": null,
+   "uncertain": [
+    "Whether the '3+ dwellings' check for the Khan roll counts the dwelling being destroyed is not clear from script.",
+    "'Wipe all clans = no Khan' is inferred from marauder.500 requiring a living clan; not stated explicitly."
+   ]
+  },
+  "tiyanki_garrison": {
+   "what": "Stationary Tiyanki groups that guard the Tiyanki spawn system and the Tiyanki graveyard.",
+   "moves": "Never moves (AI off), not hostile. While its spawn system holds whales, it keeps sending new roaming herds out.",
+   "options": [
+    {
+     "name": "First contact research",
+     "how": "Finishing first contact with the Tiyanki (or their garrison) adds Frequency Tuning as a research option. The reply is set by your ethics, not chosen.",
+     "gives": "Spiritualists: +20% progress (+60% if it was already on offer). Everyone else: +10% (+30% if already on offer).",
+     "paths": [
+      []
+     ],
+     "techs": [
+      "tech_space_whale_weapon_1"
+     ],
+     "confidence": "high",
+     "note": "Old text said 10-60% 'depending on the answer'; each empire sees only one reply, picked by ethics (spiritualist / materialist or gestalt / Exploration Protocol / other). First contact happens once per empire; finishing it with either the herds or the garrison gives contact with both. Frequency Tuning has weight 0, so this or the Fruitful event is the only source."
+    },
+    {
+     "name": "Fruitful Partnership origin",
+     "how": "Fruitful Partnership only: an event 5-10 years into the game offers the 'Tiyanki Observation' project (2000 physics research); accept it.",
+     "gives": "Society research and Frequency Tuning (+20% as a new option, +60% if already on offer).",
+     "paths": [
+      [
+       {
+        "k": "origin_any",
+        "v": [
+         "origin_fruitful"
+        ]
+       }
+      ]
+     ],
+     "techs": [
+      "tech_space_whale_weapon_1"
+     ],
+     "confidence": "high",
+     "note": "One-time event with no flag; declining it loses the project. The project aborts if the Tiyanki go extinct."
+    },
+    {
+     "name": "Capture it (Grand Archive)",
+     "how": "Research Gravity Snares, then launch a snare from a science ship (with a scientist) at a fleet of this fauna. You must have finished first contact with it; the chance rises 10% per scientist level.",
+     "gives": "The creature goes to your Vivarium; breed it at a Beastport starbase module (needs Artificial Breeding or a Beastmasters civic). Primal Calling origin: +15% capture chance.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Grand Archive"
+       },
+       {
+        "k": "tech",
+        "v": [
+         "tech_gravity_wells"
+        ]
+       }
+      ]
+     ],
+     "techs": [
+      "tech_gravity_wells",
+      "tech_alien_cloning"
+     ],
+     "confidence": "high",
+     "note": "No 'defeat it first' requirement exists in script (the old text said 'beaten fleet'): can_fleet_be_captured_by_snares only needs communications with the fauna's country and a capturable critter type that is not a guardian. Gravity Snares itself needs Grand Archive and having met any fauna (or a Beastmasters civic). The garrison country type is capturable (is_tiyanki_country_type) and is not a guardian."
+    },
+    {
+     "name": "Galactic law",
+     "how": "Galactic Community resolutions 'Tiyanki Conservation Act' or 'Tiyanki Pest Control' (only one can be in force).",
+     "gives": "Conservation Act: killing a Tiyanki puts you in breach and costs 1000 energy (5000 for the Matriarch). Pest Control: Tiyanki inside your borders put you in breach.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Federations"
+       },
+       {
+        "k": "other",
+        "text": "Your empire is a Galactic Community member (to propose or vote)"
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Both need the Federations DLC (has_federations_dlc) and are unavailable once the Tiyanki are extinct."
+    },
+    {
+     "name": "Reach the Tiyanki graveyard",
+     "how": "Survey the graveyard system after meeting the Tiyanki. Then destroy the gravekeepers, or (not genocidal) have a construction ship build a 'Tiyanki Lure' there (180 days).",
+     "gives": "Opens the 'Tiyanki Grave Mound' dig site (5 stages) for every empire that has met the Tiyanki. Finale: study it (society research), dissect it (+10% damage vs Tiyanki and the Matriarch; not xenophiles or Evolutionary Predators), leave it (Spiritualists: unity) or sell it to the Curators for 5000 energy (if you have talked to them). Militarist, xenophobe or genocidal diggers are likelier to smash the core (smaller research reward).",
+     "paths": [
+      []
+     ],
+     "confidence": "high",
+     "note": "The lure needs is_homicidal = no; destroying the gravekeepers is open to all. Access is global (flag tiyanki_graveyard_access): once any empire opens it the kill/lure choice is gone, but the dig site then shows for every empire with country flag tiyanki_encountered; only one can finish it. Evolutionary Predators get their own dissect option (DNA + situation progress)."
+    },
+    {
+     "name": "Cordyceptic Drones civic",
+     "how": "Cordyceptic Drones hive minds can build a Cordyceptic Reanimation Facility on a starbase in the Tiyanki spawn system or the Tiyanki graveyard system.",
+     "gives": "Every 5 years: a reanimated fleet of 5 Tiyanki cows, 3 bulls and 8 calves.",
+     "paths": [
+      [
+       {
+        "k": "civic_any",
+        "v": [
+         "civic_hive_cordyceptic_drones"
+        ]
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Also works in the space amoeba home system (amoeba fleet instead). A Nomads waystation module variant exists too."
+    }
+   ],
+   "kill": {
+    "gives": "Per whale: adult 500 energy + 50 exotic gases, calf 250 + 25, hatchling 150 + 15, ox 1000 + 50.",
+    "risk": "Xenophile empires dislike you (stacking penalties; Fruitful origin counts as fanatic) unless Pest Control is active; breach of law under the Conservation Act; wiping out all Tiyanki also angers a xenophile Fallen Empire."
+   },
+   "quirk": null,
+   "uncertain": [
+    "Full dig-site rewards were not traced stage by stage."
+   ]
+  },
+  "tiyanki": {
+   "what": "Tiyanki space whales: peaceful grazing herds that drift around the galaxy.",
+   "moves": "Roams (AI on), avoids enemies, never attacks. Young whales grow up over time. New herds respawn from the gas giants of the Tiyanki spawn system while that system still has whales.",
+   "options": [
+    {
+     "name": "First contact research",
+     "how": "Finishing first contact with the Tiyanki (or their garrison) adds Frequency Tuning as a research option. The reply is set by your ethics, not chosen.",
+     "gives": "Spiritualists: +20% progress (+60% if it was already on offer). Everyone else: +10% (+30% if already on offer).",
+     "paths": [
+      []
+     ],
+     "techs": [
+      "tech_space_whale_weapon_1"
+     ],
+     "confidence": "high",
+     "note": "Old text said 10-60% 'depending on the answer'; each empire sees only one reply, picked by ethics (spiritualist / materialist or gestalt / Exploration Protocol / other). First contact happens once per empire; finishing it with either the herds or the garrison gives contact with both. Frequency Tuning has weight 0, so this or the Fruitful event is the only source."
+    },
+    {
+     "name": "Fruitful Partnership origin",
+     "how": "Fruitful Partnership only: an event 5-10 years into the game offers the 'Tiyanki Observation' project (2000 physics research); accept it.",
+     "gives": "Society research and Frequency Tuning (+20% as a new option, +60% if already on offer).",
+     "paths": [
+      [
+       {
+        "k": "origin_any",
+        "v": [
+         "origin_fruitful"
+        ]
+       }
+      ]
+     ],
+     "techs": [
+      "tech_space_whale_weapon_1"
+     ],
+     "confidence": "high",
+     "note": "One-time event with no flag; declining it loses the project. The project aborts if the Tiyanki go extinct."
+    },
+    {
+     "name": "Capture it (Grand Archive)",
+     "how": "Research Gravity Snares, then launch a snare from a science ship (with a scientist) at a fleet of this fauna. You must have finished first contact with it; the chance rises 10% per scientist level.",
+     "gives": "The creature goes to your Vivarium; breed it at a Beastport starbase module (needs Artificial Breeding or a Beastmasters civic). Primal Calling origin: +15% capture chance.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Grand Archive"
+       },
+       {
+        "k": "tech",
+        "v": [
+         "tech_gravity_wells"
+        ]
+       }
+      ]
+     ],
+     "techs": [
+      "tech_gravity_wells",
+      "tech_alien_cloning"
+     ],
+     "confidence": "high",
+     "note": "No 'defeat it first' requirement exists in script (the old text said 'beaten fleet'): can_fleet_be_captured_by_snares only needs communications with the fauna's country and a capturable critter type that is not a guardian. Gravity Snares itself needs Grand Archive and having met any fauna (or a Beastmasters civic)."
+    },
+    {
+     "name": "Galactic law",
+     "how": "Galactic Community resolutions 'Tiyanki Conservation Act' or 'Tiyanki Pest Control' (only one can be in force).",
+     "gives": "Conservation Act: killing a Tiyanki puts you in breach and costs 1000 energy (5000 for the Matriarch). Pest Control: Tiyanki inside your borders put you in breach.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Federations"
+       },
+       {
+        "k": "other",
+        "text": "Your empire is a Galactic Community member (to propose or vote)"
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Both need the Federations DLC (has_federations_dlc) and are unavailable once the Tiyanki are extinct."
+    },
+    {
+     "name": "Leave them alive",
+     "how": "Do nothing.",
+     "gives": "Harmless; xenophiles stay happy and new herds keep respawning from the spawn system while it still has whales.",
+     "paths": [
+      []
+     ],
+     "confidence": "high"
+    }
+   ],
+   "kill": {
+    "gives": "Per whale: adult 500 energy + 50 exotic gases, calf 250 + 25, hatchling 150 + 15, ox 1000 + 50.",
+    "risk": "Xenophile empires dislike you (stacking penalties; Fruitful origin counts as fanatic) unless Pest Control is active; breach of law under the Conservation Act; wiping out all Tiyanki also angers a xenophile Fallen Empire."
+   },
+   "quirk": null,
+   "uncertain": [
+    "Exact opinion penalty sizes for killing Tiyanki were not read."
+   ]
+  },
+  "guardian_elderly_tiyanki": {
+   "what": "Tiyanki Matriarch: an ancient giant space whale (Distant Stars).",
+   "moves": "Wanders between planets in her own system. Attacks ships within range 50 of her. Does not spawn more.",
+   "options": [
+    {
+     "name": "Buy her weak points",
+     "how": "After meeting her, talk to the Curator Enclave, open their Guardians info and buy her weak points: 1000 energy (750 with a Galactic Curators civic). Genocidal empires can't open that menu.",
+     "gives": "'Matricidal Insight': +25% damage against her (permanent, bought once) and +20 Curator trust.",
+     "paths": [
+      [
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "No 'Ever Hungry' menace perk (Behemoth Fury crisis path)"
+       },
+       {
+        "k": "other",
+        "text": "A Curator Enclave exists and you have not attacked it"
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "The buy option hides once you have the modifier (no flag). Galactic Curators = civic_galactic_curators and its hive / machine / corporate variants (-25% cost)."
+    },
+    {
+     "name": "Get a famous admiral (after kill)",
+     "how": "Land the killing blow. Whatever you pick in her death event, Captain Reth Unddol then hails you: pick 'Welcome aboard, Captain.' (not possible for genocidal empires).",
+     "gives": "Renowned admiral Reth Unddol (Hell's Heart trait) with his ship AH4B: +400% hull, +300% weapon damage, +20% fire rate, no naval cap. Genocidal empires keep only the ship (captain killed) plus unity.",
+     "paths": [
+      [
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "No 'Ever Hungry' menace perk (Behemoth Fury crisis path)"
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Old text said you must pick 'At last'; every option of distar.212 (At last / Understood / reanimate / harvest DNA) leads to the Reth offer for a regular empire. Only the killer gets it. Non-genocidal empires may also dismiss him and keep the ship, unless they 'value others' (xenophile, Empath, Rogue Servitor, Fruitful, etc.)."
+    },
+    {
+     "name": "Reanimate her",
+     "how": "Land the killing blow and pick the reanimation option ('Send in the ...'), then finish 'Reanimate the Tiyanki Matriarch' (10000 society research, science ship with a scientist, within 3 years).",
+     "gives": "A reanimated Tiyanki Matriarch warship (no naval cap, can't be upgraded). Reth Unddol's offer still follows.",
+     "paths": [
+      [
+       {
+        "k": "civic_any",
+        "v": [
+         "civic_reanimated_armies",
+         "civic_permanent_employment",
+         "civic_hive_cordyceptic_drones"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "perk",
+        "v": [
+         "ap_mechromancy"
+        ]
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Excludes Harvest her DNA (same event, one choice). The project aborts if you stop being a reanimator."
+    },
+    {
+     "name": "Harvest her DNA",
+     "how": "Land the killing blow and pick 'Harvest genetic material from the beast.' Not for Machine Intelligences, empires on the Cybernetic, Psionic or Synthetic path, or past stage 3 of the BioGenesis Purity or Cloning path.",
+     "gives": "Unlocks the Polymelic trait (Tiyanki DNA) for gene modding. Adding it needs Genetic Traditions finished + Allelic Expression, or with BioGenesis the Nucleotide Isolation tradition (Mutation path or Evolutionary Predators).",
+     "paths": [
+      [
+       {
+        "k": "authority_none",
+        "v": [
+         "auth_machine_intelligence"
+        ]
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_augmentation_bazaars",
+         "civic_chosen",
+         "civic_hive_chosen",
+         "civic_machine_chosen",
+         "civic_corporate_chosen"
+        ]
+       },
+       {
+        "k": "origin_none",
+        "v": [
+         "origin_cybernetic_creed",
+         "origin_shroudwalker_apprentice",
+         "origin_endbringers",
+         "origin_synthetic_fertility"
+        ]
+       },
+       {
+        "k": "no_flag",
+        "v": "finish_shroud_forged_liberation_flag"
+       },
+       {
+        "k": "no_flag",
+        "v": "genetic_ascension_stage_3_purity"
+       },
+       {
+        "k": "no_flag",
+        "v": "genetic_ascension_stage_3_cloning"
+       },
+       {
+        "k": "other",
+        "text": "No Cybernetic, Psionic or Synthetic ascension perk (The Flesh is Weak, Organo-Machine Interfacing, Mind Over Matter, Synthetic Evolution, Synthetic Age)"
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Old text said 'not a machine empire': the check is Machine Intelligence authority only; other empires are blocked by the ascension-path checks. Excludes Reanimate (same event). Shroud-Forged blocks only after its liberation ending. Trait gate: without BioGenesis (or with the old Genetic Traditions adopted) tr_genetics_finish + tr_genetics_enhanced_expression; otherwise flag genetic_ascension_stage_3_mutation or Evolutionary Predators origin, plus a stage-3 genetic tradition."
+    },
+    {
+     "name": "Unique mutation (Grand Archive)",
+     "how": "Land the killing blow while you have Advanced Controlled Mutations.",
+     "gives": "Starts the 'Tiyanki Matriarch Mutation Project' (society research); finishing it grants the Restorative Enzymes fauna mutation.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Grand Archive"
+       },
+       {
+        "k": "tech",
+        "v": [
+         "tech_controlled_mutations_2"
+        ]
+       }
+      ]
+     ],
+     "techs": [
+      "tech_controlled_mutations_2",
+      "tech_unique_mutation_restorative_enzymes"
+     ],
+     "confidence": "high",
+     "note": "Not offered if you already have Restorative Enzymes. Tech chain: Gravity Snares -> Artificial Breeding (needs a Beastmasters civic or being able to research Genome Mapping: not a Machine Intelligence, or one with Driven Assimilator / Rogue Servitor / Genesis Architects) -> Controlled Mutations (needs Beastmasters or any fauna DNA) -> Advanced Controlled Mutations."
+    }
+   ],
+   "kill": {
+    "gives": "Admiral + unique ship, or reanimated Matriarch, or Tiyanki trait. Leviathan Celebration situation starts for empires with planets (unity reward) (not for robot empires). Achievement flag.",
+    "risk": "If the Tiyanki Conservation Act is active and you are a Galactic Community member: -5000 energy fine."
+   },
+   "quirk": "+100% weapon damage; main attack about 4900-12100 damage at range 150.",
+   "uncertain": []
+  },
+  "guardian_dreadnought": {
+   "what": "Automated Dreadnought: an ancient robot battleship guarding its home system (Leviathans).",
+   "moves": "Never leaves its system. Hostile to everyone and can destroy starbases. Does not grow or spawn more.",
+   "options": [
+    {
+     "name": "Buy its weak points",
+     "how": "Curators (Enclave) > 'Tell us about the mysteries of the universe' > Automated Dreadnought > 'Tell us how to defeat it.': 1000 energy. 25% cheaper with Galactic Curators (or its hive/machine/corporate version). Not for Purifiers, Exterminators, Devouring Swarm or Scorched-Earth empires.",
+     "gives": "+25% damage against the Dreadnought (Dreadnought Dazzler), until it is beaten.",
+     "paths": [
+      [
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       },
+       {
+        "k": "no_flag",
+        "v": "attacked_curators"
+       },
+       {
+        "k": "other",
+        "text": "Has not taken the Ever Hungry menace perk (Behemoth crisis path)"
+       },
+       {
+        "k": "other",
+        "text": "A Curator Enclave exists and you have contact with it"
+       },
+       {
+        "k": "other",
+        "text": "You have contact with the Automated Dreadnought"
+       }
+      ]
+     ],
+     "confidence": "medium",
+     "note": "Curator menu leviathans.500 needs the Curator Enclave to exist and no attacked_curators flag; the 'Tell us about the mysteries of the universe' entry (leviathans.500.c) is hidden for is_homicidal empires (Fanatic Purifiers, Determined Exterminator, Devouring Swarm, Scorched World Heralds, Pyromanic Instinct, or the Ever Hungry menace perk). The creature only shows in the Mysteries list if you have communications with it. Cost uses value:curator_purchase_cost = base x (1 - 0.25 with any Galactic Curators-type civic). One purchase only while you have the modifier (permanent until the creature dies). I found no script that establishes contact with the Dreadnought (its entry event leviathans.3100 does not, unlike the other guardians), so whether this menu entry ever appears depends on engine-side contact; hence medium."
+    },
+    {
+     "name": "Repair it and keep it",
+     "how": "Destroy it in battle (its hulk stays behind), then pick 'That ship will sail the stars again under our flag!'. Project 'Repair Dreadnought': 50000 engineering research, needs a construction ship (or arkship) at the hulk.",
+     "gives": "A Dreadnought for your fleet: titan laser, Inspiring Presence aura, no upkeep, Jump Drive (Psi Jump Drive instead if you have it).",
+     "paths": [
+      []
+     ],
+     "once": "restored_dreadnought",
+     "techs": [
+      "tech_psi_jump_drive_1"
+     ],
+     "confidence": "high",
+     "note": "leviathans.3101 is fire_only_once and only fires when the killing empire is human (FROM is_ai = no). Options a/b/c of leviathans.3102 are mutually exclusive. The ship is destroyed (on_ship_destroyed_victim) and replaced by a hulk object; creatures.json said 'disabled, not destroyed'."
+    },
+    {
+     "name": "Salvage the hulk",
+     "how": "After destroying it, pick 'It would be a waste of resources. Salvage it for parts.'",
+     "gives": "1000 alloys + 5000 energy + engineering research (30 months' worth, 1000-5000).",
+     "paths": [
+      []
+     ],
+     "confidence": "high",
+     "note": "One-time per game (leviathans.3101 fire_only_once); exclusive with repair and harvest."
+    },
+    {
+     "name": "Harvest parts (Machine Age)",
+     "how": "After destroying it, pick 'Dreadful'. Needs The Machine Age DLC, one of Quantum Neuro-Links / Artificial Administration / Binary Motivators, and either the Integrated Anatomy tradition or a machine/synthetic empire. Not after Biomorphosis or Mind Over Matter (or a psionic origin/Chosen civic).",
+     "gives": "Leviathan Tech Genesis as a research option; once researched, robotic pops can get the 'Ancient Dreadnought' trait (+500% army damage, +15% foundry output).",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "The Machine Age"
+       },
+       {
+        "k": "tech_any",
+        "v": [
+         "tech_neuro_quantum_links",
+         "tech_synthetic_workers",
+         "tech_binary_motivators"
+        ]
+       },
+       {
+        "k": "origin_none",
+        "v": [
+         "origin_shroudwalker_apprentice",
+         "origin_endbringers"
+        ]
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_chosen",
+         "civic_hive_chosen",
+         "civic_machine_chosen",
+         "civic_corporate_chosen"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "Has not taken the Biomorphosis or Mind Over Matter ascension perk (and is not a Shroud-Forged empire that finished its Shroud liberation)"
+       },
+       {
+        "k": "other",
+        "text": "Has adopted the Integrated Anatomy tradition (Cybernetics tree)"
+       }
+      ],
+      [
+       {
+        "k": "dlc",
+        "v": "The Machine Age"
+       },
+       {
+        "k": "tech_any",
+        "v": [
+         "tech_neuro_quantum_links",
+         "tech_synthetic_workers",
+         "tech_binary_motivators"
+        ]
+       },
+       {
+        "k": "origin_none",
+        "v": [
+         "origin_shroudwalker_apprentice",
+         "origin_endbringers"
+        ]
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_chosen",
+         "civic_hive_chosen",
+         "civic_machine_chosen",
+         "civic_corporate_chosen"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "Has not taken the Biomorphosis or Mind Over Matter ascension perk (and is not a Shroud-Forged empire that finished its Shroud liberation)"
+       },
+       {
+        "k": "authority_any",
+        "v": [
+         "auth_machine_intelligence"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "dlc",
+        "v": "The Machine Age"
+       },
+       {
+        "k": "tech_any",
+        "v": [
+         "tech_neuro_quantum_links",
+         "tech_synthetic_workers",
+         "tech_binary_motivators"
+        ]
+       },
+       {
+        "k": "origin_none",
+        "v": [
+         "origin_shroudwalker_apprentice",
+         "origin_endbringers"
+        ]
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_chosen",
+         "civic_hive_chosen",
+         "civic_machine_chosen",
+         "civic_corporate_chosen"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "Has not taken the Biomorphosis or Mind Over Matter ascension perk (and is not a Shroud-Forged empire that finished its Shroud liberation)"
+       },
+       {
+        "k": "flag",
+        "v": "synthetic_empire"
+       }
+      ],
+      [
+       {
+        "k": "dlc",
+        "v": "The Machine Age"
+       },
+       {
+        "k": "tech_any",
+        "v": [
+         "tech_neuro_quantum_links",
+         "tech_synthetic_workers",
+         "tech_binary_motivators"
+        ]
+       },
+       {
+        "k": "origin_none",
+        "v": [
+         "origin_shroudwalker_apprentice",
+         "origin_endbringers"
+        ]
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_chosen",
+         "civic_hive_chosen",
+         "civic_machine_chosen",
+         "civic_corporate_chosen"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "Has not taken the Biomorphosis or Mind Over Matter ascension perk (and is not a Shroud-Forged empire that finished its Shroud liberation)"
+       },
+       {
+        "k": "other",
+        "text": "Is an individualist machine empire (machine founder species, not gestalt)"
+       }
+      ]
+     ],
+     "once": "harvested_dreadnought_parts",
+     "techs": [
+      "tech_neuro_quantum_links",
+      "tech_synthetic_workers",
+      "tech_binary_motivators",
+      "tech_leviathan_techgenesis"
+     ],
+     "confidence": "high",
+     "note": "Resolved from can_harvest_parts (common/scripted_triggers/05_scripted_triggers_traits.txt): has_machine_age_dlc; any of the three techs; tr_cybernetics_integrated_anatomy OR tr_cybernetics_assimilator_integrated_anatomy OR is_synthetic_empire (synthetic_empire flag / Machine Intelligence / individualist machine); NOR has_genetic_ascension (ap_engineered_evolution) / has_psionic_ascension (ap_mind_over_matter, origin_shroudwalker_apprentice, origin_endbringers, Chosen civics, Shroud-Forged + finish_shroud_forged_liberation_flag). The option itself only sets a flag and adds Leviathan Tech Genesis as a research option; the robot trait unlocks after researching that tech and only for robotic/synth/machine species. creatures.json used wrong tech names (Neuro-Quantum Links, Synthetic Workers) and missed the ascension restriction."
+    }
+   ],
+   "kill": {
+    "gives": "Pick one: repair it into your own Dreadnought, OR 1000 alloys + 5000 energy + research, OR robot trait (Machine Age). Plus Leviathan Celebration situation starts for empires with planets (unity reward).",
+    "risk": "None found. Note: beating it leaves a disabled hulk; it is not truly destroyed."
+   },
+   "quirk": "Very tough: 20000 hull, +5000 armor, triple shields, double weapon damage; carries a titan laser (long range).",
+   "uncertain": []
+  },
+  "guardian_sphere": {
+   "what": "Infinity Machine: a neutral thinking sphere orbiting a black hole (Leviathans).",
+   "moves": "Stays at its black hole. Neutral, never attacks first. If beaten in battle it jumps home and heals (7.5% every 30 days).",
+   "options": [
+    {
+     "name": "Study it",
+     "how": "Send a ship into its system, then wait 520-720 days for 'The Constant Calculator' and pick 'Fascinating'. Project 'Reaching for the Orb': science ship with a scientist, 360 days. ('No time' gives 50 influence and ends it.)",
+     "gives": "Unlocks the choices below (one choice per empire).",
+     "paths": [
+      [
+       {
+        "k": "no_flag",
+        "v": "worm_events_available"
+       },
+       {
+        "k": "other",
+        "text": "You are not hostile to the Infinity Machine (have not attacked it)"
+       }
+      ]
+     ],
+     "once": "technosphere_studied",
+     "confidence": "high",
+     "note": "leviathans.1030 needs a human owner and NOR guardians_technosphere_encountered / worm_events_available (country flag set by the Horizon Signal chain for your empire, not a global flag). leviathans.1050 also needs the Infinity Machine to still exist and not be hostile to you. technosphere_studied is set when the choice event (1051) fires."
+    },
+    {
+     "name": "Help it (best long-term)",
+     "how": "Non-gestalt only: 'Contact the main processor unit.', then 'Can we assist in your research?' and 'We will allocate resources to you.'. Project 'Understanding Infinity': science ship with a scientist, 1800 days.",
+     "gives": "50%: pick Positronic AI (or Zero Point Power if you have it) + 150 influence, OR +5% research speed forever. 25%: it dives into the black hole: 150 influence + that tech; the black hole gets +4/+4/+4 research deposits. 25%: 'Pantagruel': system renamed, +10/+10/+10 research deposits, +10% research speed, 200 influence.",
+     "paths": [
+      [
+       {
+        "k": "gestalt",
+        "v": false
+       },
+       {
+        "k": "no_flag",
+        "v": "worm_events_available"
+       }
+      ]
+     ],
+     "once": "technosphere_studied",
+     "techs": [
+      "tech_sapient_ai",
+      "tech_zero_point_power"
+     ],
+     "confidence": "high",
+     "note": "1051.a trigger NOT ethic_gestalt_consciousness. If you already have both Positronic AI and Zero Point Power, the 50% outcome only offers +5% research speed. The Positronic Implants (gestalt) branch in 1061/1063 is unreachable on this path. creatures.json called tech_sapient_ai 'Sapient AI'; its in-game name is Positronic AI."
+    },
+    {
+     "name": "Worship it",
+     "how": "Spiritualist empires: 'Declare the sphere a divine instrument'.",
+     "gives": "+5% happiness permanently (Technology of the Divine); lost if the sphere is destroyed.",
+     "paths": [
+      [
+       {
+        "k": "ethic_any",
+        "v": [
+         "ethic_spiritualist",
+         "ethic_fanatic_spiritualist",
+         "ethic_absolute_spiritualist"
+        ]
+       },
+       {
+        "k": "no_flag",
+        "v": "worm_events_available"
+       }
+      ]
+     ],
+     "once": "technosphere_studied",
+     "confidence": "high",
+     "note": "is_spiritualist = ethic_spiritualist / fanatic / absolute. Modifier is removed in leviathans.1039/1040 when the sphere dies."
+    },
+    {
+     "name": "Hack it",
+     "how": "Materialists: 'Hack the main hard drive and take everything.'; gestalts: 'We must absorb the knowledge of this entity.'. Project 'Hacking the Calculator': science ship with a scientist, 720 days. 50% success, about 91% with Self-Evolving Logic, Positronic AI, Artificial Personality Matrix, Quasi-Dimensional Reflection, or a leader with a computing-expertise, Spark of Genius or Sapient AI Assistant trait.",
+     "gives": "On success: +5% research speed + Positronic AI (Positronic Implants for gestalts), else Zero Point Power, else 24 months of society research. The sphere is destroyed. On failure: nothing.",
+     "paths": [
+      [
+       {
+        "k": "ethic_any",
+        "v": [
+         "ethic_materialist",
+         "ethic_fanatic_materialist",
+         "ethic_absolute_materialist"
+        ]
+       },
+       {
+        "k": "no_flag",
+        "v": "worm_events_available"
+       }
+      ],
+      [
+       {
+        "k": "gestalt",
+        "v": true
+       },
+       {
+        "k": "no_flag",
+        "v": "worm_events_available"
+       }
+      ]
+     ],
+     "once": "technosphere_studied",
+     "techs": [
+      "tech_self_aware_logic",
+      "tech_sapient_ai",
+      "tech_synthetic_leaders",
+      "tech_decryption_3",
+      "tech_positronic_implants",
+      "tech_zero_point_power"
+     ],
+     "confidence": "high",
+     "note": "Odds: random_list 50/50 with factor 10 on success => 500:50. creatures.json used wrong tech names (Self-Aware Logic, Sapient AI, Synthetic Leaders, Quantum Decryption)."
+    },
+    {
+     "name": "Blow it up from inside",
+     "how": "Militarists: 'There's always a self-destruct switch. Find it.' Project 'Sphere Fracturing': army transport, 10 days.",
+     "gives": "Destroys the sphere and opens its kill rewards: influence + minerals, or the next robot tech at 50% (not gestalts), or harvest parts (The Machine Age).",
+     "paths": [
+      [
+       {
+        "k": "ethic_any",
+        "v": [
+         "ethic_militarist",
+         "ethic_fanatic_militarist",
+         "ethic_absolute_militarist"
+        ]
+       },
+       {
+        "k": "no_flag",
+        "v": "worm_events_available"
+       }
+      ]
+     ],
+     "once": "technosphere_studied",
+     "confidence": "high",
+     "note": "Other empires that had Infinity Machine bonuses lose them (leviathans.1041)."
+    },
+    {
+     "name": "Buy its weak points",
+     "how": "Curators (Enclave) > 'Tell us about the mysteries of the universe' > Infinity Machine > 'Tell us how to defeat it.': 600 energy. 25% cheaper with Galactic Curators (or its hive/machine/corporate version). Not for Purifiers, Exterminators, Devouring Swarm or Scorched-Earth empires.",
+     "gives": "+25% damage against it (The Infinite Calibrator).",
+     "paths": [
+      [
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       },
+       {
+        "k": "no_flag",
+        "v": "attacked_curators"
+       },
+       {
+        "k": "other",
+        "text": "Has not taken the Ever Hungry menace perk (Behemoth crisis path)"
+       },
+       {
+        "k": "other",
+        "text": "A Curator Enclave exists and you have contact with it"
+       },
+       {
+        "k": "other",
+        "text": "You have contact with the Infinity Machine (made when you first enter its system)"
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Curator menu leviathans.500 needs the Curator Enclave to exist and no attacked_curators flag; the 'Tell us about the mysteries of the universe' entry (leviathans.500.c) is hidden for is_homicidal empires (Fanatic Purifiers, Determined Exterminator, Devouring Swarm, Scorched World Heralds, Pyromanic Instinct, or the Ever Hungry menace perk). The creature only shows in the Mysteries list if you have communications with it. Cost uses value:curator_purchase_cost = base x (1 - 0.25 with any Galactic Curators-type civic). One purchase only while you have the modifier (permanent until the creature dies)."
+    }
+   ],
+   "kill": {
+    "gives": "Pick: influence + minerals ('Break it down for parts'), OR the next robot tech at 50% (Robotic Workers -> Droids -> Synths -> Synthetic Leaders; not gestalts), OR robot trait +25% researcher output (Machine Age harvest).",
+    "risk": "Other empires lose their Infinity Machine bonuses. Killing it ends the friendly research options above."
+   },
+   "quirk": "50000 hull, +20000 armor, +35 evasion, many large shields.",
+   "uncertain": [
+    "The 'Cybernetic/Synthetic ascension' link the user mentioned was not found; outcomes found are help / worship / hack / destroy.",
+    "The whole chain is disabled if the Horizon Signal story is active (flag worm_events_available)."
+   ]
+  },
+  "guardian_fortress": {
+   "what": "Enigmatic Fortress: an ancient sealed vault station with guard stations (Leviathans).",
+   "moves": "Stationary. Hostile. Powers back up if you fail its puzzle. Does not spawn more.",
+   "options": [
+    {
+     "name": "Buy hints",
+     "how": "Curators (Enclave) > 'Tell us about the mysteries of the universe' > Enigmatic Fortress: three questions, 200 energy each. 25% cheaper with Galactic Curators (or its hive/machine/corporate version). Not for Purifiers, Exterminators, Devouring Swarm or Scorched-Earth empires.",
+     "gives": "Hints for the fortress puzzle (each answer bought once, then free to re-read).",
+     "paths": [
+      [
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       },
+       {
+        "k": "no_flag",
+        "v": "attacked_curators"
+       },
+       {
+        "k": "other",
+        "text": "Has not taken the Ever Hungry menace perk (Behemoth crisis path)"
+       },
+       {
+        "k": "other",
+        "text": "A Curator Enclave exists and you have contact with it"
+       },
+       {
+        "k": "other",
+        "text": "You have contact with the Enigmatic Fortress"
+       }
+      ]
+     ],
+     "confidence": "medium",
+     "note": "Curator menu leviathans.500 needs the Curator Enclave to exist and no attacked_curators flag; the 'Tell us about the mysteries of the universe' entry (leviathans.500.c) is hidden for is_homicidal empires (Fanatic Purifiers, Determined Exterminator, Devouring Swarm, Scorched World Heralds, Pyromanic Instinct, or the Ever Hungry menace perk). The creature only shows in the Mysteries list if you have communications with it. Cost uses value:curator_purchase_cost = base x (1 - 0.25 with any Galactic Curators-type civic). One purchase only while you have the modifier (permanent until the creature dies). Each question is one-time via country flags bought_fortress_info_1/2/3. The only scripted contact with the fortress is made in leviathans.2099/2101 (after its stations are beaten); leviathans.2101 checks 'if NOT has_communications', so contact can also exist earlier, but I could not confirm how."
+    },
+    {
+     "name": "Crack the fortress (puzzle chain)",
+     "how": "Disable all its stations in battle, then 'Give the go-ahead.'. Then either project 'Local Power Surge' (science ship) and pick 'Go with the lower estimate.' (50 energy; the higher, 500 energy, powers it back up), or project 'Demolitions Team' (army transport; the army is lost).",
+     "gives": "Opens the inner chain. Each step has a 1080-day time limit.",
+     "paths": [
+      []
+     ],
+     "once": "fortress_solved",
+     "confidence": "medium",
+     "note": "Two entry events: leviathans.2101 (on_ship_disabled of the vault, all stations disabled) has no ethic/gestalt restriction; leviathans.2099 (on_ship_destroyed_perp, last station destroyed while the rest are disabled) offers 'Give the go-ahead' only to non-gestalts and gives gestalts the shortcut instead. Which one fires depends on how the fight ends."
+    },
+    {
+     "name": "Tower puzzle",
+     "how": "In 'The Tower' pick 'Rearrange the metal tori on the poles.'. Every other answer powers the fortress back up.",
+     "gives": "Moves on to 'The Pivot' 30 days later.",
+     "paths": [
+      []
+     ],
+     "confidence": "high"
+    },
+    {
+     "name": "The Pivot (final step, costs 10 Dark Matter)",
+     "how": "Pick one: 'Black Hole Research' at the nearest reachable black hole to your capital (solves it); 'Home System Research' at the fortress star, then answer 'The middle.' (other answers power it back up); 'Supply Dark Matter' (only offered if you had more than 10 Dark Matter); or 'Use Force'.",
+     "gives": "Solving gives engineering, physics and society research (24 months' worth each, 1000-5000) and Enigmatic Encoder + Enigmatic Decoder as research options at 30%.",
+     "paths": [
+      []
+     ],
+     "once": "fortress_solved",
+     "techs": [
+      "tech_enigmatic_encoder",
+      "tech_enigmatic_decoder"
+     ],
+     "confidence": "high",
+     "note": "leviathans.2150 removes 10 Dark Matter when you continue (no check that you have it). 'Black Hole Research' only appears if a black hole system your fleets can reach exists near your capital (closest_system with has_access_fleet)."
+    },
+    {
+     "name": "DO NOT pick 'Use Force'",
+     "how": "'Use Force' project at the Pivot (needs a military ship).",
+     "gives": "Destroys the fortress but turns the habitable planets in its system into nuked worlds (others molten) and destroys every fleet there. No reward.",
+     "paths": [
+      []
+     ],
+     "confidence": "high"
+    },
+    {
+     "name": "Gestalt shortcut",
+     "how": "Hive minds / machine empires: 'We salvage what we can and scuttle the rest.' Only offered if the fight ends by destroying its last active station.",
+     "gives": "Engineering, physics and society research (24 months' worth each, 1000-5000) + Enigmatic Encoder and Decoder as research options at 30%; the fortress is destroyed.",
+     "paths": [
+      [
+       {
+        "k": "gestalt",
+        "v": true
+       }
+      ]
+     ],
+     "once": "disabled_enigmatic_fortress",
+     "techs": [
+      "tech_enigmatic_encoder",
+      "tech_enigmatic_decoder"
+     ],
+     "confidence": "medium",
+     "note": "This option exists only in leviathans.2099 (on_ship_destroyed_perp). If the chain starts from leviathans.2101 (vault disabled last), gestalts get the normal go-ahead / stay out / harvest options instead. creatures.json cited leviathans.2101, which has no gestalt option."
+    },
+    {
+     "name": "Harvest parts (Machine Age)",
+     "how": "After disabling all its stations, pick 'Enigma Broken' instead of entering. Needs The Machine Age DLC, one of Quantum Neuro-Links / Artificial Administration / Binary Motivators, and either the Integrated Anatomy tradition or a machine/synthetic empire. Not after Biomorphosis or Mind Over Matter (or a psionic origin/Chosen civic).",
+     "gives": "Leviathan Tech Genesis as a research option; once researched, robotic pops can get the 'Enigmatic Fortress' trait (-50% amenities usage).",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "The Machine Age"
+       },
+       {
+        "k": "tech_any",
+        "v": [
+         "tech_neuro_quantum_links",
+         "tech_synthetic_workers",
+         "tech_binary_motivators"
+        ]
+       },
+       {
+        "k": "origin_none",
+        "v": [
+         "origin_shroudwalker_apprentice",
+         "origin_endbringers"
+        ]
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_chosen",
+         "civic_hive_chosen",
+         "civic_machine_chosen",
+         "civic_corporate_chosen"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "Has not taken the Biomorphosis or Mind Over Matter ascension perk (and is not a Shroud-Forged empire that finished its Shroud liberation)"
+       },
+       {
+        "k": "other",
+        "text": "Has adopted the Integrated Anatomy tradition (Cybernetics tree)"
+       }
+      ],
+      [
+       {
+        "k": "dlc",
+        "v": "The Machine Age"
+       },
+       {
+        "k": "tech_any",
+        "v": [
+         "tech_neuro_quantum_links",
+         "tech_synthetic_workers",
+         "tech_binary_motivators"
+        ]
+       },
+       {
+        "k": "origin_none",
+        "v": [
+         "origin_shroudwalker_apprentice",
+         "origin_endbringers"
+        ]
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_chosen",
+         "civic_hive_chosen",
+         "civic_machine_chosen",
+         "civic_corporate_chosen"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "Has not taken the Biomorphosis or Mind Over Matter ascension perk (and is not a Shroud-Forged empire that finished its Shroud liberation)"
+       },
+       {
+        "k": "authority_any",
+        "v": [
+         "auth_machine_intelligence"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "dlc",
+        "v": "The Machine Age"
+       },
+       {
+        "k": "tech_any",
+        "v": [
+         "tech_neuro_quantum_links",
+         "tech_synthetic_workers",
+         "tech_binary_motivators"
+        ]
+       },
+       {
+        "k": "origin_none",
+        "v": [
+         "origin_shroudwalker_apprentice",
+         "origin_endbringers"
+        ]
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_chosen",
+         "civic_hive_chosen",
+         "civic_machine_chosen",
+         "civic_corporate_chosen"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "Has not taken the Biomorphosis or Mind Over Matter ascension perk (and is not a Shroud-Forged empire that finished its Shroud liberation)"
+       },
+       {
+        "k": "flag",
+        "v": "synthetic_empire"
+       }
+      ],
+      [
+       {
+        "k": "dlc",
+        "v": "The Machine Age"
+       },
+       {
+        "k": "tech_any",
+        "v": [
+         "tech_neuro_quantum_links",
+         "tech_synthetic_workers",
+         "tech_binary_motivators"
+        ]
+       },
+       {
+        "k": "origin_none",
+        "v": [
+         "origin_shroudwalker_apprentice",
+         "origin_endbringers"
+        ]
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_chosen",
+         "civic_hive_chosen",
+         "civic_machine_chosen",
+         "civic_corporate_chosen"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "Has not taken the Biomorphosis or Mind Over Matter ascension perk (and is not a Shroud-Forged empire that finished its Shroud liberation)"
+       },
+       {
+        "k": "other",
+        "text": "Is an individualist machine empire (machine founder species, not gestalt)"
+       }
+      ]
+     ],
+     "once": "harvested_fortress_parts",
+     "techs": [
+      "tech_neuro_quantum_links",
+      "tech_synthetic_workers",
+      "tech_binary_motivators",
+      "tech_leviathan_techgenesis"
+     ],
+     "confidence": "high",
+     "note": "Resolved from can_harvest_parts (common/scripted_triggers/05_scripted_triggers_traits.txt): has_machine_age_dlc; any of the three techs; tr_cybernetics_integrated_anatomy OR tr_cybernetics_assimilator_integrated_anatomy OR is_synthetic_empire (synthetic_empire flag / Machine Intelligence / individualist machine); NOR has_genetic_ascension (ap_engineered_evolution) / has_psionic_ascension (ap_mind_over_matter, origin_shroudwalker_apprentice, origin_endbringers, Chosen civics, Shroud-Forged + finish_shroud_forged_liberation_flag). The option itself only sets a flag and adds Leviathan Tech Genesis as a research option; the robot trait unlocks after researching that tech and only for robotic/synth/machine species. Only in leviathans.2101, not in leviathans.2099."
+    }
+   ],
+   "kill": {
+    "gives": "Research + Enigmatic Encoder/Decoder options + Leviathan Celebration situation starts for empires with planets (unity reward) (when solved).",
+    "risk": "Wrong answers or 'Better stay out' (it repowers after 360 days) restore it to full strength. 'Use Force' nukes the system."
+   },
+   "quirk": "Stations deal +300% damage with halved range; their field gives your ships -20% fire rate and -10% shield regen.",
+   "uncertain": []
+  },
+  "guardian_scavenger_bot": {
+   "what": "Scavenger Bot: a giant junk-collecting robot (Distant Stars).",
+   "moves": "Hostile. Wanders between planets inside its own system only. Does not spawn more.",
+   "options": [
+    {
+     "name": "Buy its weak points",
+     "how": "Curators (Enclave) > 'Tell us about the mysteries of the universe' > Scavenger Bot > 'Tell us how to defeat it.': 1000 energy. 25% cheaper with Galactic Curators (or its hive/machine/corporate version). Not for Purifiers, Exterminators, Devouring Swarm or Scorched-Earth empires.",
+     "gives": "+25% damage against it (Scavenger Slayer).",
+     "paths": [
+      [
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       },
+       {
+        "k": "no_flag",
+        "v": "attacked_curators"
+       },
+       {
+        "k": "other",
+        "text": "Has not taken the Ever Hungry menace perk (Behemoth crisis path)"
+       },
+       {
+        "k": "other",
+        "text": "A Curator Enclave exists and you have contact with it"
+       },
+       {
+        "k": "other",
+        "text": "You have contact with the Scavenger Bot (made when you first enter its system)"
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Curator menu leviathans.500 needs the Curator Enclave to exist and no attacked_curators flag; the 'Tell us about the mysteries of the universe' entry (leviathans.500.c) is hidden for is_homicidal empires (Fanatic Purifiers, Determined Exterminator, Devouring Swarm, Scorched World Heralds, Pyromanic Instinct, or the Ever Hungry menace perk). The creature only shows in the Mysteries list if you have communications with it. Cost uses value:curator_purchase_cost = base x (1 - 0.25 with any Galactic Curators-type civic). One purchase only while you have the modifier (permanent until the creature dies)."
+    },
+    {
+     "name": "Analyze the remains (after kill)",
+     "how": "Destroy it, then 'Analyze its remains.' (pacifists and xenophiles may pick a differently worded option with the same reward).",
+     "gives": "2 random techs from Neutronium Materials, Hyper Shields, Gauss Cannons, Marauder Missiles, Gamma Lasers (engineering research instead if you have all five), plus Nanite Repair System, Nanite Autocannon and Nanite Flak Battery.",
+     "paths": [
+      []
+     ],
+     "once": "scrapper_killed",
+     "techs": [
+      "tech_ship_armor_5",
+      "tech_shields_5",
+      "tech_mass_drivers_5",
+      "tech_missiles_5",
+      "tech_lasers_5",
+      "tech_nanite_repair_system",
+      "tech_nanite_autocannon",
+      "tech_nanite_flak_batteries"
+     ],
+     "confidence": "high",
+     "note": "Goes to the empire that lands the killing blow. distar.137.paci needs is_pacifist or is_xenophile but gives the same reward."
+    },
+    {
+     "name": "Harvest parts (Machine Age)",
+     "how": "After destroying it, pick 'Scavenged' instead of analyzing. Needs The Machine Age DLC, one of Quantum Neuro-Links / Artificial Administration / Binary Motivators, and either the Integrated Anatomy tradition or a machine/synthetic empire. Not after Biomorphosis or Mind Over Matter (or a psionic origin/Chosen civic).",
+     "gives": "Leviathan Tech Genesis as a research option; once researched, robotic pops can get the 'Scavenger Bot' trait (+50% pop assembly).",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "The Machine Age"
+       },
+       {
+        "k": "tech_any",
+        "v": [
+         "tech_neuro_quantum_links",
+         "tech_synthetic_workers",
+         "tech_binary_motivators"
+        ]
+       },
+       {
+        "k": "origin_none",
+        "v": [
+         "origin_shroudwalker_apprentice",
+         "origin_endbringers"
+        ]
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_chosen",
+         "civic_hive_chosen",
+         "civic_machine_chosen",
+         "civic_corporate_chosen"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "Has not taken the Biomorphosis or Mind Over Matter ascension perk (and is not a Shroud-Forged empire that finished its Shroud liberation)"
+       },
+       {
+        "k": "other",
+        "text": "Has adopted the Integrated Anatomy tradition (Cybernetics tree)"
+       }
+      ],
+      [
+       {
+        "k": "dlc",
+        "v": "The Machine Age"
+       },
+       {
+        "k": "tech_any",
+        "v": [
+         "tech_neuro_quantum_links",
+         "tech_synthetic_workers",
+         "tech_binary_motivators"
+        ]
+       },
+       {
+        "k": "origin_none",
+        "v": [
+         "origin_shroudwalker_apprentice",
+         "origin_endbringers"
+        ]
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_chosen",
+         "civic_hive_chosen",
+         "civic_machine_chosen",
+         "civic_corporate_chosen"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "Has not taken the Biomorphosis or Mind Over Matter ascension perk (and is not a Shroud-Forged empire that finished its Shroud liberation)"
+       },
+       {
+        "k": "authority_any",
+        "v": [
+         "auth_machine_intelligence"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "dlc",
+        "v": "The Machine Age"
+       },
+       {
+        "k": "tech_any",
+        "v": [
+         "tech_neuro_quantum_links",
+         "tech_synthetic_workers",
+         "tech_binary_motivators"
+        ]
+       },
+       {
+        "k": "origin_none",
+        "v": [
+         "origin_shroudwalker_apprentice",
+         "origin_endbringers"
+        ]
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_chosen",
+         "civic_hive_chosen",
+         "civic_machine_chosen",
+         "civic_corporate_chosen"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "Has not taken the Biomorphosis or Mind Over Matter ascension perk (and is not a Shroud-Forged empire that finished its Shroud liberation)"
+       },
+       {
+        "k": "flag",
+        "v": "synthetic_empire"
+       }
+      ],
+      [
+       {
+        "k": "dlc",
+        "v": "The Machine Age"
+       },
+       {
+        "k": "tech_any",
+        "v": [
+         "tech_neuro_quantum_links",
+         "tech_synthetic_workers",
+         "tech_binary_motivators"
+        ]
+       },
+       {
+        "k": "origin_none",
+        "v": [
+         "origin_shroudwalker_apprentice",
+         "origin_endbringers"
+        ]
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_chosen",
+         "civic_hive_chosen",
+         "civic_machine_chosen",
+         "civic_corporate_chosen"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "Has not taken the Biomorphosis or Mind Over Matter ascension perk (and is not a Shroud-Forged empire that finished its Shroud liberation)"
+       },
+       {
+        "k": "other",
+        "text": "Is an individualist machine empire (machine founder species, not gestalt)"
+       }
+      ]
+     ],
+     "once": "harvested_scavenger_parts",
+     "techs": [
+      "tech_neuro_quantum_links",
+      "tech_synthetic_workers",
+      "tech_binary_motivators",
+      "tech_leviathan_techgenesis"
+     ],
+     "confidence": "high",
+     "note": "Resolved from can_harvest_parts (common/scripted_triggers/05_scripted_triggers_traits.txt): has_machine_age_dlc; any of the three techs; tr_cybernetics_integrated_anatomy OR tr_cybernetics_assimilator_integrated_anatomy OR is_synthetic_empire (synthetic_empire flag / Machine Intelligence / individualist machine); NOR has_genetic_ascension (ap_engineered_evolution) / has_psionic_ascension (ap_mind_over_matter, origin_shroudwalker_apprentice, origin_endbringers, Chosen civics, Shroud-Forged + finish_shroud_forged_liberation_flag). The option itself only sets a flag and adds Leviathan Tech Genesis as a research option; the robot trait unlocks after researching that tech and only for robotic/synth/machine species. Exclusive with 'Analyze its remains' (no techs if you harvest)."
+    }
+   ],
+   "kill": {
+    "gives": "Two strong mid-game techs + three nanite techs. Leviathan Celebration situation starts for empires with planets (unity reward). Achievement flag.",
+    "risk": "None found."
+   },
+   "quirk": "Main gun hits 5000-10000 at range 150 but has zero tracking: it misses small, fast ships.",
+   "uncertain": []
+  },
+  "guardian_hatchling": {
+   "what": "Voidspawn: a monster hatched from the giant Void Egg planet in its system (Distant Stars).",
+   "moves": "Hostile, aggro range 300. Roams between planets inside its own system only. Does not spawn more.",
+   "options": [
+    {
+     "name": "Buy its weak points",
+     "how": "Curators (Enclave) > 'Tell us about the mysteries of the universe' > Voidspawn > 'How is it defeated?': 1000 energy. 25% cheaper with Galactic Curators (or its hive/machine/corporate version). Not for Purifiers, Exterminators, Devouring Swarm or Scorched-Earth empires.",
+     "gives": "+25% damage against it (Protective Coating).",
+     "paths": [
+      [
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       },
+       {
+        "k": "no_flag",
+        "v": "attacked_curators"
+       },
+       {
+        "k": "other",
+        "text": "Has not taken the Ever Hungry menace perk (Behemoth crisis path)"
+       },
+       {
+        "k": "other",
+        "text": "A Curator Enclave exists and you have contact with it"
+       },
+       {
+        "k": "other",
+        "text": "You have contact with the Voidspawn (made when you first enter its system)"
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Curator menu leviathans.500 needs the Curator Enclave to exist and no attacked_curators flag; the 'Tell us about the mysteries of the universe' entry (leviathans.500.c) is hidden for is_homicidal empires (Fanatic Purifiers, Determined Exterminator, Devouring Swarm, Scorched World Heralds, Pyromanic Instinct, or the Ever Hungry menace perk). The creature only shows in the Mysteries list if you have communications with it. Cost uses value:curator_purchase_cost = base x (1 - 0.25 with any Galactic Curators-type civic). One purchase only while you have the modifier (permanent until the creature dies)."
+    },
+    {
+     "name": "Study the egg shards (after kill)",
+     "how": "Destroy it, then 'Research the shards.'. Project 'Egg Shards': science ship with a scientist, 140 days.",
+     "gives": "Gargantuan Evolution as a research option at 30%, or instead 'Harvest the genetic material.' to unlock the Voidling trait for Leviathan Transgenesis (not machine empires, not after a cybernetic, psionic or synthetic ascension). Also unity: 72 months' worth (600-6000) if you owned the egg planet, less if nobody owned it, none if another empire owned it.",
+     "paths": [
+      []
+     ],
+     "once": "killed_hatchling",
+     "techs": [
+      "tech_gargantuan_evolution"
+     ],
+     "confidence": "high",
+     "note": "Option open to anyone. The DNA choice needs can_harvest_dna: not auth_machine_intelligence; NOR cybernetic ascension (ap_the_flesh_is_weak, ap_organo_machine_interfacing(_assimilator), origin_cybernetic_creed, civic_augmentation_bazaars), psionic ascension (ap_mind_over_matter, origin_shroudwalker_apprentice, origin_endbringers, Chosen civics), synthetic ascension (ap_synthetic_evolution, ap_synthetic_age, origin_synthetic_fertility), flags genetic_ascension_stage_3_purity / _cloning. The 'none if another empire owned the egg' is how the else_if in distar.5009 actually resolves."
+    },
+    {
+     "name": "Reanimate it",
+     "how": "After the kill, pick 'Send in the necromancers' (instead of researching the shards). Needs Reanimators, Permanent Employment or Cordyceptic Drones, or the Mechromancy perk. Project 'Reanimate Vanquished Voidspawn': 10000 society research, science ship with a scientist, 1080-day limit.",
+     "gives": "A reanimated Voidspawn warship. This option gives no unity and no egg-shard research.",
+     "paths": [
+      [
+       {
+        "k": "civic_any",
+        "v": [
+         "civic_reanimated_armies",
+         "civic_permanent_employment",
+         "civic_hive_cordyceptic_drones"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "perk",
+        "v": [
+         "ap_mechromancy"
+        ]
+       }
+      ]
+     ],
+     "once": "killed_hatchling",
+     "confidence": "high",
+     "note": "Project aborts if the empire stops being a reanimator. creatures.json implied it is extra; it is one of the mutually exclusive kill options."
+    },
+    {
+     "name": "Unique mutation (Grand Archive)",
+     "how": "Land the killing blow while you have Advanced Controlled Mutations (Grand Archive).",
+     "gives": "Project 'Voidspawn Mutation Project' (society research, no ship needed) that grants Starborne Biology (a fauna ship mutation).",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Grand Archive"
+       },
+       {
+        "k": "tech",
+        "v": [
+         "tech_controlled_mutations_2"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "You do not already have Starborne Biology"
+       }
+      ]
+     ],
+     "techs": [
+      "tech_controlled_mutations_2",
+      "tech_unique_mutation_starborne_biology"
+     ],
+     "confidence": "high",
+     "note": "grand_archive.10075 trigger: killed ship is leviathan_01_voidspawn, has_grand_archive_dlc, has tech_controlled_mutations_2, NOT tech_unique_mutation_starborne_biology. Advanced Controlled Mutations needs Controlled Mutations, which is only researchable for Beastmasters-type civics or empires that hold space-fauna DNA (has_any_dna), and Artificial Breeding (Grand Archive)."
+    },
+    {
+     "name": "Cracked egg planet",
+     "how": "Already hatched in this save.",
+     "gives": "The egg is now a Cracked World with two +10 society research deposits (needs a research station).",
+     "paths": [
+      []
+     ],
+     "confidence": "high",
+     "note": "Not an action; any empire that owns the system can build the research station."
+    }
+   ],
+   "kill": {
+    "gives": "Unity (big if you owned the egg: 72 months' worth, 600-6000; otherwise smaller) + egg-shard research. Leviathan Celebration situation starts for empires with planets (unity reward). Achievement flag.",
+    "risk": "None found."
+   },
+   "quirk": "Spore missiles ignore shields; rely on armor and point defense.",
+   "uncertain": []
+  },
+  "guardian_horror": {
+   "what": "Dimensional Horror: a huge extradimensional monster sleeping at a black hole (Leviathans).",
+   "moves": "Spawns asleep the first time someone enters its system and wakes 8 days later. Never moves (speed 0). Does not grow or spawn more.",
+   "options": [
+    {
+     "name": "Buy its weak points",
+     "how": "Curators (Enclave) > 'Tell us about the mysteries of the universe' > Dimensional Horror > 'Tell us how to defeat it.': 1000 energy. 25% cheaper with Galactic Curators (or its hive/machine/corporate version). Not for Purifiers, Exterminators, Devouring Swarm or Scorched-Earth empires.",
+     "gives": "+25% damage against the Horror (Portal Pacifier).",
+     "paths": [
+      [
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       },
+       {
+        "k": "no_flag",
+        "v": "attacked_curators"
+       },
+       {
+        "k": "other",
+        "text": "Has not taken the Ever Hungry menace perk (Behemoth crisis path)"
+       },
+       {
+        "k": "other",
+        "text": "A Curator Enclave exists and you have contact with it"
+       },
+       {
+        "k": "other",
+        "text": "You have contact with the Dimensional Horror (made when you first enter its system)"
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Curator menu leviathans.500 needs the Curator Enclave to exist and no attacked_curators flag; the 'Tell us about the mysteries of the universe' entry (leviathans.500.c) is hidden for is_homicidal empires (Fanatic Purifiers, Determined Exterminator, Devouring Swarm, Scorched World Heralds, Pyromanic Instinct, or the Ever Hungry menace perk). The creature only shows in the Mysteries list if you have communications with it. Cost uses value:curator_purchase_cost = base x (1 - 0.25 with any Galactic Curators-type civic). One purchase only while you have the modifier (permanent until the creature dies). creatures.json cited leviathans.540 (that is the Dreadnought's entry); the Horror's is leviathans.525."
+    },
+    {
+     "name": "Study the rift (after the kill)",
+     "how": "Destroy it, then run 'Study Dimensional Rifts' at its system: science ship, 140 days.",
+     "gives": "Physics + society research (24 months' worth each, 4000-6000), plus Jump Drive as a research option at 50% if you have neither Jump Drive nor Psi Jump Drive.",
+     "paths": [
+      []
+     ],
+     "once": "horror_killed",
+     "techs": [
+      "tech_jump_drive_1",
+      "tech_psi_jump_drive_1"
+     ],
+     "confidence": "high",
+     "note": "Goes to the empire that destroys it (leviathans.3002 is fire_only_once)."
+    }
+   ],
+   "kill": {
+    "gives": "Research chain toward Jump Drive (see options) + Leviathan Celebration situation starts for empires with planets (unity reward).",
+    "risk": "None found."
+   },
+   "quirk": "100000 hull, 100000 armor, 100000 shields. Its weapons ignore armor but do only 25% damage to shields, so heavy shields protect you. Short weapon reach (range halved; main gun needs 30+ distance).",
+   "uncertain": []
+  },
+  "cloud": {
+   "what": "Void Cloud: a hostile living energy cloud (base game space fauna).",
+   "moves": "Stays where it is (AI off) but attacks anything within range 500. Every time it destroys 2 fleets it splits off a new Void Cloud. If killed, a new one can respawn in its home system each decade while no empire watches that system.",
+   "options": [
+    {
+     "name": "Study it",
+     "how": "First contact: pick the study option ('Let us watch, but not interfere with it.', or for spiritualists 'Conduit for the divine or not, it must be studied.'). Project 'Cloud Study': 1500 physics research, no ship needed.",
+     "gives": "Choose 'They will not stand in our way.' (+33% damage vs Void Clouds) or 'Humbling.' (+10% physics research from jobs).",
+     "paths": [
+      []
+     ],
+     "confidence": "high",
+     "note": "Both first-contact options start the same project, so no empire is excluded. The in-game tooltips are stale: they say +10% damage and +5% happiness, but the modifiers are damage_vs_country_type_cloud_mult 0.33 and planet_jobs_physics_research_produces_mult 0.10."
+    },
+    {
+     "name": "Do not feed it fleets",
+     "how": "Avoid losing fleets to it.",
+     "gives": "Every 2nd fleet it destroys spawns another Void Cloud.",
+     "paths": [
+      []
+     ],
+     "confidence": "high"
+    },
+    {
+     "name": "Get its weapon tech",
+     "how": "After a battle, a science ship can study the wreck (debris): each studied part adds 10% progress to its weapon tech.",
+     "gives": "Cloud Lightning Conduits (cannot be drawn as a normal research option).",
+     "paths": [
+      []
+     ],
+     "techs": [
+      "tech_space_cloud_weapon_1"
+     ],
+     "confidence": "medium",
+     "note": "Debris analysis is engine-side; no empire restriction found in script. Tech has weight = 0 and no potential."
+    }
+   ],
+   "kill": {
+    "gives": "No special reward event found; wreck study toward Cloud Lightning Conduits.",
+    "risk": "Losing fleets to it makes it multiply."
+   },
+   "quirk": "Its lightning ignores shields AND armor. Only 4000 hull but +10000 fast-regenerating shields and 65 evasion.",
+   "uncertain": [
+    "The study project's first-contact option list varies by ethics; the exact option text for non-spiritualists is 'Let us watch, but not interfere with it.'"
+   ]
+  },
+  "drone": {
+   "what": "Two different 'drone' countries: the Mineral Extraction Operation (ancient mining drones that spread mining stations) and the Gardeners at Wenkwort (caretaker robots of a garden world).",
+   "moves": "Mining drones: fleets sit still, but every decade the operation sends a new corps to an unclaimed system within 6 jumps to build a mining station; mid/late game a big armed corps (24 ships, range 400) also targets empire systems with mineral deposits. Gardeners: stationary at Wenkwort.",
+   "options": [
+    {
+     "name": "Study the mining drones",
+     "how": "First contact -> project 'Drone Study' (1500 engineering research, no ship needed).",
+     "gives": "Choose 'Easy prey.' (+33% damage vs drones) or 'Fascinating automata.' (+10% minerals from your mining stations; nomad empires get +10% arkship harvesting instead).",
+     "paths": [
+      []
+     ],
+     "confidence": "high",
+     "note": "drone_mining_techniques = station_gatherers_minerals_produces_mult 0.1 (the code comment says +5%, the value is 10%)."
+    },
+    {
+     "name": "Destroy the Ore Grinder",
+     "how": "Destroy the drones' home station (Ore Grinder) in their home system.",
+     "gives": "4000 minerals + 500 alloys, plus the relic 'The Surveyor' with Ancient Relics (activate for 500 energy to add a 5/7/9 resource deposit to a planet in your borders).",
+     "paths": [
+      []
+     ],
+     "confidence": "high",
+     "note": "story.332 option b (relic) needs has_ancrel = host_has_dlc \"Ancient Relics Story Pack\"; without it option a gives just the resources. Goes to the empire that destroys it."
+    },
+    {
+     "name": "Ruined Arc Furnace (Machine Age)",
+     "how": "25% of drone home systems (Machine Age games only) hold a Ruined Arc Furnace over a molten planet. Claim the system and restore it: needs Arc Furnace, costs 3000 alloys + 2000 unity, 2 years.",
+     "gives": "A fully working Arc Furnace (top stage) without building the earlier stages.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "The Machine Age"
+       },
+       {
+        "k": "tech",
+        "v": [
+         "tech_orbital_arc_furnace"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "You own the drone home system"
+       }
+      ]
+     ],
+     "techs": [
+      "tech_orbital_arc_furnace"
+     ],
+     "confidence": "high",
+     "note": "Spawn: random_list 1:3 inside has_machine_age_dlc. Arc Furnace tech potential = has_machine_age_dlc. Ownership requirement is the normal megastructure rule, not scripted here."
+    },
+    {
+     "name": "Get their weapon tech",
+     "how": "After a battle, a science ship can study the wreck (debris): each studied part adds 10% progress to its weapon tech.",
+     "gives": "Mining Drone Lasers (bio-ship empires get it as Mining Beam Projector).",
+     "paths": [
+      []
+     ],
+     "techs": [
+      "tech_mining_drone_weapon_1"
+     ],
+     "confidence": "medium",
+     "note": "Debris analysis is engine-side; tech has a technology_swap to tech_mining_bio_laser for country_uses_bio_ships."
+    },
+    {
+     "name": "Wenkwort: study the garden",
+     "how": "Research the 'Planetscape Garden' anomaly on Wenkwort Artem. Then project 'Pure, Dry Landscaping' on Rellrait (science ship with a scientist, 100 days).",
+     "gives": "Society research; the anomaly also creates the Gardeners. The project gives Rellrait a +4 society deposit and 'Zen World' (+3% happiness, -15% job upkeep).",
+     "paths": [
+      []
+     ],
+     "confidence": "high",
+     "note": "Anomaly is max_once_global (first empire to research it). The Gardeners country is created when the anomaly completes, not by the project."
+    },
+    {
+     "name": "Wenkwort: work with the Gardeners",
+     "how": "Start colonizing Wenkwort Artem; when the Keeper appears answer 'How can we help?' (not possible for Devouring Swarm).",
+     "gives": "Wenkwort Artem gets 'Wenkwort Custodian': researchers +20%, artisans -30%, miners and refiners -70%.",
+     "paths": [
+      [
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_hive_devouring_swarm"
+        ]
+       }
+      ]
+     ],
+     "once": "wenkwort_visited",
+     "confidence": "high",
+     "note": "federations3.120 fires on_colonization_started, once per empire (wenkwort_visited). Sets wenkwort_custodian."
+    },
+    {
+     "name": "Wenkwort: refuse the Gardeners",
+     "how": "Answer the Keeper 'Nonsense. We'll develop our colony as we see fit.'.",
+     "gives": "20 days later the Gardeners return: fight (a hostile 9-ship Enforcer fleet appears at Wenkwort Artem) or give in with 'We accept the terms of your directive.' (not for Devouring Swarm).",
+     "paths": [
+      []
+     ],
+     "once": "wenkwort_visited",
+     "confidence": "high",
+     "note": "The enforcer fleet only spawns if you choose to fight in federations3.131; creatures.json implied it always attacks. Sets wenkwort_defiler."
+    }
+   ],
+   "kill": {
+    "gives": "Ore Grinder: 4000 minerals + 500 alloys + The Surveyor relic. Killing a drone fleet in a system also deletes that system's drone mining station.",
+    "risk": "Leaving mining drones alone lets them spread stations; late-game corps may hit your systems."
+   },
+   "quirk": "Mining drones use mining lasers; weak early threat.",
+   "uncertain": [
+    "The +10% mining choice reads 'station_gatherers_minerals_produces_mult = 0.1' in the files (an older note said +5%)."
+   ]
+  },
+  "amoeba": {
+   "what": "Space Amoebas: hostile organic space fauna that roam in small herds.",
+   "moves": "Roams (AI on), avoids stronger enemies, stays out of empire borders. Respawn in their spawn systems each decade if no empire is watching.",
+   "options": [
+    {
+     "name": "Hunt them",
+     "how": "First contact, Xenophobe/Militarist/genocidal empires; or dissect a Lost Amoeba first.",
+     "gives": "+33% damage vs amoebas and +1000 energy per amoeba fleet destroyed.",
+     "paths": [
+      [
+       {
+        "k": "ethic_any",
+        "v": [
+         "ethic_xenophobe",
+         "ethic_fanatic_xenophobe",
+         "ethic_absolute_xenophobe"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "ethic_any",
+        "v": [
+         "ethic_militarist",
+         "ethic_fanatic_militarist",
+         "ethic_absolute_militarist"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "civic_any",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_hive_devouring_swarm_lithoid",
+         "civic_hive_devouring_swarm_lithoid_nomadic",
+         "civic_hive_devouring_swarm_wilderness",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "other",
+        "text": "Has the 'Ever Hungry' menace perk (Behemoth crisis path)"
+       }
+      ],
+      [
+       {
+        "k": "dlc",
+        "v": "Distant Stars Story Pack"
+       },
+       {
+        "k": "other",
+        "text": "Found a Lost Amoeba (anomaly 'Movement in the Clouds') before meeting the Space Amoebas and ordered its dissection"
+       }
+      ]
+     ],
+     "once": "amoeba_encountered",
+     "confidence": "high",
+     "note": "Option trigger: is_xenophobe OR is_militarist OR is_homicidal (Fanatic Purifiers, Determined Exterminator, Devouring Swarm, Scorched World Heralds, Pyromanic Instinct, or Ever Hungry menace perk). The Lost Amoeba path (distar.50 'dissection') gives the same hunting modifier to ANY empire, but only if amoeba_encountered is not yet set. amoeba_encountered is set when the choice is made; Beastmasters civics start with it (they get amoeba contact at game start, no choice). Chosen hunt = modifier amoeba_hunting_buff. One choice covers all amoeba countries (roaming, home-system garrison, swarm)."
+    },
+    {
+     "name": "Study them",
+     "how": "First contact -> project 'Space Amoeba Study' (1500 society research).",
+     "gives": "Choose +5% ship evasion, or Regenerative Hull Tissue as a research option at 50%.",
+     "paths": [
+      []
+     ],
+     "once": "amoeba_encountered",
+     "techs": [
+      "tech_regenerative_hull_tissue"
+     ],
+     "confidence": "high",
+     "note": "Open to every empire (Determined Exterminators see a different line of text, same project). Also offered by the Lost Amoeba anomaly ('Out of the question') if the amoebas were not met yet. The tech choice only shows if you lack Regenerative Hull Tissue. Beastmasters start with amoeba contact and never get this choice."
+    },
+    {
+     "name": "Make peace with them",
+     "how": "First contact, Xenophile/Pacifist/caring empires: 'Amoeboid Pacification' (3000 physics). Beastmasters: automatic.",
+     "gives": "All amoebas become neutral to you; Flagella Weaponization + Regenerative Hull Tissue as research options.",
+     "paths": [
+      [
+       {
+        "k": "ethic_any",
+        "v": [
+         "ethic_xenophile",
+         "ethic_fanatic_xenophile",
+         "ethic_absolute_xenophile"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "civic_any",
+        "v": [
+         "civic_hive_empath",
+         "civic_machine_servitor",
+         "civic_machine_servitor_forever_cruise",
+         "civic_machine_exploration_protocol",
+         "civic_hive_familiar_face",
+         "civic_wilderness_familiar_face"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "origin_any",
+        "v": [
+         "origin_fruitful"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "origin_any",
+        "v": [
+         "origin_primal_calling"
+        ]
+       },
+       {
+        "k": "gestalt",
+        "v": true
+       },
+       {
+        "k": "flag",
+        "v": "animal_handler_alignment"
+       }
+      ],
+      [
+       {
+        "k": "origin_any",
+        "v": [
+         "origin_primal_calling"
+        ]
+       },
+       {
+        "k": "gestalt",
+        "v": false
+       },
+       {
+        "k": "flag",
+        "v": "animal_handler_alignment"
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_warrior_culture"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "ethic_any",
+        "v": [
+         "ethic_pacifist",
+         "ethic_fanatic_pacifist",
+         "ethic_absolute_pacifist"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "civic_any",
+        "v": [
+         "civic_beastmasters",
+         "civic_hive_beastmasters",
+         "civic_wilderness_beastmasters",
+         "civic_machine_beastmasters",
+         "civic_corporate_beastmasters"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "dlc",
+        "v": "Distant Stars Story Pack"
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_hive_devouring_swarm_lithoid",
+         "civic_hive_devouring_swarm_lithoid_nomadic",
+         "civic_hive_devouring_swarm_wilderness",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "Found a Lost Amoeba (anomaly 'Movement in the Clouds') before meeting the Space Amoebas and adopted it"
+       }
+      ]
+     ],
+     "once": "amoeba_encountered",
+     "techs": [
+      "tech_amoeba_strike_craft_1",
+      "tech_regenerative_hull_tissue"
+     ],
+     "confidence": "high",
+     "note": "Option trigger: values_others OR is_pacifist. 'Values others' = Xenophile, Empath, Rogue Servitor, Exploration Protocols, Familiar Face, Fruitful Partnership, or Primal Calling with the animal-handler ('Shelter', non-gestalt, not Warrior Culture) or 'Partners in symbiosis' (gestalt) stance - that stance is picked 30 days after the FIRST fauna contact, so it only counts if another fauna was met earlier. values_others is false for empires with the 'Ever Hungry' menace perk (pacifist/Beastmasters paths are unaffected); irrelevant at first-contact time. Beastmasters (all 4 variants) get the Pacified Amoebas modifier, Flagella Weaponization and Regenerative Hull Tissue options at game start (grand_archive.7200) instead of a choice. Lost Amoeba 'adopt' (non-genocidal) enables the same project for any ethics if amoebas were not met yet. Done = modifier pacified_amoebas. Fruitful Partnership also lets its Starseed Garden attract amoebas."
+    },
+    {
+     "name": "Space Amoeba Protection Act",
+     "how": "Galactic Community law (Federations); proposer must be at peace with amoebas.",
+     "gives": "Members not at peace must make peace (amoebas neutral) or be in breach of galactic law.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Federations"
+       },
+       {
+        "k": "other",
+        "text": "Galactic Community member"
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Resolution potential: Federations DLC + has_modifier pacified_amoebas (proposer); allow: Tiyanki Conservation Act must already be in force and this act not already active. Any member can vote; when it passes, every member without pacified_amoebas gets galactic_features.505."
+    },
+    {
+     "name": "Capture it (Grand Archive)",
+     "how": "Research Gravity Snares (Grand Archive), then launch a snare from a science ship at them.",
+     "gives": "Adds one to your Vivarium to breed at a Hatchery/Beastport. Primal Calling: +15% capture chance.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Grand Archive"
+       },
+       {
+        "k": "tech",
+        "v": [
+         "tech_gravity_wells"
+        ]
+       },
+       {
+        "k": "flag",
+        "v": "amoeba_encountered"
+       }
+      ]
+     ],
+     "techs": [
+      "tech_gravity_wells"
+     ],
+     "confidence": "high",
+     "note": "Snare rule needs communications with the fauna's country (you met them); the 'amoeba_encountered' flag is used as the checkable proxy for that. Any amoeba fleet (roaming, garrison or swarm) qualifies. Gravity Snares tech itself only appears after meeting any space fauna (or with Beastmasters, who get it free at start). Capture chance = 10% per scientist level + modifiers; you do NOT have to beat the fleet first (creatures.json said 'beaten fleet' - wrong)."
+    },
+    {
+     "name": "Adopt a lost amoeba",
+     "how": "Distant Stars anomaly 'Movement in the Clouds': keep the juvenile (non-genocidal only).",
+     "gives": "A pet amoeba ship that grows into a strong adult.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Distant Stars Story Pack"
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_hive_devouring_swarm_lithoid",
+         "civic_hive_devouring_swarm_lithoid_nomadic",
+         "civic_hive_devouring_swarm_wilderness",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Adopt option trigger: is_homicidal = no (also blocked by the 'Ever Hungry' menace perk). If amoebas were not met yet, adopting also unlocks Amoeboid Pacification (see Make peace). The juvenile becomes the adult 'Adoptee' ~1 year later (distar.51). Anomaly category has no max_once, never spawns in the Tiyanki or amoeba home systems. Other choices: 'Out of the question' (study project) or dissection (Space Amoeba Dissection project + hunting bonus) - the project/bonus parts only if amoebas were not met yet."
+    }
+   ],
+   "kill": {
+    "gives": "+1000 energy per amoeba fleet only if you chose to hunt them. Wreck study gives amoeba weapon tech progress.",
+    "risk": "Breach of galactic law if the Space Amoeba Protection Act passed and you refused peace."
+   },
+   "quirk": null,
+   "uncertain": []
+  },
+  "amoeba_garrison": {
+   "what": "The amoeba group guarding the Space Amoeba home system (with the giant mother amoebas).",
+   "moves": "Never moves (AI off). After year 48, once per decade there is a 33% chance the home system releases an Amoeba Swarm (max 2 swarms, at least 6000 days apart) - only if the garrison is still there and no other fleet sits in the system, or the system is owned.",
+   "options": [
+    {
+     "name": "Hunt them",
+     "how": "First contact, Xenophobe/Militarist/genocidal empires; or dissect a Lost Amoeba first.",
+     "gives": "+33% damage vs amoebas and +1000 energy per amoeba fleet destroyed.",
+     "paths": [
+      [
+       {
+        "k": "ethic_any",
+        "v": [
+         "ethic_xenophobe",
+         "ethic_fanatic_xenophobe",
+         "ethic_absolute_xenophobe"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "ethic_any",
+        "v": [
+         "ethic_militarist",
+         "ethic_fanatic_militarist",
+         "ethic_absolute_militarist"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "civic_any",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_hive_devouring_swarm_lithoid",
+         "civic_hive_devouring_swarm_lithoid_nomadic",
+         "civic_hive_devouring_swarm_wilderness",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "other",
+        "text": "Has the 'Ever Hungry' menace perk (Behemoth crisis path)"
+       }
+      ],
+      [
+       {
+        "k": "dlc",
+        "v": "Distant Stars Story Pack"
+       },
+       {
+        "k": "other",
+        "text": "Found a Lost Amoeba (anomaly 'Movement in the Clouds') before meeting the Space Amoebas and ordered its dissection"
+       }
+      ]
+     ],
+     "once": "amoeba_encountered",
+     "confidence": "high",
+     "note": "Option trigger: is_xenophobe OR is_militarist OR is_homicidal (Fanatic Purifiers, Determined Exterminator, Devouring Swarm, Scorched World Heralds, Pyromanic Instinct, or Ever Hungry menace perk). The Lost Amoeba path (distar.50 'dissection') gives the same hunting modifier to ANY empire, but only if amoeba_encountered is not yet set. amoeba_encountered is set when the choice is made; Beastmasters civics start with it (they get amoeba contact at game start, no choice). Chosen hunt = modifier amoeba_hunting_buff. One choice covers all amoeba countries (roaming, home-system garrison, swarm)."
+    },
+    {
+     "name": "Study them",
+     "how": "First contact -> project 'Space Amoeba Study' (1500 society research).",
+     "gives": "Choose +5% ship evasion, or Regenerative Hull Tissue as a research option at 50%.",
+     "paths": [
+      []
+     ],
+     "once": "amoeba_encountered",
+     "techs": [
+      "tech_regenerative_hull_tissue"
+     ],
+     "confidence": "high",
+     "note": "Open to every empire (Determined Exterminators see a different line of text, same project). Also offered by the Lost Amoeba anomaly ('Out of the question') if the amoebas were not met yet. The tech choice only shows if you lack Regenerative Hull Tissue. Beastmasters start with amoeba contact and never get this choice."
+    },
+    {
+     "name": "Make peace with them",
+     "how": "First contact, Xenophile/Pacifist/caring empires: 'Amoeboid Pacification' (3000 physics). Beastmasters: automatic.",
+     "gives": "All amoebas become neutral to you; Flagella Weaponization + Regenerative Hull Tissue as research options.",
+     "paths": [
+      [
+       {
+        "k": "ethic_any",
+        "v": [
+         "ethic_xenophile",
+         "ethic_fanatic_xenophile",
+         "ethic_absolute_xenophile"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "civic_any",
+        "v": [
+         "civic_hive_empath",
+         "civic_machine_servitor",
+         "civic_machine_servitor_forever_cruise",
+         "civic_machine_exploration_protocol",
+         "civic_hive_familiar_face",
+         "civic_wilderness_familiar_face"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "origin_any",
+        "v": [
+         "origin_fruitful"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "origin_any",
+        "v": [
+         "origin_primal_calling"
+        ]
+       },
+       {
+        "k": "gestalt",
+        "v": true
+       },
+       {
+        "k": "flag",
+        "v": "animal_handler_alignment"
+       }
+      ],
+      [
+       {
+        "k": "origin_any",
+        "v": [
+         "origin_primal_calling"
+        ]
+       },
+       {
+        "k": "gestalt",
+        "v": false
+       },
+       {
+        "k": "flag",
+        "v": "animal_handler_alignment"
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_warrior_culture"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "ethic_any",
+        "v": [
+         "ethic_pacifist",
+         "ethic_fanatic_pacifist",
+         "ethic_absolute_pacifist"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "civic_any",
+        "v": [
+         "civic_beastmasters",
+         "civic_hive_beastmasters",
+         "civic_wilderness_beastmasters",
+         "civic_machine_beastmasters",
+         "civic_corporate_beastmasters"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "dlc",
+        "v": "Distant Stars Story Pack"
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_hive_devouring_swarm_lithoid",
+         "civic_hive_devouring_swarm_lithoid_nomadic",
+         "civic_hive_devouring_swarm_wilderness",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "Found a Lost Amoeba (anomaly 'Movement in the Clouds') before meeting the Space Amoebas and adopted it"
+       }
+      ]
+     ],
+     "once": "amoeba_encountered",
+     "techs": [
+      "tech_amoeba_strike_craft_1",
+      "tech_regenerative_hull_tissue"
+     ],
+     "confidence": "high",
+     "note": "Option trigger: values_others OR is_pacifist. 'Values others' = Xenophile, Empath, Rogue Servitor, Exploration Protocols, Familiar Face, Fruitful Partnership, or Primal Calling with the animal-handler ('Shelter', non-gestalt, not Warrior Culture) or 'Partners in symbiosis' (gestalt) stance - that stance is picked 30 days after the FIRST fauna contact, so it only counts if another fauna was met earlier. values_others is false for empires with the 'Ever Hungry' menace perk (pacifist/Beastmasters paths are unaffected); irrelevant at first-contact time. Beastmasters (all 4 variants) get the Pacified Amoebas modifier, Flagella Weaponization and Regenerative Hull Tissue options at game start (grand_archive.7200) instead of a choice. Lost Amoeba 'adopt' (non-genocidal) enables the same project for any ethics if amoebas were not met yet. Done = modifier pacified_amoebas. Fruitful Partnership also lets its Starseed Garden attract amoebas."
+    },
+    {
+     "name": "Space Amoeba Protection Act",
+     "how": "Galactic Community law (Federations); proposer must be at peace with amoebas.",
+     "gives": "Members not at peace must make peace (amoebas neutral) or be in breach of galactic law.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Federations"
+       },
+       {
+        "k": "other",
+        "text": "Galactic Community member"
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Resolution potential: Federations DLC + has_modifier pacified_amoebas (proposer); allow: Tiyanki Conservation Act must already be in force and this act not already active. Any member can vote; when it passes, every member without pacified_amoebas gets galactic_features.505."
+    },
+    {
+     "name": "Capture it (Grand Archive)",
+     "how": "Research Gravity Snares (Grand Archive), then launch a snare from a science ship at them.",
+     "gives": "Adds one to your Vivarium to breed at a Hatchery/Beastport. Primal Calling: +15% capture chance.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Grand Archive"
+       },
+       {
+        "k": "tech",
+        "v": [
+         "tech_gravity_wells"
+        ]
+       },
+       {
+        "k": "flag",
+        "v": "amoeba_encountered"
+       }
+      ]
+     ],
+     "techs": [
+      "tech_gravity_wells"
+     ],
+     "confidence": "high",
+     "note": "Snare rule needs communications with the fauna's country (you met them); the 'amoeba_encountered' flag is used as the checkable proxy for that. Garrison amoebas qualify (amoeba_garrison is an amoeba country type, not a guardian). Edge case: Beastmasters get contact with the roaming amoeba country at start but not automatically with the garrison. Gravity Snares tech itself only appears after meeting any space fauna (or with Beastmasters, who get it free at start). Capture chance = 10% per scientist level + modifiers; you do NOT have to beat the fleet first (creatures.json said 'beaten fleet' - wrong)."
+    },
+    {
+     "name": "Block the swarm (inferred)",
+     "how": "Keep a fleet in the amoeba home system while no empire owns that system.",
+     "gives": "No Amoeba Swarm is released while another fleet is there.",
+     "paths": [
+      []
+     ],
+     "confidence": "high",
+     "note": "Swarm check: years_passed > 48, garrison fleet present, and (system owned by anyone OR no non-garrison fleet there), then 33%. So a parked fleet only blocks it while the system is unowned; destroying the garrison stops swarms for good. Unless you made peace with amoebas the garrison attacks the parked fleet."
+    },
+    {
+     "name": "Cordyceptic Drones civic",
+     "how": "Build a Cordyceptic Reanimation Facility on your starbase in the amoeba home system.",
+     "gives": "Reanimated amoeba fleet every 5 years.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Necroids Species Pack"
+       },
+       {
+        "k": "civic_any",
+        "v": [
+         "civic_hive_cordyceptic_drones",
+         "civic_wilderness_cordyceptic_drones"
+        ]
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Building potential: owner has_valid_civic civic_hive_cordyceptic_drones (hive-mind-only civic, Necroids Species Pack; shows as 'Cordyceptic Symbionts' for Wilderness). Possible only in a system flagged amoeba_home_system / Tiyanki spawn / Tiyanki graveyard. Cost 100 alloys, 10 food upkeep; nomad waystation variant exists. First fleet 1800 days after completion, then every 1800 days."
+    }
+   ],
+   "kill": {
+    "gives": "+1000 energy per amoeba fleet only if you chose to hunt them. Wreck study gives amoeba weapon tech progress.",
+    "risk": "Breach of galactic law if the Space Amoeba Protection Act passed and you refused peace."
+   },
+   "quirk": null,
+   "uncertain": [
+    "Killing a mother amoeba appears to unlock a Grand Archive unique mutation project (grand_archive.10005), not read in detail.",
+    "'Park a fleet to block the swarm' is inferred from the spawn condition, not stated in game text."
+   ]
+  },
+  "amoeba_borderless": {
+   "what": "Amoeba Swarm: a big wave (20+ amoebas, more after year 79) released from the amoeba home system.",
+   "moves": "Roams and DOES cross empire borders. Aggressive with range 100. You get a warning when it enters owned space.",
+   "options": [
+    {
+     "name": "Hunt them",
+     "how": "First contact, Xenophobe/Militarist/genocidal empires; or dissect a Lost Amoeba first.",
+     "gives": "+33% damage vs amoebas and +1000 energy per amoeba fleet destroyed.",
+     "paths": [
+      [
+       {
+        "k": "ethic_any",
+        "v": [
+         "ethic_xenophobe",
+         "ethic_fanatic_xenophobe",
+         "ethic_absolute_xenophobe"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "ethic_any",
+        "v": [
+         "ethic_militarist",
+         "ethic_fanatic_militarist",
+         "ethic_absolute_militarist"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "civic_any",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_hive_devouring_swarm_lithoid",
+         "civic_hive_devouring_swarm_lithoid_nomadic",
+         "civic_hive_devouring_swarm_wilderness",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "other",
+        "text": "Has the 'Ever Hungry' menace perk (Behemoth crisis path)"
+       }
+      ],
+      [
+       {
+        "k": "dlc",
+        "v": "Distant Stars Story Pack"
+       },
+       {
+        "k": "other",
+        "text": "Found a Lost Amoeba (anomaly 'Movement in the Clouds') before meeting the Space Amoebas and ordered its dissection"
+       }
+      ]
+     ],
+     "once": "amoeba_encountered",
+     "confidence": "high",
+     "note": "Option trigger: is_xenophobe OR is_militarist OR is_homicidal (Fanatic Purifiers, Determined Exterminator, Devouring Swarm, Scorched World Heralds, Pyromanic Instinct, or Ever Hungry menace perk). The Lost Amoeba path (distar.50 'dissection') gives the same hunting modifier to ANY empire, but only if amoeba_encountered is not yet set. amoeba_encountered is set when the choice is made; Beastmasters civics start with it (they get amoeba contact at game start, no choice). Chosen hunt = modifier amoeba_hunting_buff. One choice covers all amoeba countries (roaming, home-system garrison, swarm)."
+    },
+    {
+     "name": "Study them",
+     "how": "First contact -> project 'Space Amoeba Study' (1500 society research).",
+     "gives": "Choose +5% ship evasion, or Regenerative Hull Tissue as a research option at 50%.",
+     "paths": [
+      []
+     ],
+     "once": "amoeba_encountered",
+     "techs": [
+      "tech_regenerative_hull_tissue"
+     ],
+     "confidence": "high",
+     "note": "Open to every empire (Determined Exterminators see a different line of text, same project). Also offered by the Lost Amoeba anomaly ('Out of the question') if the amoebas were not met yet. The tech choice only shows if you lack Regenerative Hull Tissue. Beastmasters start with amoeba contact and never get this choice."
+    },
+    {
+     "name": "Make peace with them",
+     "how": "First contact, Xenophile/Pacifist/caring empires: 'Amoeboid Pacification' (3000 physics). Beastmasters: automatic.",
+     "gives": "All amoebas become neutral to you; Flagella Weaponization + Regenerative Hull Tissue as research options.",
+     "paths": [
+      [
+       {
+        "k": "ethic_any",
+        "v": [
+         "ethic_xenophile",
+         "ethic_fanatic_xenophile",
+         "ethic_absolute_xenophile"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "civic_any",
+        "v": [
+         "civic_hive_empath",
+         "civic_machine_servitor",
+         "civic_machine_servitor_forever_cruise",
+         "civic_machine_exploration_protocol",
+         "civic_hive_familiar_face",
+         "civic_wilderness_familiar_face"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "origin_any",
+        "v": [
+         "origin_fruitful"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "origin_any",
+        "v": [
+         "origin_primal_calling"
+        ]
+       },
+       {
+        "k": "gestalt",
+        "v": true
+       },
+       {
+        "k": "flag",
+        "v": "animal_handler_alignment"
+       }
+      ],
+      [
+       {
+        "k": "origin_any",
+        "v": [
+         "origin_primal_calling"
+        ]
+       },
+       {
+        "k": "gestalt",
+        "v": false
+       },
+       {
+        "k": "flag",
+        "v": "animal_handler_alignment"
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_warrior_culture"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "ethic_any",
+        "v": [
+         "ethic_pacifist",
+         "ethic_fanatic_pacifist",
+         "ethic_absolute_pacifist"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "civic_any",
+        "v": [
+         "civic_beastmasters",
+         "civic_hive_beastmasters",
+         "civic_wilderness_beastmasters",
+         "civic_machine_beastmasters",
+         "civic_corporate_beastmasters"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "dlc",
+        "v": "Distant Stars Story Pack"
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_hive_devouring_swarm_lithoid",
+         "civic_hive_devouring_swarm_lithoid_nomadic",
+         "civic_hive_devouring_swarm_wilderness",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       },
+       {
+        "k": "other",
+        "text": "Found a Lost Amoeba (anomaly 'Movement in the Clouds') before meeting the Space Amoebas and adopted it"
+       }
+      ]
+     ],
+     "once": "amoeba_encountered",
+     "techs": [
+      "tech_amoeba_strike_craft_1",
+      "tech_regenerative_hull_tissue"
+     ],
+     "confidence": "high",
+     "note": "Option trigger: values_others OR is_pacifist. 'Values others' = Xenophile, Empath, Rogue Servitor, Exploration Protocols, Familiar Face, Fruitful Partnership, or Primal Calling with the animal-handler ('Shelter', non-gestalt, not Warrior Culture) or 'Partners in symbiosis' (gestalt) stance - that stance is picked 30 days after the FIRST fauna contact, so it only counts if another fauna was met earlier. values_others is false for empires with the 'Ever Hungry' menace perk (pacifist/Beastmasters paths are unaffected); irrelevant at first-contact time. Beastmasters (all 4 variants) get the Pacified Amoebas modifier, Flagella Weaponization and Regenerative Hull Tissue options at game start (grand_archive.7200) instead of a choice. Lost Amoeba 'adopt' (non-genocidal) enables the same project for any ethics if amoebas were not met yet. Done = modifier pacified_amoebas. Fruitful Partnership also lets its Starseed Garden attract amoebas."
+    },
+    {
+     "name": "Space Amoeba Protection Act",
+     "how": "Galactic Community law (Federations); proposer must be at peace with amoebas.",
+     "gives": "Members not at peace must make peace (amoebas neutral) or be in breach of galactic law.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Federations"
+       },
+       {
+        "k": "other",
+        "text": "Galactic Community member"
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Resolution potential: Federations DLC + has_modifier pacified_amoebas (proposer); allow: Tiyanki Conservation Act must already be in force and this act not already active. Any member can vote; when it passes, every member without pacified_amoebas gets galactic_features.505."
+    },
+    {
+     "name": "Capture it (Grand Archive)",
+     "how": "Research Gravity Snares (Grand Archive), then launch a snare from a science ship at them.",
+     "gives": "Adds one to your Vivarium to breed at a Hatchery/Beastport. Primal Calling: +15% capture chance.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Grand Archive"
+       },
+       {
+        "k": "tech",
+        "v": [
+         "tech_gravity_wells"
+        ]
+       },
+       {
+        "k": "flag",
+        "v": "amoeba_encountered"
+       }
+      ]
+     ],
+     "techs": [
+      "tech_gravity_wells"
+     ],
+     "confidence": "high",
+     "note": "Snare rule needs communications with the fauna's country (you met them); the 'amoeba_encountered' flag is used as the checkable proxy for that. Swarm amoebas qualify. Gravity Snares tech itself only appears after meeting any space fauna (or with Beastmasters, who get it free at start). Capture chance = 10% per scientist level + modifiers; you do NOT have to beat the fleet first (creatures.json said 'beaten fleet' - wrong)."
+    }
+   ],
+   "kill": {
+    "gives": "+1000 energy per amoeba fleet only if you chose to hunt them. Wreck study gives amoeba weapon tech progress.",
+    "risk": "Breach of galactic law if the Space Amoeba Protection Act passed and you refused peace."
+   },
+   "quirk": null,
+   "uncertain": []
+  },
+  "crystal": {
+   "what": "Crystalline Entities (Prism): hostile crystal fauna guarding asteroid-rich systems.",
+   "moves": "Stationary (AI off), aggressive within range 150 of their spot. Respawn each decade in empty, unwatched crystal systems.",
+   "options": [
+    {
+     "name": "Hunt them",
+     "how": "First contact, Xenophobe/Militarist/genocidal empires: 'Easy prey.'",
+     "gives": "+33% damage vs crystals and +500 minerals per crystal fleet destroyed.",
+     "paths": [
+      [
+       {
+        "k": "ethic_any",
+        "v": [
+         "ethic_xenophobe",
+         "ethic_fanatic_xenophobe",
+         "ethic_absolute_xenophobe"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "ethic_any",
+        "v": [
+         "ethic_militarist",
+         "ethic_fanatic_militarist",
+         "ethic_absolute_militarist"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "civic_any",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_hive_devouring_swarm_lithoid",
+         "civic_hive_devouring_swarm_lithoid_nomadic",
+         "civic_hive_devouring_swarm_wilderness",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "other",
+        "text": "Has the 'Ever Hungry' menace perk (Behemoth crisis path)"
+       }
+      ]
+     ],
+     "once": "crystals_encountered",
+     "confidence": "high",
+     "note": "creatures.json said any empire - wrong: trigger is is_xenophobe OR is_militarist OR is_homicidal (same as amoebas). The +500 minerals (story.216) is player-only (is_ai = no). Chosen hunt = modifier crystal_hunting_buff; crystals_encountered is set once the choice is made."
+    },
+    {
+     "name": "Study them",
+     "how": "First contact -> project 'Crystalline Study' (1500 physics research).",
+     "gives": "Choose +5% energy from jobs, or Crystal-Infused Plating at 50% (if not known).",
+     "paths": [
+      []
+     ],
+     "once": "crystals_encountered",
+     "techs": [
+      "tech_crystal_armor_1"
+     ],
+     "confidence": "high",
+     "note": "No trigger on the option: every empire can pick it. Tech choice hidden if you already have Crystal-Infused or Crystal-Forged Plating."
+    },
+    {
+     "name": "Make peace with them",
+     "how": "First contact, Xenophile/Pacifist/caring or Beastmaster empires -> 'Crystalline Pacification' (3000 physics).",
+     "gives": "Crystals become neutral to you; Crystal-Infused Plating as a research option.",
+     "paths": [
+      [
+       {
+        "k": "ethic_any",
+        "v": [
+         "ethic_xenophile",
+         "ethic_fanatic_xenophile",
+         "ethic_absolute_xenophile"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "civic_any",
+        "v": [
+         "civic_hive_empath",
+         "civic_machine_servitor",
+         "civic_machine_servitor_forever_cruise",
+         "civic_machine_exploration_protocol",
+         "civic_hive_familiar_face",
+         "civic_wilderness_familiar_face"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "origin_any",
+        "v": [
+         "origin_fruitful"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "origin_any",
+        "v": [
+         "origin_primal_calling"
+        ]
+       },
+       {
+        "k": "gestalt",
+        "v": true
+       },
+       {
+        "k": "flag",
+        "v": "animal_handler_alignment"
+       }
+      ],
+      [
+       {
+        "k": "origin_any",
+        "v": [
+         "origin_primal_calling"
+        ]
+       },
+       {
+        "k": "gestalt",
+        "v": false
+       },
+       {
+        "k": "flag",
+        "v": "animal_handler_alignment"
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_warrior_culture"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "ethic_any",
+        "v": [
+         "ethic_pacifist",
+         "ethic_fanatic_pacifist",
+         "ethic_absolute_pacifist"
+        ]
+       }
+      ],
+      [
+       {
+        "k": "civic_any",
+        "v": [
+         "civic_beastmasters",
+         "civic_hive_beastmasters",
+         "civic_wilderness_beastmasters",
+         "civic_machine_beastmasters",
+         "civic_corporate_beastmasters"
+        ]
+       }
+      ]
+     ],
+     "once": "crystals_encountered",
+     "techs": [
+      "tech_crystal_armor_1"
+     ],
+     "confidence": "high",
+     "note": "Option trigger: values_others OR is_pacifist OR is_beastmasters_empire (unlike amoebas, Beastmasters do get this choice). 'Values others' = Xenophile, Empath, Rogue Servitor, Exploration Protocols, Familiar Face, Fruitful Partnership, or Primal Calling with the animal-handler ('Shelter', non-gestalt, not Warrior Culture) or 'Partners in symbiosis' (gestalt) stance - that stance is picked 30 days after the FIRST fauna contact, so it only counts if another fauna was met earlier. values_others is false for empires with the 'Ever Hungry' menace perk (pacifist/Beastmasters paths are unaffected); irrelevant at first-contact time. Done = modifier pacified_crystals + flag crystal_nonhostile_approach."
+    },
+    {
+     "name": "Kill the Crystal Nidus",
+     "how": "If a Crystal Nidus exists, destroy it.",
+     "gives": "Crystal-Forged Plating as a research option.",
+     "paths": [
+      []
+     ],
+     "techs": [
+      "tech_crystal_armor_2"
+     ],
+     "confidence": "high",
+     "note": "Trigger: killer is a normal empire (is_country_type = default) and the destroyed ship is the crystal_station_large (Crystal Nidus). Max one Nidus per galaxy, so effectively once per game."
+    },
+    {
+     "name": "Capture it (Grand Archive)",
+     "how": "Research Gravity Snares (Grand Archive), then launch a snare from a science ship at them.",
+     "gives": "Adds one to your Vivarium to breed at a Hatchery/Beastport. Primal Calling: +15% capture chance.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Grand Archive"
+       },
+       {
+        "k": "tech",
+        "v": [
+         "tech_gravity_wells"
+        ]
+       },
+       {
+        "k": "flag",
+        "v": "crystals_encountered"
+       }
+      ]
+     ],
+     "techs": [
+      "tech_gravity_wells"
+     ],
+     "confidence": "high",
+     "note": "Snare rule needs communications with the fauna's country (you met them); the 'crystals_encountered' flag is used as the checkable proxy for that. Crystal fleets qualify. Gravity Snares tech itself only appears after meeting any space fauna (or with Beastmasters, who get it free at start). Capture chance = 10% per scientist level + modifiers; you do NOT have to beat the fleet first (creatures.json said 'beaten fleet' - wrong)."
+    }
+   ],
+   "kill": {
+    "gives": "+500 minerals per kill only with the hunting choice; wreck study gives crystal armor tech progress.",
+    "risk": "None found."
+   },
+   "quirk": null,
+   "uncertain": [
+    "Whether this save has a Crystal Nidus was not checked."
+   ]
+  },
+  "shroud_spirits": {
+   "what": "Psionic Entity: a Shroud creature guarding the Sealed System, a trinary star reachable only through a wormhole (Distant Stars).",
+   "moves": "Never leaves its system (AI off). Attacks anything that enters (huge range 2000). Does not spawn more.",
+   "options": [
+    {
+     "name": "Find the way in",
+     "how": "Send a ship to the neighbouring system with the 'Unknown Signal'.",
+     "gives": "Reveals wormholes (no Wormhole Stabilization needed) and the way in.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Distant Stars Story Pack"
+       }
+      ]
+     ],
+     "once": "encountered_sealed_system",
+     "techs": [
+      "tech_wormhole_stabilization"
+     ],
+     "confidence": "medium",
+     "note": "distar.240 fires once per empire (not if encountered_sealed_system or entered_sealed_system already set); it calls add_seen_bypass_type = wormhole and establishes contact with the Creatures of the Shroud. Natural wormholes otherwise require Wormhole Stabilization, so empires with that tech can go straight in. Sealed System only exists with Distant Stars."
+    },
+    {
+     "name": "Mysterious Tanker anomaly",
+     "how": "Survey the Gaia world in the Sealed System (level 5 anomaly), safest once the Entity is dead.",
+     "gives": "Neural Tissue Engineering research option at 30%; machine empires get society research instead.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Distant Stars Story Pack"
+       }
+      ]
+     ],
+     "techs": [
+      "tech_neuroregeneration"
+     ],
+     "confidence": "high",
+     "note": "Machine empires (auth_machine_intelligence) get an exclusive 'CURIOUS' option: society research only, no tech. Others get the tech option (or research points if they already have it / cannot research it). One anomaly per galaxy: first surveyor takes it."
+    },
+    {
+     "name": "Research deposit",
+     "how": "Own the Sealed System and build a research station on its Shrouded World.",
+     "gives": "+4 physics research.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Distant Stars Story Pack"
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "d_physics_4 is an orbital deposit harvested by a Research Station (station = shipclass_research_station); any empire that can claim the system can use it."
+    }
+   ],
+   "kill": {
+    "gives": "'Entity Silenced': Psionic Entity Residue specimen (Grand Archive collection). Opens the system's anomaly and deposits safely.",
+    "risk": "None found."
+   },
+   "quirk": "20000 hull, +75000 shields (fast regen), evasion 25. Its psionic blasts ignore armor but do only 25% damage to shields: shields protect you, armor does not.",
+   "uncertain": [
+    "Assumes the Psionic Entity at Carmenekke is the Sealed System guardian (fleet name matches). Shroud events can spawn other Creatures-of-the-Shroud avatars."
+   ]
+  },
+  "vluur": {
+   "what": "VLUUR: a unique, very powerful energy-cloud creature that carries a space storm with it.",
+   "moves": "Starts in the Tiyanki home system, waits about 2000-2500 days, then drifts between systems (AI on, avoids enemies). Passive and neutral: it never starts a fight.",
+   "options": [
+    {
+     "name": "Leave it alone",
+     "how": "Do nothing.",
+     "gives": "Harmless unless attacked. Its storm (not in nebulae): ships there -50% speed, -15% fire rate.",
+     "paths": [
+      []
+     ],
+     "confidence": "high",
+     "note": "No empire conditions. VLUUR spawns at game start only if the galaxy has a Tiyanki home system (base game, no DLC)."
+    },
+    {
+     "name": "Make contact",
+     "how": "Meet it with any ship.",
+     "gives": "Contact only (flavour).",
+     "paths": [
+      []
+     ],
+     "confidence": "high",
+     "note": "No empire conditions; fires on first contact with the VLUUR country, establishes communications, single 'OK' option."
+    }
+   ],
+   "kill": {
+    "gives": "+100 Dark Matter, and up to 4 planets in the system where it dies get a Dark Matter deposit (size 1-3).",
+    "risk": "Very strong: +300% damage, +300% shields, +300% fire rate, plus regeneration. Its lightning ignores shields and armor."
+   },
+   "quirk": "Uses the Void Cloud body: lightning ignores shields and armor.",
+   "uncertain": []
+  },
+  "cutholoids": {
+   "what": "Cutholoids (Grand Archive): rock predators that hide as asteroids and swallow ships.",
+   "moves": "Do not roam (AI off). Hidden ones look like asteroids; revealed ones are aggressive.",
+   "options": [
+    {
+     "name": "Beware the hidden asteroid",
+     "how": "First time your science ship surveys a hidden Cutholoid 'asteroid' (before meeting them), it is swallowed.",
+     "gives": "Ship goes missing; unlocks two rescue projects (3600-day limit).",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Grand Archive"
+       }
+      ]
+     ],
+     "once": "confronted_by_cutholoid",
+     "confidence": "high",
+     "note": "3010 trigger: Grand Archive, cutholoids exist. Swallow only if the surveyor is an uncloaked science ship and the empire has no communications with Cutholoids, no running rescue chain and no confronted_by_cutholoid flag; otherwise the Cutholoid just reveals itself. confronted_by_cutholoid is set on the first survey either way. Cutholoids only spawn with Grand Archive and the Cutholoid galaxy setting > 0."
+    },
+    {
+     "name": "Rescue: Destroy the Asteroid",
+     "how": "Warships or a starbase with 600+ fleet power at the asteroid, 10 days.",
+     "gives": "The Cutholoid emerges; kill it to free your ship. 50% chance the scientist gets 'Cutholoid Victim'.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Grand Archive"
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Only exists while one of your ships is swallowed (once per empire via confronted_by_cutholoid). Same option group as the capture project. If the 3600-day limit runs out the ship and scientist are lost (grand_archive.3020)."
+    },
+    {
+     "name": "Rescue: Capture the Asteroid",
+     "how": "Science ship with a scientist + Gravity Snares at the asteroid, 180 days.",
+     "gives": "The Cutholoid goes into your Vivarium and your ship is freed (no trait risk).",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Grand Archive"
+       },
+       {
+        "k": "tech",
+        "v": [
+         "tech_gravity_wells"
+        ]
+       }
+      ]
+     ],
+     "techs": [
+      "tech_gravity_wells"
+     ],
+     "confidence": "high",
+     "note": "Project requirements: shipclass_science_ship = 1, leader = scientist, has_technology = tech_gravity_wells. Gravity Snares needs another fauna met first (or Beastmasters). Afterwards the Cutholoid first-contact choice (study/hunt) fires if not yet met."
+    },
+    {
+     "name": "Study them",
+     "how": "First contact, non-genocidal: project 'Cutholoid Research' (2000 engineering research).",
+     "gives": "Choose +5% space fauna armor, or get Asteroidal Carapace outright.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Grand Archive"
+       },
+       {
+        "k": "civic_none",
+        "v": [
+         "civic_fanatic_purifiers",
+         "civic_machine_terminator",
+         "civic_hive_devouring_swarm",
+         "civic_hive_devouring_swarm_lithoid",
+         "civic_hive_devouring_swarm_lithoid_nomadic",
+         "civic_hive_devouring_swarm_wilderness",
+         "civic_scorched_earth",
+         "civic_hive_scorched_earth"
+        ]
+       }
+      ]
+     ],
+     "once": "cutholoids_encountered",
+     "techs": [
+      "tech_asteroidal_carapace"
+     ],
+     "confidence": "high",
+     "note": "Option trigger: is_homicidal = no (also blocked by the 'Ever Hungry' menace perk). 2905 'Upgrade our ships' uses give_technology: the tech is granted directly, not a research option."
+    },
+    {
+     "name": "Hunt them",
+     "how": "First contact: hunting option (any empire).",
+     "gives": "+33% damage vs Cutholoids and +1000 minerals per Cutholoid fleet destroyed.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Grand Archive"
+       }
+      ]
+     ],
+     "once": "cutholoids_encountered",
+     "confidence": "high",
+     "note": "No trigger on the hunt option (genocidal empires just see different text). Chosen hunt = modifier cutholoids_hunting_buff."
+    },
+    {
+     "name": "Capture it (Grand Archive)",
+     "how": "Research Gravity Snares (Grand Archive), then launch a snare from a science ship at them.",
+     "gives": "Adds one to your Vivarium to breed at a Hatchery/Beastport. Primal Calling: +15% capture chance.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Grand Archive"
+       },
+       {
+        "k": "tech",
+        "v": [
+         "tech_gravity_wells"
+        ]
+       },
+       {
+        "k": "flag",
+        "v": "cutholoids_encountered"
+       }
+      ]
+     ],
+     "techs": [
+      "tech_gravity_wells"
+     ],
+     "confidence": "high",
+     "note": "Snare rule needs communications with the fauna's country (you met them); the 'cutholoids_encountered' flag is used as the checkable proxy for that. Revealed Cutholoid fleets qualify. Gravity Snares tech itself only appears after meeting any space fauna (or with Beastmasters, who get it free at start). Capture chance = 10% per scientist level + modifiers; you do NOT have to beat the fleet first (creatures.json said 'beaten fleet' - wrong)."
+    },
+    {
+     "name": "Galactic law",
+     "how": "Galactic Community resolution 'Cutholoid Eradication'.",
+     "gives": "Members with Cutholoids inside their borders are in breach until they are destroyed.",
+     "paths": [
+      [
+       {
+        "k": "dlc",
+        "v": "Federations"
+       },
+       {
+        "k": "dlc",
+        "v": "Grand Archive"
+       },
+       {
+        "k": "other",
+        "text": "Galactic Community member"
+       }
+      ]
+     ],
+     "confidence": "high",
+     "note": "Potential: Federations + Grand Archive DLC, Cutholoid country exists and any empire has met them; allow: not already active. Breach counts revealed Cutholoid fleets in your borders (hidden 'asteroid' ones are planets and don't count)."
+    }
+   ],
+   "kill": {
+    "gives": "Each kill leaves a carcass: 'Cutholoid debris' project (science ship with scientist, 90 days) -> 1000 minerals or 200 rare crystals. With hunting: +1000 minerals per kill.",
+    "risk": "None found."
+   },
+   "quirk": "Melee 'Preying Maw' (range 10) plus a Meteoroid Slinger artillery weapon; keep them at distance.",
+   "uncertain": [
+    "Exactly what the Preying Maw 'engulf' does to an enemy ship in combat is engine-side; only the player-owned engulf payout is scripted."
+   ]
+  }
+ },
+ "names": {
+  "ap_behemoths": "Behemoth Fury",
+  "ap_engineered_evolution": "Biomorphosis",
+  "ap_mechromancy": "Mechromancy",
+  "ap_mind_over_matter": "Mind Over Matter",
+  "ap_organo_machine_interfacing": "Organo-Machine Interfacing",
+  "ap_organo_machine_interfacing_assimilator": "Organo-Machine Interfacing",
+  "ap_synthetic_age": "Synthetic Age",
+  "ap_synthetic_evolution": "Synthetic Evolution",
+  "ap_the_flesh_is_weak": "The Flesh is Weak",
+  "auth_machine_intelligence": "Machine Intelligence",
+  "civic_augmentation_bazaars": "Augmentation Bazaars",
+  "civic_beastmasters": "Beastmasters",
+  "civic_chosen": "Chosen",
+  "civic_corporate_beastmasters": "Space Ranchers",
+  "civic_corporate_chosen": "Chosen Executives",
+  "civic_corporate_galactic_curators": "Antiquarian Expertise",
+  "civic_fanatic_purifiers": "Fanatic Purifiers",
+  "civic_galactic_curators": "Galactic Curators",
+  "civic_hive_beastmasters": "Wild Swarm",
+  "civic_hive_chosen": "Chosen Many",
+  "civic_hive_cordyceptic_drones": "Cordyceptic Drones",
+  "civic_hive_devouring_swarm": "Devouring Swarm",
+  "civic_hive_devouring_swarm_lithoid": "Terravore",
+  "civic_hive_devouring_swarm_lithoid_nomadic": "Terravore",
+  "civic_hive_devouring_swarm_wilderness": "Devouring Wilderness",
+  "civic_hive_empath": "Empath",
+  "civic_hive_familiar_face": "Familiar Face",
+  "civic_hive_galactic_curators": "Caretaker Network",
+  "civic_hive_scorched_earth": "Pyromanic Instinct",
+  "civic_machine_beastmasters": "Biodrones",
+  "civic_machine_chosen": "Apostle Network",
+  "civic_machine_exploration_protocol": "Exploration Protocols",
+  "civic_machine_galactic_curators": "Caretaker Network",
+  "civic_machine_servitor": "Rogue Servitor",
+  "civic_machine_servitor_forever_cruise": "Hospitality Servitor",
+  "civic_machine_terminator": "Determined Exterminator",
+  "civic_permanent_employment": "Permanent Employment",
+  "civic_reanimated_armies": "Reanimators",
+  "civic_scorched_earth": "Scorched World Heralds",
+  "civic_warrior_culture": "Warrior Culture",
+  "civic_wilderness_beastmasters": "Wild Swarm",
+  "civic_wilderness_cordyceptic_drones": "Cordyceptic Symbionts",
+  "civic_wilderness_familiar_face": "Familiar Face",
+  "ethic_absolute_materialist": "Absolute Materialist",
+  "ethic_absolute_militarist": "Absolute Militarist",
+  "ethic_absolute_pacifist": "Absolute Pacifist",
+  "ethic_absolute_spiritualist": "Absolute Spiritualist",
+  "ethic_absolute_xenophile": "Absolute Xenophile",
+  "ethic_absolute_xenophobe": "Absolute Xenophobe",
+  "ethic_fanatic_materialist": "Fanatic Materialist",
+  "ethic_fanatic_militarist": "Fanatic Militarist",
+  "ethic_fanatic_pacifist": "Fanatic Pacifist",
+  "ethic_fanatic_spiritualist": "Fanatic Spiritualist",
+  "ethic_fanatic_xenophile": "Fanatic Xenophile",
+  "ethic_fanatic_xenophobe": "Fanatic Xenophobe",
+  "ethic_gestalt_consciousness": "Gestalt Consciousness",
+  "ethic_materialist": "Materialist",
+  "ethic_militarist": "Militarist",
+  "ethic_pacifist": "Pacifist",
+  "ethic_spiritualist": "Spiritualist",
+  "ethic_xenophile": "Xenophile",
+  "ethic_xenophobe": "Xenophobe",
+  "menp_behemoth_ever_hungry": "Ever Hungry",
+  "origin_cybernetic_creed": "Cybernetic Creed",
+  "origin_endbringers": "Endbringers",
+  "origin_evolutionary_predators": "Evolutionary Predators",
+  "origin_fruitful": "Fruitful Partnership",
+  "origin_heirs_of_the_khan": "Heirs of the Khan",
+  "origin_primal_calling": "Primal Calling",
+  "origin_shroud_forged": "Shroud-Forged",
+  "origin_shroudwalker_apprentice": "Teachers of the Shroud",
+  "origin_synthetic_fertility": "Synthetic Fertility",
+  "origin_treasure_hunters": "Treasure Hunters",
+  "r_surveyor": "The Surveyor",
+  "sr_dark_matter": "Dark Matter",
+  "tech_alien_cloning": "Artificial Breeding",
+  "tech_amoeba_strike_craft_1": "Flagella Weaponization",
+  "tech_asteroidal_carapace": "Asteroidal Carapace",
+  "tech_binary_motivators": "Binary Motivators",
+  "tech_controlled_mutations": "Controlled Mutations",
+  "tech_controlled_mutations_2": "Advanced Controlled Mutations",
+  "tech_crystal_armor_1": "Crystal-Infused Plating",
+  "tech_crystal_armor_2": "Crystal-Forged Plating",
+  "tech_decryption_3": "Quasi-Dimensional Reflection",
+  "tech_droid_workers": "Artificial Specialists",
+  "tech_enigmatic_decoder": "Enigmatic Decoder",
+  "tech_enigmatic_encoder": "Enigmatic Encoder",
+  "tech_gargantuan_evolution": "Gargantuan Evolution",
+  "tech_gravity_wells": "Gravity Snares",
+  "tech_jump_drive_1": "Jump Drive",
+  "tech_lasers_5": "Gamma Lasers",
+  "tech_leviathan_techgenesis": "Leviathan Tech Genesis",
+  "tech_mass_drivers_5": "Gauss Cannons",
+  "tech_mining_bio_laser": "Mining Beam Projector",
+  "tech_mining_drone_weapon_1": "Mining Drone Lasers",
+  "tech_missiles_5": "Marauder Missiles",
+  "tech_nanite_autocannon": "Nanite Autocannon",
+  "tech_nanite_flak_batteries": "Nanite Flak Battery",
+  "tech_nanite_repair_system": "Nanite Repair System",
+  "tech_neuro_quantum_links": "Quantum Neuro-Links",
+  "tech_neuroregeneration": "Neural Tissue Engineering",
+  "tech_orbital_arc_furnace": "Arc Furnace",
+  "tech_positronic_implants": "Positronic Implants",
+  "tech_psi_jump_drive_1": "Psi Jump Drive",
+  "tech_regenerative_hull_tissue": "Regenerative Hull Tissue",
+  "tech_robotic_workers": "Artificial Workforce",
+  "tech_sapient_ai": "Positronic AI",
+  "tech_self_aware_logic": "Self-Evolving Logic",
+  "tech_shields_5": "Hyper Shields",
+  "tech_ship_armor_5": "Neutronium Materials",
+  "tech_space_cloud_weapon_1": "Cloud Lightning Conduits",
+  "tech_space_whale_weapon_1": "Frequency Tuning",
+  "tech_synthetic_leaders": "Artificial Personality Matrix",
+  "tech_synthetic_workers": "Artificial Administration",
+  "tech_unique_mutation_restorative_enzymes": "Restorative Enzymes",
+  "tech_unique_mutation_starborne_biology": "Starborne Biology",
+  "tech_voidworm_immunity": "Voidworm Immunity",
+  "tech_wormhole_stabilization": "Wormhole Stabilization",
+  "tech_zero_point_power": "Zero Point Power",
+  "tr_cybernetics_assimilator_integrated_anatomy": "Integrated Anatomy",
+  "tr_cybernetics_integrated_anatomy": "Integrated Anatomy",
+  "tr_genetics_enhanced_expression": "Allelic Expression",
+  "tr_genetics_finish": "Genetic Traditions Finished",
+  "tr_mutation_nucleotide_isolation": "Nucleotide Isolation",
+  "trait_tiyanki": "Polymelic",
+  "trait_voidling": "Voidling"
+ }
+}
