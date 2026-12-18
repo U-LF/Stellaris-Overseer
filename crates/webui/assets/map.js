@@ -1376,9 +1376,9 @@
   X.techChip = id => {
     const t = window.TT && TT.byKey.get(id), stt = t ? t.state : (hasTech(id) ? 'researched' : 'locked');
     const ic = t && window.MF && MF.H ? MF.H.ti(t, 18) : '';
-    const sg = (window.MF && MF.SG || {})[stt] || '';
+    const mk = window.MF && MF.techMark ? MF.techMark(stt, 'sm') : '';
     const lab = window.TT && TT.STATES[stt] ? TT.STATES[stt].label : stt;
-    return `<button class="g-tch s-${stt}" data-tech="${esc(id)}" title="${esc(X.nm(id))} · ${esc(lab)} · open in the tech tree">${ic}<span>${esc(X.nm(id))}</span><i class="sgl s-${stt}">${sg}</i></button>`;
+    return `<button class="g-tch s-${stt}" data-tech="${esc(id)}" title="${esc(X.nm(id))} · ${esc(lab)} · open in the tech tree">${ic}<span>${esc(X.nm(id))}</span>${mk}</button>`;
   };
   X.optRow = (o, e) => {
     const [lab, cls] = STAMP[e.mine ? 'mine' : e.st];

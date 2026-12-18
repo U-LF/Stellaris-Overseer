@@ -6,7 +6,7 @@ The dashboard follows your newest save and autosave and refreshes within seconds
 
 - **Keys:** `1`–`9` switch views, `O` opens wire control, `E` shows your version and what's new, `/` searches, `Esc` closes, `?` shows every shortcut.
 - Click anything for its details: a colony, a megastructure, an empire, a tech.
-- **Wire control** (the table at the top right, or `O`) pins an older save or goes back to following the newest, switches whose empire you see, and changes how durations and other empires are shown. Your display choices are remembered in the browser.
+- **Wire control** (the table at the top right, or `O`) pins an older save or goes back to following the newest, switches whose empire you see, and changes how durations and other empires are shown. It also switches the paper to Blackout, the dark one. Your display choices are remembered in the browser.
 
 ## Overview and needs attention
 
@@ -90,7 +90,7 @@ The small table in the masthead (or `O`):
 
 - **Which save to read:** follow the newest, or pick any save from a list by day.
 - **Whose side to see:** view the game as any empire. In multiplayer it asks once which empire is yours.
-- **How things are shown:** durations in years and months or in decimal years; other empires in full, only as far as your intel reaches, or hidden, in the Empires view and on the map.
+- **How things are shown:** durations in years and months or in decimal years; the paper, Day or the dark Blackout; other empires in full, only as far as your intel reaches, or hidden, in the Empires view and on the map.
 
 Its foot shows your version and how updates arrive.
 
@@ -125,3 +125,9 @@ The dashboard takes its colours from your empire's flag, and the overview shows 
 |---|---|
 | ![United Nations of Earth: blue](screenshots/colors-une.png) **United Nations of Earth**: a democracy in blue. | ![Saiiban Accord: green](screenshots/colors-hive.png) **Saiiban Accord**: a hive mind in green. |
 | ![Xanid Suzerainty: purple](screenshots/colors-xanid.png) **Xanid Suzerainty**: purple on gold. | ![United Akkano Autocracy: orange](screenshots/colors-akkano.png) **United Akkano Autocracy**: orange and violet. |
+
+### Blackout, for the dark
+
+Blackout is a dark version of the paper: charcoal pages, bone-coloured text, and the same black chips and empire colours, made light enough to read on it. Switch to it in wire control (`O`) under **Paper**.
+
+![Blackout: the dark paper](screenshots/blackout.png)

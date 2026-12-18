@@ -47,7 +47,7 @@
       </div>`;
     canvas = $('#tcanvas', el); wrap = $('#twrap', el); dw = $('#tdw', el);
     $('#tLegend', el).innerHTML = ['researched', 'researching', 'option', 'available', 'locked', 'maybe_unavailable']
-      .map(s => `<span title="${esc(TT.STATES[s].help)}"><span class="sgl s-${s}">${SG[s]}</span>${esc(TT.STATES[s].label)}</span>`).join('')
+      .map(s => `<span title="${esc(TT.STATES[s].help)}">${MF.techMark(s)}${esc(TT.STATES[s].label)}</span>`).join('')
       + '<span><b class="rar">◊</b> Rare</span><span><b class="dng">‼</b> Dangerous</span><span><b class="also">&amp;2</b> Also needs 2 other techs</span>'
       + '<span class="lr">lines lead to what a tech unlocks · drag to pan · ctrl+wheel to zoom</span>';
 

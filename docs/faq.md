@@ -18,6 +18,10 @@ There's no AI built in and no account. The dashboard runs on your own computer. 
 
 Nothing. It's free and open source under the [MIT licence](../LICENSE).
 
+### Is there a dark mode?
+
+Yes. Press `O` for wire control and, under **Paper**, pick **Blackout**: charcoal pages with bone-coloured text. Your choice is remembered in the browser.
+
 ## Your game
 
 ### Which game versions does it support?

@@ -13,6 +13,8 @@
   const tech = k => window.TT ? TT.byKey.get(k) : null;
   const SG = {researched: '✓', researching: '◐', option: '◆', available: '○', locked: '▤', maybe_unavailable: '×'};
   MF.SG = SG;
+  // a tech's state as a miniature of its node in the tree (wire.css .lgn); 'sm' for the small one in chips
+  MF.techMark = (s, cls) => `<i class="lgn s-${s}${cls ? ' ' + cls : ''}" aria-hidden="true"><b class="sg">${SG[s] || ''}</b></i>`;
 
   // ======================================================================== OVERVIEW
   function overview(el, st) {

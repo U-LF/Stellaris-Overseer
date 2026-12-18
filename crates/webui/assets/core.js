@@ -52,6 +52,7 @@
     players: '<path d="M8 11a3.6 3.6 0 1 0 0-7.2A3.6 3.6 0 0 0 8 11zm8.5 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM1.5 20c0-3.6 2.9-6.6 6.5-6.6s6.5 3 6.5 6.6zm14 0c0-2.2-.8-4.2-2.2-5.6.9-.4 1.9-.6 3.2-.6 3 0 5.5 2.6 5.5 6.2z"/>',
     display: '<path d="M3 6h9v2.4H3zM16.6 6H21v2.4h-4.4zM3 15.6h4.4V18H3zM12 15.6h9V18h-9zM12.2 3.6h4.2v7.2h-4.2zM7.6 13.2h4.2v7.2H7.6z"/>',
     time: '<path d="M5 2h14v3.2c0 2.8-1.8 4.9-4.6 6.8 2.8 1.9 4.6 4 4.6 6.8V22H5v-3.2c0-2.8 1.8-4.9 4.6-6.8C6.8 10.1 5 8 5 5.2zm2.6 2.4v.8c0 1.8 1.5 3.4 4.4 5.2 2.9-1.8 4.4-3.4 4.4-5.2v-.8zm4.4 9.7c-2.4 1.5-3.7 2.8-4.2 4.3h8.4c-.5-1.5-1.8-2.8-4.2-4.3z"/>',
+    paper: '<path fill-rule="evenodd" d="M3 3h18v18H3zm2 2v14h14V5z"/><path d="M5 5h7v14H5zM14 8h3.5v1.6H14zm0 3.2h3.5v1.6H14zm0 3.2h3.5v1.6H14z"/>',
     // intel (a telescope), everything the save knows (an eye), other empires off (a struck eye), needs more intel (a padlock)
     intel: '<path d="M2.6 13.4l13-7.5 2.2 3.8-13 7.5zM15.66 5.4l3.46-2 2.6 4.5-3.46 2zM2.93 14.36l-1.73 1 1.2 2.08 1.73-1zM9.8 13h1.8l3.8 9h-2.3l-2.4-5.6L8.3 22H6z"/>',
     look: '<path d="M12 5C6.6 5 3 9.6 1.6 12 3 14.4 6.6 19 12 19s9-4.6 10.4-7C21 9.6 17.4 5 12 5zm0 11.2a4.2 4.2 0 1 1 0-8.4 4.2 4.2 0 0 1 0 8.4zm0-2.4a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z"/>',
@@ -274,11 +275,25 @@
     return {acc, hi, lt};
   }
   MF.empireAccent = empireAccent;
+  // the accent made lighter, keeping its hue, until it has this contrast with a dark colour
+  function lightenTo(acc, dark, need) {
+    let [L, C, h] = toLch(acc), c = acc;
+    for (let i = 0; i < 80 && contrast(c, dark) < need; i++) {
+      L += 0.01;
+      c = fromLch(L, Math.min(C, 0.16), h).map(v => Math.round(gam(Math.min(1, Math.max(0, v)))));
+    }
+    return c;
+  }
+  // on the Blackout paper (wire.css) the accent as text reads on the charcoal card, and as bars and pips
+  // stands out from their lighter track
+  const BLACKOUT_CARD = [51, 48, 42], BLACKOUT_TRACK = [74, 70, 61];
   function applyAccent() {
     const {acc, hi, lt} = empireAccent(A.flagColors());
     const rs = document.documentElement.style, rgb = c => `rgb(${c.join(',')})`;
     rs.setProperty('--acc', rgb(acc)); rs.setProperty('--acc-hi', rgb(hi)); rs.setProperty('--acc-lt', rgb(lt));
     rs.setProperty('--acc-rgb', acc.join(',')); rs.setProperty('--acc-wash', `rgba(${acc.join(',')},.075)`);
+    rs.setProperty('--acc-tx-a', rgb(lightenTo(acc, BLACKOUT_CARD, 4.8)));
+    rs.setProperty('--acc-mark-a', rgb(lightenTo(acc, BLACKOUT_TRACK, 3.2)));
   }
 
   // ------------------------------------------------------------------ top bar, section bar, status
@@ -463,12 +478,12 @@
 
   // ---- manual: keys and marks only
   function renderHelp() {
-    const states = Object.keys(MF.SG || {}).map(k => `<dt><span class="sgl s-${k}">${MF.SG[k]}</span></dt><dd>${esc(window.TT && TT.STATES[k] ? TT.STATES[k].label : k)}</dd>`).join('');
+    const states = Object.keys(MF.SG || {}).map(k => `<dt>${MF.techMark(k)}</dt><dd>${esc(window.TT && TT.STATES[k] ? TT.STATES[k].label : k)}</dd>`).join('');
     $('#w-help').innerHTML = `${winTitle('MANUAL', 'WIRE OPERATOR MANUAL', 'KEYS AND MARKS')}
       <div class="wb" data-autofocus tabindex="-1"><div class="hlp">
         <div><div class="sub">KEYS</div><dl>
           <dt><kbd>1</kbd>–<kbd>${VIEWS.length}</kbd></dt><dd>switch view: ${VIEWS.map(v => v[1].toLowerCase()).join(' · ')}</dd>
-          <dt><kbd>O</kbd></dt><dd>wire control: which save, whose empire, how things are shown</dd>
+          <dt><kbd>O</kbd></dt><dd>wire control: which save, whose empire, how things are shown, Day or Blackout paper</dd>
           <dt><kbd>G</kbd></dt><dd>game setup: the galaxy settings of this save</dd>
           <dt><kbd>E</kbd></dt><dd>edition: this program's version, what's new and how it updates</dd>
           <dt><kbd>/</kbd></dt><dd>find: the planet filter on Planets, the tech search everywhere else</dd>

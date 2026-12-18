@@ -1,6 +1,6 @@
 /* STATE WIRE wire control: the small table in the masthead's corner (which save, whose empire, how
  * things are shown), the band it folds down under the section menu, which empire is yours in a
- * multiplayer save, and the display settings.
+ * multiplayer save, and the display settings (durations, the paper, other empires).
  *
  * Picking an empire asks the server to rebuild everything from that empire's side, so the header,
  * flag, colours and every view follow it. Which empire is yours (multiplayer only) and the display
@@ -13,24 +13,33 @@
   const gi = k => `<span class="gi" aria-hidden="true">${H.g(k)}</span>`;
 
   // ------------------------------------------------------------------ display settings
-  const PREF = {time: ['ym', 'dec'], intel: ['all', 'intel', 'off']};
+  const PREF = {time: ['ym', 'dec'], paper: ['day', 'blackout'], intel: ['all', 'intel', 'off']};
   const pref = k => (PREF[k].includes(LS[k]) ? LS[k] : PREF[k][0]);
   MF.pref = pref;
   // [long, short] words for the masthead table
   const DW = {ym: ['Years + months', '3Y 4M'], dec: ['Decimal years', '3.3Y'], all: ['All empires', 'All'], intel: ['Your intel only', 'Intel'], off: ['Others hidden', 'Hidden']};
   const SAID = {
-    ym: 'Durations in years and months', dec: 'Durations in decimal years',
+    ym: 'Durations in years and months', dec: 'Durations in decimal years', day: 'Day paper', blackout: 'Blackout: the dark paper',
     all: 'Showing everything the save knows about other empires', intel: 'Showing only what your intel would show in-game', off: 'Other empires hidden'
   };
   function setPref(k, v) {
     if (!PREF[k].includes(v) || pref(k) === v) return;
     LS[k] = v; MF.saveLS();
-    MF.VIEWS.forEach(x => S.stale.add(x[0]));
-    if (S.view) MF.renderView(S.view, false);
-    if (S.planet != null && MF.views.planetWin) MF.views.planetWin(S.planet, true);
+    if (k === 'paper') applyPaper();
+    else {
+      MF.VIEWS.forEach(x => S.stale.add(x[0]));
+      if (S.view) MF.renderView(S.view, false);
+      if (S.planet != null && MF.views.planetWin) MF.views.planetWin(S.planet, true);
+    }
     paint();
     MF.toast(SAID[v]);
   }
+  // the paper is only colours, so it needs no redraw; index.html sets it before the first paint as well
+  function applyPaper() {
+    if (pref('paper') === 'blackout') document.documentElement.dataset.paper = 'blackout';
+    else delete document.documentElement.dataset.paper;
+  }
+  applyPaper();
 
   // ------------------------------------------------------------------ empires and players
   const E = () => S.st && S.st.report.empires;
@@ -95,7 +104,7 @@
       ? row('emp', 'Several players in this save: pick yours', 'EMPIRE', '<b class="ask">Select your empire</b>', '<span class="ear-x ask">▸</span>')
       : row('emp', as ? 'Viewing as another empire: change or go back' : 'Empire: whose side to see', 'EMPIRE', `${flagImg(c, 14)}<b>${esc(c.name)}</b>`,
         `<span class="ear-x${as ? ' as' : ''}">${as ? 'VIEWING' : 'YOURS'}</span>`);
-    const rDisp = row('disp', 'Display: how durations and other empires are shown', 'DISPLAY', `<b>${two(DW[pref('time')])}</b><i>·</i><b>${two(DW[pref('intel')])}</b>`);
+    const rDisp = row('disp', 'Display: durations, the paper and other empires', 'DISPLAY', `<b>${two(DW[pref('time')])}</b><i>·</i><b>${two(DW[pref('intel')])}</b>`);
     return `<span class="ear-rows">${rSave}${rEmp}${rDisp}</span>${cell('all', 'ear-c', 'Open wire control (O)', '▾')}`;
   }
 
@@ -185,9 +194,10 @@
     </div>`;
   }
 
-  // display: durations and other empires
+  // display: durations, the paper and other empires
   const dispCol = () => `<div class="wc-disp">
       <div class="wc-sw"><span class="wc-sub">${gi('time')}DURATIONS</span><span class="seg mini"><button data-pp="time:ym" title="3 years 4 months">3Y 4M</button><button data-pp="time:dec" title="3.3 years">3.3Y</button></span></div>
+      <div class="wc-sw"><span class="wc-sub">${gi('paper')}PAPER</span><span class="seg mini"><button data-pp="paper:day" title="Day: today's light paper"><i class="paper-sw day" aria-hidden="true"></i>DAY</button><button data-pp="paper:blackout" title="Blackout: charcoal paper with bone ink, for the dark"><i class="paper-sw blackout" aria-hidden="true"></i>BLACKOUT</button></span></div>
       <div class="wc-sw"><span class="wc-sub">${gi('intel')}OTHER EMPIRES</span><span class="seg mini"><button data-pp="intel:all" title="Everything the save knows">${H.g('look')}ALL</button><button data-pp="intel:intel" title="Only what your intel would show in-game">${H.g('intel')}INTEL</button><button data-pp="intel:off" title="Hide other empires">${H.g('hidden')}OFF</button></span></div>
       <p class="wc-note">${pref('intel') === 'intel' ? 'Empires and the Map show other empires only as far as your intel reaches, as in the game. The Map leaves out systems you have not explored.' : pref('intel') === 'off' ? 'Empires shows only your own empire; the Map shows your explored space with every other empire unnamed. Viewing as another empire still works from the Empire list.' : 'Empires and the Map show everything the save records about other empires.'}</p>
     </div>`;

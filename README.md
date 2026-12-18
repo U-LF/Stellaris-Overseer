@@ -24,7 +24,7 @@ Plan megastructures, find worlds to settle, check who would fight a war, read th
 
 ## Features
 
-- **Live dashboard** that follows your newest save and autosave, in your empire's own flag colours.
+- **Live dashboard** that follows your newest save and autosave, in your empire's own flag colours, on light paper or the dark Blackout paper.
 - **Needs attention:** resources running out, unstable colonies, idle research, empty jobs and more, by the game's own thresholds.
 - **Economy and planets:** where every resource comes from and goes, each colony's state, and worlds worth settling or terraforming.
 - **Megastructures:** what each one is worth, what to build next and the best place for it.

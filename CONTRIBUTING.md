@@ -33,6 +33,8 @@ cargo build --release
 
 The dashboard is plain HTML, CSS and JavaScript in `crates/webui/assets`, with no build step. The files are built into the exe, so rebuild after changing them.
 
+Colours come from role tokens at the top of `wire.css`, so both papers work: `--ink` for text, `--slab` for solid black chips and `--on-slab` for text on them, `--on-acc` for text on the empire colour, `--acc-tx` and `--red-tx` for coloured text. The Blackout paper only changes those tokens (`html[data-paper=blackout]`), so a new rule that uses the role for what it draws works on both. Check a change on both papers (wire control, `O`, under **Paper**).
+
 If the game or your saves aren't found automatically, run `stellaris-overseer config init` in the repository folder and edit the `stellaris-overseer.toml` it writes. That file is ignored by git.
 
 ## Tests and checks
