@@ -38,6 +38,11 @@ pub struct WorldDefs {
     /// `*_limit_add` modifiers of civics and origins (megastructure caps).
     #[serde(default)]
     pub civic_limits: BTreeMap<String, Vec<(String, f64)>>,
+    /// `common/federation_laws`: the share of naval capacity a federation's
+    /// members give up under each Fleet Contribution law
+    /// (`federation_fleet_contribution_factor`).
+    #[serde(default)]
+    pub federation_fleet_contribution: BTreeMap<String, f64>,
     /// `country_claim_influence_cost_mult` of each ethic, civic or origin, ascension perk
     /// and policy option that has one (claims are discounted by their sum).
     #[serde(default)]
@@ -594,6 +599,18 @@ impl WorldDefs {
                     }
                 }
                 w.ship_size_evasion.insert(key.to_string(), ev);
+            }
+        }
+        for (_, doc) in load_dir(&common.join("federation_laws"), warnings) {
+            let local = vars.with_local(&doc);
+            for (key, b) in definitions(&doc) {
+                if let Some(v) = b
+                    .block("modifier")
+                    .and_then(|m| m.str("federation_fleet_contribution_factor"))
+                    .and_then(|x| local.number(x))
+                {
+                    w.federation_fleet_contribution.insert(key.to_string(), v);
+                }
             }
         }
         // defines: NAME = number, inside NGameplay = { ... } and friends

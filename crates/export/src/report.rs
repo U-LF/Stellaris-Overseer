@@ -82,6 +82,34 @@ pub struct ResourceRow {
     pub net_last_month: Option<f64>,
 }
 
+/// (base + Σ add) × (1 + Σ mult) × galaxy_mult, less any federation fleet share.
+#[derive(Debug, Clone, Serialize)]
+pub struct NavalBlock {
+    pub max: f64,
+    pub base: f64,
+    pub add: f64,
+    pub mult: f64,
+    pub galaxy_mult: f64,
+    pub sources: Vec<NavalSourceRow>,
+    /// Bonuses that might apply but can't be settled from the save (not counted).
+    pub unknown: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct NavalSourceRow {
+    /// base, tech, tradition, perk, civic, ethic, authority, policy, edict,
+    /// empire, council, job, starbase_module, starbase_building, building,
+    /// megastructure, difficulty, vacant_seat, federation_perk, federation_fleet
+    pub kind: String,
+    pub key: String,
+    pub name: String,
+    /// Jobs (of 100 workforce), modules, buildings; for the AI's difficulty
+    /// bonus, the share that applies so far; for a federation, its share.
+    pub count: f64,
+    pub add: f64,
+    pub mult: f64,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct EconomySection {
     pub resources: Vec<ResourceRow>,
@@ -92,7 +120,11 @@ pub struct EconomySection {
     /// Sum of the colonies' recorded `num_pops` (used when the country total is missing).
     pub pops_sum_of_planets: Option<f64>,
     pub naval_capacity_used: Option<f64>,
+    /// Worked out from the game files (see `naval`); saves don't keep it.
     pub naval_capacity_max: Option<f64>,
+    /// How the maximum naval capacity adds up.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub naval: Option<NavalBlock>,
     pub starbase_capacity_used: Option<f64>,
     pub starbase_capacity_max: Option<f64>,
     /// Monthly income per budget line (game order).
@@ -629,6 +661,7 @@ pub fn build(snap: &Snapshot, game: &GameData, cfg: &ExportConfig) -> Report {
     // Economy
     let economy = cfg.sections.economy.then(|| {
         let e = &snap.economy;
+        let naval = stellaris_techtree::naval::naval_capacity(snap, game);
         let mut keys: Vec<String> = RESOURCE_ORDER.iter().map(|s| s.to_string()).collect();
         let mut extra: BTreeSet<String> = BTreeSet::new();
         if let Some(st) = &e.stockpile {
@@ -674,7 +707,27 @@ pub fn build(snap: &Snapshot, game: &GameData, cfg: &ExportConfig) -> Report {
                 (!v.is_empty()).then(|| v.iter().sum())
             },
             naval_capacity_used: e.naval_capacity_used,
-            naval_capacity_max: e.naval_capacity_max,
+            naval_capacity_max: e.naval_capacity_max.or(Some(naval.max)),
+            naval: Some(NavalBlock {
+                max: naval.max,
+                base: naval.base,
+                add: naval.add,
+                mult: naval.mult,
+                galaxy_mult: naval.galaxy_mult,
+                sources: naval
+                    .sources
+                    .iter()
+                    .map(|s| NavalSourceRow {
+                        kind: s.kind.clone(),
+                        key: s.key.clone(),
+                        name: stellaris_techtree::naval::source_name(game, s),
+                        count: s.count,
+                        add: s.add,
+                        mult: s.mult,
+                    })
+                    .collect(),
+                unknown: naval.unknown.clone(),
+            }),
             starbase_capacity_used: e.starbase_capacity_used,
             starbase_capacity_max: e.starbase_capacity_max,
             income_sources: cfg

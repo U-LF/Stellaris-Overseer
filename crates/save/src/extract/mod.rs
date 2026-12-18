@@ -291,6 +291,13 @@ pub fn snapshot(save: &LoadedSave, player_override: Option<u64>) -> Result<Snaps
         market,
         council,
         ruler,
+        human_countries: list_players(gs)
+            .map(|v| v.into_iter().map(|p| p.country.0).collect())
+            .unwrap_or_default(),
+        ideologies: gs
+            .database(&["ideologies", "ideologies"])
+            .map(|db| db.keys().len())
+            .unwrap_or(0),
         diplomacy,
         megastructures,
         megastructures_building,

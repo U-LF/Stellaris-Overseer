@@ -487,7 +487,33 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
       "owned": [],
       "recorded_upkeep": {}
     },
-    "naval_capacity_max": null,
+    "naval": {
+      "add": 8.8,
+      "base": 50.0,
+      "galaxy_mult": 1.0,
+      "max": 58.8,
+      "mult": 0.0,
+      "sources": [
+        {
+          "add": 50.0,
+          "count": 0.0,
+          "key": "NAVAL_CAPACITY_BASE",
+          "kind": "base",
+          "mult": 0.0,
+          "name": "Base"
+        },
+        {
+          "add": 8.8,
+          "count": 2.2,
+          "key": "soldier",
+          "kind": "job",
+          "mult": 0.0,
+          "name": "Soldier"
+        }
+      ],
+      "unknown": []
+    },
+    "naval_capacity_max": 58.8,
     "naval_capacity_used": 15.0,
     "orbital_stations": [
       [

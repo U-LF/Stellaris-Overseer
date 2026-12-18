@@ -1154,7 +1154,89 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "energy": 20.0
       }
     },
-    "naval_capacity_max": null,
+    "naval": {
+      "add": 352.6,
+      "base": 50.0,
+      "galaxy_mult": 1.0,
+      "max": 499.2240000000001,
+      "mult": 0.24,
+      "sources": [
+        {
+          "add": 50.0,
+          "count": 0.0,
+          "key": "NAVAL_CAPACITY_BASE",
+          "kind": "base",
+          "mult": 0.0,
+          "name": "Base"
+        },
+        {
+          "add": 176.0,
+          "count": 22.0,
+          "key": "anchorage",
+          "kind": "starbase_module",
+          "mult": 0.0,
+          "name": "Anchorage"
+        },
+        {
+          "add": 0.0,
+          "count": 0.0,
+          "key": "tr_supremacy_fleet_logistical_corps",
+          "kind": "tradition",
+          "mult": 0.2,
+          "name": "Fleet Logistics Corps"
+        },
+        {
+          "add": 75.0,
+          "count": 0.0,
+          "key": "tech_doctrine_navy_size_3",
+          "kind": "tech",
+          "mult": 0.0,
+          "name": "Doctrine: Interstellar Logistics"
+        },
+        {
+          "add": 50.0,
+          "count": 0.0,
+          "key": "tech_doctrine_navy_size_2",
+          "kind": "tech",
+          "mult": 0.0,
+          "name": "Doctrine: Support Vessels"
+        },
+        {
+          "add": 25.0,
+          "count": 0.0,
+          "key": "tech_doctrine_navy_size_1",
+          "kind": "tech",
+          "mult": 0.0,
+          "name": "Doctrine: Fleet Support"
+        },
+        {
+          "add": 20.0,
+          "count": 0.0,
+          "key": "tr_supremacy_adopt",
+          "kind": "tradition",
+          "mult": 0.0,
+          "name": "Supremacy Traditions"
+        },
+        {
+          "add": 0.0,
+          "count": 0.0,
+          "key": "councilor_distinguished_admiralty",
+          "kind": "council",
+          "mult": 0.04,
+          "name": "Lord High Admiral"
+        },
+        {
+          "add": 6.6,
+          "count": 3.3,
+          "key": "culture_worker",
+          "kind": "job",
+          "mult": 0.0,
+          "name": "Culture Worker"
+        }
+      ],
+      "unknown": []
+    },
+    "naval_capacity_max": 499.2240000000001,
     "naval_capacity_used": 280.0,
     "orbital_stations": [
       [

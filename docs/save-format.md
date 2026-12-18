@@ -88,6 +88,11 @@ player= { { name="unknown" country=0 } }
 In multiplayer the block has one entry per human player, in the save's order,
 each with its own `name` and `country`. The dashboard lists them all and asks
 once per campaign which one is yours; with no answer it shows the first.
+Every country listed here is human; difficulty bonuses go to the others.
+
+`ideologies = { ideologies = { ... } }` holds the galaxy's ideologies (tenets
+such as Readiness, which adds naval capacity to soldiers). It is empty when
+none have been founded.
 
 Database blocks used: `country`, `colony`, `planets.planet`, `pop_groups`,
 `pop_jobs`, `districts`, `zone_slots` (4.6 on), `zones`, `buildings`,
@@ -135,7 +140,8 @@ flag= {
 | `capital` | **ColonyId** of the capital. | Not a planet ID. |
 | `founder_species_ref` | SpeciesRef of the founder species. | |
 | `empire_size` | Empire size as shown in game. | |
-| `used_naval_capacity` | Naval capacity in use. | The **maximum** naval capacity is not stored anywhere in the save, so the export prints "not found in save". |
+| `used_naval_capacity` | Naval capacity in use. | The **maximum** is not stored anywhere in the save; the app works it out from the game files (see [Naval capacity](#naval-capacity-worked-out)). |
+| `navy_coverage` | Navy size ÷ empire sprawl, for the Power Projection and "Naval Coverage shortage" modifiers. | **Not** naval capacity used ÷ maximum, though it looks like it. |
 | `starbase_capacity_used`, `starbase_capacity` | Starbase capacity used / max. | |
 | `owned_planets` | **ColonyIds** of the empire's colonies. | Colony count = number of entries. |
 | `tradition_categories` | Adopted tradition trees. | Absent at game start. |
@@ -280,6 +286,37 @@ fleets_manager= { owned_fleets= { { fleet=0 } { fleet=1 } { fleet=2 } { fleet=3 
 
 FleetIds owned by the country. This list includes starbases, mining stations,
 research stations and observation posts, which are fleets too (see `fleet`).
+
+### Naval capacity, worked out
+
+Saves keep the naval capacity in use but not the maximum, so the app adds it
+up from the game files the way the game does:
+
+```
+max = (NAVAL_CAPACITY_BASE + Σ country_naval_cap_add)
+      × (1 + Σ country_naval_cap_mult)
+      × galaxy naval_capacity_mult            (clamped to 0 – NAVAL_CAPACITY_MAX)
+      − federation fleet contribution
+```
+
+| Source | Read from |
+|--------|-----------|
+| Base 50, maximum 9999 | `common/defines` `NAVAL_CAPACITY_BASE`, `NAVAL_CAPACITY_MAX`. |
+| Techs, traditions, ascension perks, civics, ethics, authority, policies, edicts, council and ruler traits | The same `country` fields the research speed uses. |
+| Jobs | Each worked job counts its workforce plus `bonus_workforce`, ÷ 100. Soldiers +4 (+1 with Ground Defense Planning, +1 for nomads, and more from bellicose councilors, Readiness and shipwright zones); civilians and bureaucrats +0.125 per step of Militarist; others from their `common/pop_jobs` `country_modifier` and `triggered_country_modifier`, inline scripts filled in. |
+| Starbase modules and buildings | `starbase_mgr.starbases[].modules` / `.buildings`, each module's `country_modifier` and `triggered_country_modifier` (Anchorage +5, +3 more beside a Naval Logistics Office). |
+| Planet buildings, megastructures | Their `country_modifier`. |
+| Difficulty | `galaxy.difficulty`: the AI gets `difficulty_<d>` (Captain +25%), humans `difficulty_<d>_player` (Cadet +50%, Civilian +100%). With `scaling` on, the AI's bonus grows from 0 at the start to full at `mid_game_start` (`scaling_mid`) or `end_game_start` (`scaling_late`) years in. |
+| Vacant naval council seat | `NAVAL_CAPACITY_NO_LEADER_PENALTY` (−25%). |
+| Federation | Member perks (`members_modifier`) and president perks (`leader_modifier`); the fleet contribution law (`federation_fleet_contribution_factor` 0.1 / 0.2 / 0.3) takes that share of the maximum, less any president discount. |
+
+Checked against the game: a 4.6.2 save from 2303 shows 529 in game, and the
+app works out 529 (525 if jobs left out their `bonus_workforce`).
+
+A bonus whose condition can't be settled from the save is left out and
+listed, so the maximum never includes a guess. Relics (Khan's Throne, Core of
+the Reckoning) and subject agreements that move naval capacity to the overlord
+aren't counted yet.
 
 ---
 
@@ -725,6 +762,19 @@ military 30, and hidden below. Empires you haven't met count as intel 0.
 
 `name`, `leader` (the president's CountryId), `members` and `associates`
 (CountryIds).
+
+```
+federation_progression = {
+    federation_type = "default_federation"
+    laws = { law_category_fleet_contribution = fleet_contribution_none ... }
+    perks = { { level = 1 type = "default_federation_passive" } { level = 2 type = "federation_fleet_size_1" } ... }
+}
+```
+
+`laws` maps each law category to the law in force, and `perks[].type` lists
+the perks unlocked so far (keys in `common/federation_perks`). The fleet
+contribution law sets how much naval capacity every member gives up to the
+federation fleet.
 
 ### agreements.agreements.&lt;id&gt;: overlords and subjects
 

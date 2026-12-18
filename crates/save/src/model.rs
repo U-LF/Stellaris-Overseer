@@ -64,6 +64,13 @@ pub struct Snapshot {
     /// `country.<player>.ruler`: the ruler, who also sits on the council.
     #[serde(default)]
     pub ruler: Option<LeaderId>,
+    /// Countries a human plays (the save's `player` block); every other empire is the AI.
+    #[serde(default)]
+    pub human_countries: Vec<u64>,
+    /// How many ideologies the galaxy has (`ideologies.ideologies`); with none,
+    /// no empire has ideology tenets.
+    #[serde(default)]
+    pub ideologies: usize,
     /// Every empire, federations, subject terms, pacts and wars.
     pub diplomacy: crate::extract::empires::Diplomacy,
     /// Things that could not be read, for the user to know.
@@ -145,8 +152,10 @@ pub struct Economy {
     pub empire_size: Option<f64>,
     pub colonies: usize,
     pub naval_capacity_used: Option<f64>,
-    /// Not stored in saves; kept for completeness (always None so far).
+    /// Not stored in saves (always None here); the report works it out with
+    /// `stellaris_techtree::naval`.
     pub naval_capacity_max: Option<f64>,
+
     pub starbase_capacity_used: Option<f64>,
     pub starbase_capacity_max: Option<f64>,
     pub num_pops: Option<f64>,

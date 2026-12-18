@@ -856,9 +856,14 @@ fn render_economy(
         );
         let _ = writeln!(
             o,
-            "- Naval capacity used/max: {} / {}",
+            "- Naval capacity used/max: {} / {}{}",
             f.opt(e.naval_capacity_used),
-            f.opt(e.naval_capacity_max)
+            f.opt(e.naval_capacity_max.map(|m| m.round())),
+            if e.naval.is_some() {
+                " (max worked out from the game files)"
+            } else {
+                ""
+            }
         );
         let _ = writeln!(
             o,

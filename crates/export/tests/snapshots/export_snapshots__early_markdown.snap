@@ -43,7 +43,7 @@ _Values are as recorded in the save, rounded to 1 decimal(s), unless a line says
 | Engineering Research | not found in save | 12.6 | 0 | +12.6 |
 
 - Empire size: 50 | Colonies: 1 | Pops: not found in save (sum over colonies: 4800)
-- Naval capacity used/max: 15 / not found in save
+- Naval capacity used/max: 15 / 59 (max worked out from the game files)
 - Starbase capacity used/max: 1 / 3
 - Orbital stations: Mining Station x4, Research Station x1
 

@@ -49,6 +49,13 @@ pub struct ModifierDefs {
     /// `potential` and fields. A leader trait's blocks are written in the
     /// leader's scope (`owner = { ... }` is the empire).
     pub triggered: BTreeMap<String, Vec<Triggered>>,
+    /// What things an empire holds many of add to the whole empire, by
+    /// `kind:key`: `job:` (`common/pop_jobs`, per job of 100 workforce),
+    /// `starbase_module:`, `starbase_building:`, `building:` (planet buildings)
+    /// and `megastructure:`. Their `country_modifier` and
+    /// `triggered_country_modifier` blocks, with inline scripts expanded.
+    #[serde(default)]
+    pub held: BTreeMap<String, HeldMods>,
 }
 
 /// One `triggered_*modifier` block.
@@ -56,6 +63,20 @@ pub struct ModifierDefs {
 pub struct Triggered {
     pub potential: Cond,
     pub fields: Fields,
+    /// `mult = <number>`: every field is multiplied by it.
+    #[serde(default)]
+    pub mult: Option<f64>,
+    /// `mult = value:...` or another script value that isn't a plain number:
+    /// the size can't be known from the files, so the block can't be counted.
+    #[serde(default)]
+    pub mult_script: Option<String>,
+}
+
+/// The empire-wide modifiers of one held thing (see [`ModifierDefs::held`]).
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct HeldMods {
+    pub fields: Fields,
+    pub triggered: Vec<Triggered>,
 }
 
 impl ModifierDefs {
@@ -161,8 +182,121 @@ impl ModifierDefs {
         }
         m.councilor_traits.retain(|_, f| !f.is_empty());
         m.triggered = cond;
+        for (dir, kind, blocks) in [
+            ("pop_jobs", "job", &["country_modifier"][..]),
+            (
+                "starbase_modules",
+                "starbase_module",
+                &["country_modifier"][..],
+            ),
+            (
+                "starbase_buildings",
+                "starbase_building",
+                &["country_modifier"][..],
+            ),
+            ("buildings", "building", &["country_modifier"][..]),
+            ("megastructures", "megastructure", &["country_modifier"][..]),
+            (
+                "federation_perks",
+                "federation_perk",
+                &["members_modifier"][..],
+            ),
+            (
+                "federation_perks",
+                "federation_president_perk",
+                &["leader_modifier"][..],
+            ),
+        ] {
+            read_held(&common, dir, kind, blocks, vars, warnings, &mut m.held);
+        }
         m
     }
+}
+
+/// See [`ModifierDefs::held`]: later files override earlier ones, as in the game.
+fn read_held(
+    common: &Path,
+    dir: &str,
+    kind: &str,
+    blocks: &[&str],
+    vars: &ScriptVars,
+    warnings: &mut Vec<String>,
+    into: &mut BTreeMap<String, HeldMods>,
+) {
+    for (_, doc) in load_dir(&common.join(dir), warnings) {
+        let local = vars.with_local(&doc);
+        for (key, raw) in definitions(&doc) {
+            let has_inline = raw.fields.iter().any(|f| f.key == "inline_script");
+            let expanded;
+            let b = if has_inline {
+                expanded = crate::script::expand_inline(raw, common);
+                &expanded
+            } else {
+                raw
+            };
+            let fields = sum_blocks(b, blocks, &local);
+            let triggered: Vec<Triggered> = b
+                .fields
+                .iter()
+                .filter(|f| f.key == "triggered_country_modifier")
+                .filter_map(|f| f.value.as_block())
+                .filter_map(|tb| triggered_block(tb, &local))
+                .collect();
+            let k = format!("{kind}:{key}");
+            if fields.is_empty() && triggered.is_empty() {
+                into.remove(&k);
+            } else {
+                into.insert(k, HeldMods { fields, triggered });
+            }
+        }
+    }
+}
+
+/// A `triggered_*modifier` block: its numbers (also those inside a nested
+/// `modifier = { }`), its `potential` and its `mult`.
+fn triggered_block(tb: &Block, local: &ScriptVars) -> Option<Triggered> {
+    let mut fields: Fields = Vec::new();
+    let mut put = |k: &str, v: f64| match fields.iter_mut().find(|(x, _)| x == k) {
+        Some(e) => e.1 += v,
+        None => fields.push((k.to_string(), v)),
+    };
+    let (mut mult, mut mult_script) = (None, None);
+    for g in &tb.fields {
+        match (g.key.as_str(), &g.value) {
+            ("potential", _) => {}
+            ("mult", v) => {
+                let raw = v.as_str().unwrap_or("");
+                match local.number(raw) {
+                    Some(n) => mult = Some(n),
+                    None => mult_script = Some(raw.to_string()),
+                }
+            }
+            ("modifier", v) => {
+                for h in v.as_block().map(|b| b.fields.as_slice()).unwrap_or(&[]) {
+                    if let Some(n) = h.value.as_str().and_then(|x| local.number(x)) {
+                        put(&h.key, n);
+                    }
+                }
+            }
+            (k, v) => {
+                if let Some(n) = v.as_str().and_then(|x| local.number(x)) {
+                    put(k, n);
+                }
+            }
+        }
+    }
+    if fields.is_empty() {
+        return None;
+    }
+    Some(Triggered {
+        potential: tb
+            .block("potential")
+            .map(Cond::from_block)
+            .unwrap_or(Cond::All(Vec::new())),
+        fields,
+        mult,
+        mult_script,
+    })
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -216,6 +350,8 @@ fn read(
                                 .map(|v| (g.key.clone(), v))
                         })
                         .collect(),
+                    mult: None,
+                    mult_script: None,
                 })
                 .filter(|t| !t.fields.is_empty())
                 .collect();

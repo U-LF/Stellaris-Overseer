@@ -44,7 +44,7 @@ _Values are as recorded in the save, rounded to 1 decimal(s), unless a line says
 | Minor Artifacts | 310 | 0 | 0 | 0 | 0 |
 
 - Empire size: 254 | Colonies: 6 | Pops: 15761
-- Naval capacity used/max: 280 / not found in save
+- Naval capacity used/max: 280 / 499 (max worked out from the game files)
 - Starbase capacity used/max: 8 / 8
 - Orbital stations: Mining Station x130, Observation Post x1, Research Station x22
 

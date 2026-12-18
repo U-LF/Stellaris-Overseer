@@ -147,7 +147,7 @@
   let lastHash = null;
   function writeHash() {
     let h;
-    if (S.overlay === 'copy' || S.overlay === 'galaxy') h = S.overlay;
+    if (S.overlay === 'copy' || S.overlay === 'galaxy' || S.overlay === 'naval') h = S.overlay;
     else if (S.view === 'economy') h = 'economy/' + S.res;
     else if (S.view === 'planets' && S.planet != null) h = 'planets/' + S.planet;
     else if (S.view === 'planets' && S.ptab === 'new') h = 'planets/new';
@@ -163,7 +163,7 @@
     const h = decodeURIComponent(location.hash.slice(1));
     const i = h.indexOf('/');
     const a = (i < 0 ? h : h.slice(0, i)).toLowerCase(), b = i < 0 ? '' : h.slice(i + 1);
-    if (a === 'copy' || a === 'galaxy') { if (initial || !S.view) go('overview', {noHash: true}); openOverlay(a); return; }
+    if (a === 'copy' || a === 'galaxy' || a === 'naval') { if (initial || !S.view) go('overview', {noHash: true}); openOverlay(a); return; }
     if (a === 'saves') { go(S.view || 'overview'); if (MF.ctl) MF.ctl.open('save'); return; }
     if (S.overlay && S.overlay !== 'help') closeOverlay(true);
     if (a === 'economy') { if (b && resList().some(r => r.key === b)) { S.res = b; LS.res = b; saveLS(); S.stale.add('economy'); } go('economy'); return; }
@@ -407,6 +407,7 @@
     if (name === 'copy') { renderCopy(); refreshCopy(); }
     else if (name === 'help') renderHelp();
     else if (name === 'galaxy') MF.renderGalaxy();
+    else if (name === 'naval') MF.renderNaval();
     else if (name === 'ed') MF.ed.render();
     showWin(name);
     writeHash();

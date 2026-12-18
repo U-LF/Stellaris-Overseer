@@ -161,6 +161,12 @@ pub struct FederationRecord {
     pub leader: Option<CountryId>,
     pub members: Vec<CountryId>,
     pub associates: Vec<CountryId>,
+    /// `federation_progression.perks[].type`
+    #[serde(default)]
+    pub perks: Vec<String>,
+    /// `federation_progression.laws`: the law chosen in each category.
+    #[serde(default)]
+    pub laws: Vec<String>,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -381,6 +387,21 @@ pub fn diplomacy(gs: &Gamestate, ctx: &Ctx, player: CountryId) -> Result<Diploma
                 leader: opt_id(&f, "leader").map(CountryId),
                 members: country_ids(f.block("members")),
                 associates: country_ids(f.block("associates")),
+                perks: f
+                    .path_block(&["federation_progression", "perks"])
+                    .map(|p| p.item_blocks().filter_map(|b| b.string("type")).collect())
+                    .unwrap_or_default(),
+                laws: f
+                    .path_block(&["federation_progression", "laws"])
+                    .map(|l| {
+                        l.fields
+                            .iter()
+                            .filter_map(|x| {
+                                x.value.as_str().map(|v| v.trim_matches('"').to_string())
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default(),
             });
         }
     }

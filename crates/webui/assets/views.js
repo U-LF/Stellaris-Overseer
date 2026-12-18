@@ -17,6 +17,43 @@
   MF.techMark = (s, cls) => `<i class="lgn s-${s}${cls ? ' ' + cls : ''}" aria-hidden="true"><b class="sg">${SG[s] || ''}</b></i>`;
 
   // ======================================================================== OVERVIEW
+  // the naval capacity tile opens how its maximum adds up
+  const nvTile = e => e.naval
+    ? ` data-act="overlay:naval" role="button" tabindex="0" title="How the maximum adds up"`
+    : ` title="${e.naval_capacity_max == null ? 'Maximum ' + H.NF : ''}"`;
+
+  // ---- naval capacity window: used against the maximum, and what makes the maximum
+  MF.renderNaval = function () {
+    const w = $('#w-naval'), e = (S.st.report.economy || {}), n = e.naval;
+    if (!n) { w.innerHTML = `${MF.winTitle('MILITARY', 'NAVAL CAPACITY')}<div class="wb" data-autofocus tabindex="-1"><div class="empty">Not worked out for this save</div></div>`; return; }
+    const used = e.naval_capacity_used, over = used != null && used > n.max;
+    const pct = v => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${A.num(Math.abs(v) * 100, 0)}%`;
+    const add = v => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${A.num(Math.abs(v), Math.abs(v) < 10 && v % 1 ? 1 : 0)}`;
+    const counted = k => ['job', 'starbase_module', 'starbase_building', 'building', 'megastructure'].includes(k);
+    const cnt = s => counted(s.kind) && s.count ? `<small>×${A.num(s.count, s.count % 1 ? 1 : 0)}</small>` : '';
+    const why = s => s.kind === 'difficulty' && s.count < 1 ? ` title="${esc(`The AI's difficulty bonus grows over time: ${A.num(s.count * 100, 0)}% of it so far`)}"` : '';
+    const flat = n.sources.filter(s => s.add && s.kind !== 'base' && s.kind !== 'federation_fleet');
+    const mul = n.sources.filter(s => s.mult);
+    const fed = n.sources.find(s => s.kind === 'federation_fleet');
+    const mf = Math.max(...flat.map(s => Math.abs(s.add)), 1), mm = Math.max(...mul.map(s => Math.abs(s.mult)), 0.01);
+    const rows = (list, val, m, fmt) => list.map(s => `<div class="row"${why(s)}><span class="nm" title="${esc(s.name)}">${esc(s.name)}${cnt(s)}</span>${H.bar(Math.abs(val(s)) / m, val(s) < 0 ? 'hot' : '')}<span class="v">${fmt(val(s))}</span></div>`).join('');
+    const eq = [`<span><i>BASE</i>${A.num(n.base, 0)}</span>`, '+', `<span><i>ADDED</i>${A.num(n.add, 0)}</span>`, '×', `<span><i>BONUS</i>${A.num((1 + n.mult) * 100, 0)}%</span>`];
+    if (n.galaxy_mult !== 1) eq.push('×', `<span><i>GALAXY</i>${A.num(n.galaxy_mult * 100, 0)}%</span>`);
+    if (fed) eq.push('−', `<span title="${esc(fed.name)}"><i>FEDERATION</i>${A.num(-fed.add, 0)}</span>`);
+    eq.push('=', `<b>${A.num(n.max, 0)}</b>`);
+    const body = `<div class="nvh${over ? ' over' : ''}">
+        <div class="ro"><b>${H.n(used)}<small>/ ${A.num(n.max, 0)}</small></b><span>${over ? 'Over the maximum' : 'Used of the maximum'}</span></div>
+        ${H.bar(used != null ? used / n.max : 0, over ? 'hot' : '')}
+      </div>
+      <div class="nveq">${eq.join('')}</div>
+      <div class="nvc">
+        <section><div class="sub">ADDED<span class="r">${add(n.add)}</span></div><div class="cnt">${rows(flat, s => s.add, mf, add) || '<div class="empty">Nothing yet</div>'}</div></section>
+        <section><div class="sub">BONUS<span class="r">${pct(n.mult)}</span></div><div class="cnt">${rows(mul, s => s.mult, mm, pct) || '<div class="empty">None</div>'}</div></section>
+      </div>
+      ${n.unknown.length ? `<div class="nvu" title="${esc(n.unknown.join('\n'))}">${n.unknown.length} more ${n.unknown.length === 1 ? 'bonus depends' : 'bonuses depend'} on things the save doesn't record, so ${n.unknown.length === 1 ? "it isn't" : "they aren't"} counted</div>` : ''}`;
+    w.innerHTML = `${MF.winTitle('MILITARY', 'NAVAL CAPACITY', 'WORKED OUT FROM THE GAME FILES')}<div class="wb" data-autofocus tabindex="-1">${body}</div>`;
+  };
+
   function overview(el, st) {
     const r = st.report, h = r.header, e = r.economy || {}, fl = r.fleets, pl = r.planets || [];
     const out = ['<div class="ov">'];
@@ -44,7 +81,7 @@
         <div class="ro"><b>${H.n(e.colonies)}</b><span>Colonies</span></div>
         <div class="ro"><b>${H.sh(e.total_pops != null ? e.total_pops : e.pops_sum_of_planets)}</b><span>Pops</span></div>
         <div class="ro"><b>${r.starbases ? H.n(r.starbases.outpost_count) : H.na()}</b><span>Outposts</span></div>
-        <div class="ro w" title="${nvM == null ? 'Maximum ' + H.NF : ''}"><b>${cap(nvC, nvM)}</b><span>Naval capacity</span>${nvM ? H.bar(nvC / nvM, nvC > nvM ? 'hot' : '') : ''}</div>
+        <div class="ro w"${nvTile(e)}><b>${cap(nvC, nvM)}</b><span>Naval capacity${e.naval ? ' ▸' : ''}</span>${nvM ? H.bar(nvC / nvM, nvC > nvM ? 'hot' : '') : ''}</div>
         <div class="ro w"><b>${cap(sbC, sbM)}</b><span>Starbase capacity</span>${sbM ? H.bar(sbC / sbM, sbC > sbM ? 'hot' : '') : ''}</div>
       </div>
       ${r.galaxy ? `<button class="gsx" data-act="overlay:galaxy" title="Game setup (G)"><span>GAME SETUP</span><b>${esc(MF.galaxySummary(st) || '')}</b><i>▸</i></button>` : ''}
@@ -197,7 +234,7 @@
       <div class="ro"><b>${H.n(e.colonies)}</b><span>Colonies</span></div>
       <div class="ro"><b>${H.sh(e.total_pops != null ? e.total_pops : e.pops_sum_of_planets)}</b><span>Pops</span></div>
       <div class="ro"><b>${r.starbases ? H.n(r.starbases.outpost_count) : H.na()}</b><span>Outposts</span></div>
-      <div class="ro" title="${e.naval_capacity_max == null ? 'Maximum ' + H.NF : ''}"><b>${cap(e.naval_capacity_used, e.naval_capacity_max)}</b><span>Naval cap.</span></div>
+      <div class="ro"${nvTile(e)}><b>${cap(e.naval_capacity_used, e.naval_capacity_max)}</b><span>Naval cap.${e.naval ? ' ▸' : ''}</span></div>
       <div class="ro"><b>${cap(e.starbase_capacity_used, e.starbase_capacity_max)}</b><span>Starbase cap.</span></div>
     </div>${os.length ? `<div class="sub">ORBITAL STATIONS</div><div class="cnt">${os.map(o => `<div class="row"><span class="nm" style="color:var(--t2)">${esc(o.name)}</span>${H.bar(o.count / om)}<span class="v b1">${A.num(o.count, 0)}</span></div>`).join('')}</div>` : ''}</section>`;
     return [ed, emp];
@@ -381,7 +418,7 @@
       <div class="ro key"><b title="${fl ? A.num(fl.total_military_power, 0) : ''}">${fl ? H.sh(fl.total_military_power) : H.na()}</b><span>Total fleet power</span></div>
       <div class="ro"><b>${mil.length}</b><span>Military fleets</span></div>
       <div class="ro"><b>${ships}</b><span>Warships</span></div>
-      <div class="ro" title="${nvM == null ? 'Maximum ' + H.NF : ''}"><b>${H.n(nvC)}<small>/ ${nvM == null ? `<span class="na" title="${H.NF}">–</span>` : A.num(nvM, 0)}</small></b><span>Naval capacity</span>${nvM ? H.bar(nvC / nvM, nvC > nvM ? 'hot' : '') : ''}</div>
+      <div class="ro"${nvTile(e)}><b>${H.n(nvC)}<small>/ ${nvM == null ? `<span class="na" title="${H.NF}">–</span>` : A.num(nvM, 0)}</small></b><span>Naval capacity${e.naval ? ' ▸' : ''}</span>${nvM ? H.bar(nvC / nvM, nvC > nvM ? 'hot' : '') : ''}</div>
       <div class="ro"><b>${sb ? bases.length : H.na()}</b><span>Starbases</span></div>
       <div class="ro"><b>${sb ? H.n(sb.outpost_count) : H.na()}</b><span>Outposts</span></div>
     </div>`));
