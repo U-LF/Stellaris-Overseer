@@ -555,8 +555,9 @@ fn map_json(
         }),
         Err(e) => {
             tracing::warn!("galaxy map: {e:#}");
-            let err = json!({ "error": format!("The galaxy could not be read from this save: {e}") })
-                .to_string();
+            let err =
+                json!({ "error": format!("The galaxy could not be read from this save: {e}") })
+                    .to_string();
             [err.clone(), err.clone(), err]
         }
     }

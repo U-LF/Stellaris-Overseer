@@ -226,7 +226,11 @@ impl Ctx<'_> {
     pub fn fleet_text(&self, ids: &[u64], total: f64) -> String {
         let allies = if ids.len() > 1 { " with allies" } else { "" };
         match self.side_word(ids, total).as_deref() {
-            None => format!("Fleet {}{allies}: {}% of yours", k(total), pct(total, self.our_power)),
+            None => format!(
+                "Fleet {}{allies}: {}% of yours",
+                k(total),
+                pct(total, self.our_power)
+            ),
             Some("Unknown") => format!("Fleet{allies} unknown: {}", self.unknown_why()),
             Some(w) => format!("Fleet{allies} {} ({w})", fog::meaning(w)),
         }
@@ -702,7 +706,13 @@ fn build_from(
             stubs: f
                 .stubs
                 .iter()
-                .map(|(s, p)| (*s, (p[0] * 100.0).round() / 100.0, (p[1] * 100.0).round() / 100.0))
+                .map(|(s, p)| {
+                    (
+                        *s,
+                        (p[0] * 100.0).round() / 100.0,
+                        (p[1] * 100.0).round() / 100.0,
+                    )
+                })
                 .collect(),
         }),
     }

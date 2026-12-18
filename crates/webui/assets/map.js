@@ -61,6 +61,10 @@
     d.jumps = new Map(d.mine.map(i => [i, 0]));
     const q = [...d.mine];
     while (q.length) { const i = q.shift(); for (const [t] of d.adj.get(i)) if (!d.jumps.has(t)) { d.jumps.set(t, d.jumps.get(i) + 1); q.push(t); } }
+    // wormholes, nearest first: both ends of one wear the same number, on the map and in the Gates list
+    const wd = i => d.jumps.has(i) ? d.jumps.get(i) : 99;
+    d.wormPairs = d.gates.worm.filter(w => d.sys.has(w.a) && d.sys.has(w.b))
+      .sort((a, b) => Math.min(wd(a.a), wd(a.b)) - Math.min(wd(b.a), wd(b.b))).map((w, i) => Object.assign({}, w, {n: i + 1}));
     // everything a system makes: colonies + stations + megastructures
     d.makes = new Map();
     for (const [i, x] of d.sxBy) { const m = Object.assign({}, x.out || {}); d.makes.set(i, m); }
@@ -442,8 +446,8 @@
         <pattern id="lv-watch" class="cpat" data-rot="0" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.05" fill="var(--ink)" fill-opacity=".42"/></pattern>
         <pattern id="hatch-risk" class="cpat" data-rot="45" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--bone2)" fill-opacity=".0"/><path d="M0 0V6" stroke="var(--gold-ink)" stroke-width="2.2"/></pattern>
         <pattern id="hatch-lost" class="cpat" data-rot="-45" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><path d="M0 0V6" stroke="var(--red)" stroke-width="2.2"/></pattern></defs>
-      <g class="root"><g class="l-neb"></g><g class="l-terr"></g><g class="l-zone"></g><g class="l-fog"></g><g class="l-lanes"></g><g class="l-pol"></g><g class="l-route"></g><g class="l-stars"></g><g class="l-over"></g><g class="l-elabel"></g>
-      <g class="l-sel"></g><g class="l-forts"></g><g class="l-names"></g><g class="l-labels"></g><g class="l-pin"></g><g class="l-hov"></g></g></svg>
+      <g class="root"><g class="l-neb"></g><g class="l-terr"></g><g class="l-zone"></g><g class="l-fog"></g><g class="l-lanes"></g><g class="l-pol"></g><g class="l-route"></g><g class="l-stars"></g><g class="l-plate"></g><g class="l-over"></g><g class="l-elabel"></g>
+      <g class="l-sel"></g><g class="l-forts"></g><g class="l-names"></g><g class="l-labels"></g><g class="l-pin"></g><g class="l-pips"></g><g class="l-hov"></g><g class="l-whot"></g><g class="l-fan"></g><g class="l-meas"></g></g></svg>
       <div class="g-tip" role="tooltip"></div>
       <div class="g-zoom"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button><button data-z="home" aria-label="Whole galaxy">⌂</button><button data-z="me" aria-label="Your space" class="me">YOU</button>
         <button data-z="names" class="nm" aria-pressed="false" title="Show every system name">ABC</button></div>
@@ -482,10 +486,40 @@
     }
     G('terr').innerHTML = `<defs>${masks}</defs>` + th;
     G('elabel').innerHTML = labels.sort((a, b) => b.n - a.n).map(L => `<g class="mk el lv-${L.lv}" data-n="${L.n}" data-le="${L.e}" style="--ec:${L.c}" transform="translate(${L.x.toFixed(1)} ${L.y.toFixed(1)})"><g class="sc"><text class="elb">${esc(shortName(L.name))}</text>${L.lv === 'fortify' || L.lv === 'watch' ? `<text class="elt" y="12">${L.lv === 'fortify' ? 'FORTIFY AGAINST' : 'WATCH'}</text>` : ''}${subOf.has(String(L.e)) ? `<text class="els" y="12">SUBJECT OF ${esc(shortName(X.empName(subOf.get(String(L.e)))).toUpperCase())}</text>` : ''}</g></g>`).join('');
-    let lp = '';
-    for (const [a, b] of d.edges) { const P = d.sys.get(a), Q = d.sys.get(b); lp += `M${P.x} ${P.y}L${Q.x} ${Q.y}`; }
     const arc = (a, b, bend) => { const P = d.sys.get(a), Q = d.sys.get(b), f = bend == null ? .2 : bend; return `M${P.x} ${P.y}Q${(P.x + Q.x) / 2 - (Q.y - P.y) * f} ${(P.y + Q.y) / 2 + (Q.x - P.x) * f} ${Q.x} ${Q.y}`; };
-    G('lanes').innerHTML = `<path class="ln" d="${lp}"/><path class="wh" d="${d.links.filter(w => d.sys.has(w.a) && d.sys.has(w.b)).map(w => arc(w.a, w.b)).join('')}"/>`;
+    /* a wormhole's arc, bowed away from the galaxy's middle so it stays clear of the busy centre */
+    const GCX = d.systems.reduce((a, s) => a + s.x, 0) / d.systems.length, GCY = d.systems.reduce((a, s) => a + s.y, 0) / d.systems.length;
+    const bow = (a, b) => {
+      const P = d.sys.get(a), Q = d.sys.get(b); if (!P || !Q) return '';
+      const mx = (P.x + Q.x) / 2, my = (P.y + Q.y) / 2; let nx = -(Q.y - P.y) * .22, ny = (Q.x - P.x) * .22;
+      if (Math.hypot(mx + nx - GCX, my + ny - GCY) < Math.hypot(mx - nx - GCX, my - ny - GCY)) { nx = -nx; ny = -ny; }
+      return `M${P.x} ${P.y}Q${(mx + nx).toFixed(1)} ${(my + ny).toFixed(1)} ${Q.x} ${Q.y}`;
+    };
+    /* hyperlanes the way the game draws them: a soft glow under a thin line, stopping short of the stars. Your own lanes are
+       stronger and lanes into borders closed to you are red and broken. In the Gates and All layers a lane between two Hyper
+       Relays is a thick teal relay lane (broken where it runs into closed borders), so those relays need no triangle. */
+    let lanesFor = null, relayLaned = new Set();
+    function lanes(strong) {
+      if (lanesFor === strong) return;
+      lanesFor = strong;
+      const relay = strong ? new Set(d.gates.relay || []) : new Set();
+      relayLaned = new Set();
+      const seg = (P, Q) => {
+        const dx = Q.x - P.x, dy = Q.y - P.y, L = Math.hypot(dx, dy) || 1, gap = Math.min(2.6, L * .3), ux = dx / L * gap, uy = dy / L * gap;
+        return `M${(P.x + ux).toFixed(1)} ${(P.y + uy).toFixed(1)}L${(Q.x - ux).toFixed(1)} ${(Q.y - uy).toFixed(1)}`;
+      };
+      let base = '', own = '', rl = '', rlc = '', cl = '';
+      for (const [a, b] of d.edges) {
+        const P = d.sys.get(a), Q = d.sys.get(b), s = seg(P, Q);
+        const shut = [P.o, Q.o].some(o => o != null && !X.isMe(o) && d.closedSet.has(String(o)));
+        if (relay.has(a) && relay.has(b)) { if (shut) rlc += s; else rl += s; relayLaned.add(a); relayLaned.add(b); }
+        else if (shut) cl += s;
+        else if (X.isMe(P.o) && X.isMe(Q.o)) own += s;
+        else base += s;
+      }
+      const two = (cls, pd) => pd ? `<path class="${cls} pl-under" d="${pd}"/><path class="${cls} pl-over" d="${pd}"/>` : '';
+      G('lanes').innerHTML = two('pl-base', base) + two('pl-mine', own) + two('pl-relay', rl) + (rlc ? `<path class="pl-relayc" d="${rlc}"/>` : '') + (cl ? `<path class="pl-closed" d="${cl}"/>` : '');
+    }
     /* unexplored: the game shows the stars but not their lanes. A lane out of a system you know fades out halfway */
     if (d.fog) G('fog').innerHTML = `<path class="stub" d="${d.fog.stubs.map(([i, x, y]) => { const P = d.sys.get(i); if (!P) return ''; return `M${P.x} ${P.y}L${(P.x + (x - P.x) * .45).toFixed(1)} ${(P.y + (y - P.y) * .45).toFixed(1)}`; }).join('')}"/>`
       + fogPts.map(p => `<circle class="uk" cx="${p[0]}" cy="${p[1]}" r="1"/>`).join('');
@@ -557,6 +591,7 @@
     // ---------------------------------------------------------------- what each layer draws on its own
     function overlay() {
       const lay = layer, on = n => lay === n || lay === 'all';
+      lanes(lay === 'gates' || lay === 'all');
       svg.setAttribute('class', `g-svg m-${BASE[lay]} lay-${lay}${sel ? ' has-sel' : ''}${namesOn ? ' names' : ''}`);
       let o = '', pol = '', zone = '';
       const lab = new Set();
@@ -634,8 +669,10 @@
       if (on('gates')) {
         for (const g of d.gates.lgate) o += at(g.sys, `<circle class="gb" r="8"/><g class="gi">${GL.lgate}</g>`, 'gate lg', `data-gate="lgate" data-sys="${g.sys}"`);
         for (const g of d.gates.gateway) o += at(g.sys, `<circle class="gb" r="8"/><g class="gi">${GL.gateway}</g>`, 'gate gw' + (g.ruined ? ' ruined' : ''), `data-gate="gateway" data-sys="${g.sys}"`);
-        if (lay === 'gates') for (const i of d.gates.relay) o += at(i, `<g class="gi">${GL.relay}</g>`, 'gate rl', `data-gate="relay" data-sys="${i}"`);
-        for (const w of d.links) if (d.sys.has(w.a) && d.sys.has(w.b)) o += at(w.a, `<circle class="we" r="4"/>`, 'gate wend', `data-gate="worm" data-sys="${w.a}"`) + at(w.b, `<circle class="we" r="4"/>`, 'gate wend', `data-gate="worm" data-sys="${w.b}"`);
+        // a relay already shown by its relay lane needs no triangle: only a lone one keeps it
+        if (lay === 'gates') for (const i of d.gates.relay) if (!relayLaned.has(i)) o += at(i, `<g class="gi">${GL.relay}</g>`, 'gate rl', `data-gate="relay" data-sys="${i}"`);
+        // both ends of a wormhole wear its number; pointing at one draws the way through
+        d.wormPairs.forEach((w, n) => { for (const i of [w.a, w.b]) o += at(i, `<circle class="we" r="7"/><text class="pnum" y="3.3">${w.n}</text>`, 'gate wend', `data-gate="worm" data-sys="${i}" data-pair="${n}"`); });
       }
       // the pick: zones that fall between the lines
       if (sel && sel.zone && sel.zone.length) zone += `<path class="zn ${sel.zoneKind}" d="${cellPath(sel.zone)}"/>`;
@@ -674,7 +711,7 @@
       for (const i of S.backup || []) { h += at(i, `<path class="sh" d="${SHIELD}" transform="translate(0 -13) scale(1.1)"/><text y="-11.2">2</text>`, 'plan bk', `data-sys="${i}"`); lab.add(i); }
       for (const i of S.nogo || []) { h += at(i, `<g class="gi">${GL.nogo}</g>`, 'spot sp-nogo', `data-spot="nogo" data-sys="${i}"`); lab.add(i); }
       for (const p of S.spots || []) { h += at(p.sys, `<circle class="sb" r="10"/><g class="gi">${GL[p.kind] || ''}</g>`, 'spot sp-' + p.kind, `data-spot="${p.kind}" data-sys="${p.sys}"${p.label ? ` data-label="${esc(p.label)}"` : ''}`); if (!['lgate', 'rim'].includes(p.kind)) lab.add(p.sys); }
-      for (const [a, b] of S.links || []) h = `<path class="wh hot" d="${arc(a, b)}"/>` + h;
+      for (const [a, b] of S.links || []) h = `<path class="wh hot" d="${bow(a, b)}"/>` + h;
       for (const i of S.forts || []) lab.add(i);
       G('sel').innerHTML = h;
       // the way there
@@ -757,9 +794,12 @@
       ['lgate', () => mkIn('.gate.lg'), null, 'L-Gate'],
       ['gw', () => mkIn('.gate.gw:not(.ruined)'), null, 'Gateway'],
       ['gwr', () => mkIn('.gate.gw.ruined'), null, 'Ruined gateway'],
-      ['relay', () => mkIn('.gate.rl'), null, 'Hyper Relay'],
-      ['worm', () => lineIn('.wh.hot') || ((layer === 'gates' || layer === 'all') && lineIn('.l-lanes .wh')), ln(['wh']), 'Wormhole'],
-      ['wend', () => mkIn('.gate.wend'), null, 'Wormhole end'],
+      ['rlane', () => lineIn('.l-lanes .pl-relay'), ln(['pl-relay pl-under', 'pl-relay pl-over']), 'Relay lane'],
+      ['rlanec', () => lineIn('.l-lanes .pl-relayc'), ln(['pl-relayc']), 'Relay lane, closed to you'],
+      ['relay', () => mkIn('.gate.rl'), null, 'Lone Hyper Relay'],
+      ['worm', () => lineIn('.wh.hot'), ln(['wh hot']), 'Wormhole'],
+      ['wend', () => mkIn('.gate.wend'), null, 'Wormhole end (both ends share a number)'],
+      ['closed', () => lineIn('.l-lanes .pl-closed'), ln(['pl-closed']), 'Closed to you'],
       ...Object.keys(KEYNAME).map(kk => ['sp-' + kk, () => mkIn('.spot.sp-' + kk), null, KEYNAME[kk]])
     ];
     const base = () => BASE[layer];
@@ -767,7 +807,7 @@
        overlaps at this zoom still count: they come back as you zoom in. */
     const drawn = el => {
       const r = el.getBoundingClientRect(); if (r.width + r.height <= 0) return false;
-      const gone = !!el.closest('.gone');
+      const gone = !!el.closest('.sk-gone');
       for (let n = el; n && n !== svg; n = n.parentNode) { const cs = getComputedStyle(n); if (cs.display === 'none' || +cs.opacity < .05 || (!gone && cs.visibility === 'hidden')) return false; }
       return true;
     };
@@ -782,9 +822,10 @@
     /* a mark's icon: the mark itself, copied out of the map without its zoom scaling or overlap shifts */
     function markIcon(el) {
       const sc = el.querySelector(':scope > .sc'); if (!sc) return '';
-      const cls = el.getAttribute('class').replace(/\b(gone|mini|hot|mk)\b/g, ' ').replace(/\s+/g, ' ').trim();
-      const inner = sc.innerHTML.replace(/<text class="(bd|lb)[^"]*"[^>]*>[^<]*<\/text>/g, '');
-      return `<svg class="k-ic" data-fit><g class="${cls}" style="${(el.getAttribute('style') || '').replace(/--o[xy]:[^;]*;?/g, '')}">${inner}</g></svg>`;
+      const cls = el.getAttribute('class').replace(/\b(sk-lead|sk-dot|sk-gone|sk|hot|mk)\b/g, ' ').replace(/\s+/g, ' ').trim();
+      // a wormhole end shows # in the key, not one wormhole's number
+      const inner = sc.innerHTML.replace(/<text class="(bd|lb)[^"]*"[^>]*>[^<]*<\/text>/g, '').replace(/(<text class="pnum"[^>]*>)[^<]*/g, '$1#');
+      return `<svg class="k-ic" data-fit><g class="${cls}" style="${(el.getAttribute('style') || '').replace(/--(o[xy]|ms):[^;]*;?/g, '')}">${inner}</g></svg>`;
     }
     let kt = 0, keySig = '';
     function key() {
@@ -824,40 +865,168 @@
 
     // ---------------------------------------------------------------- pan / zoom
     function px() { const r = svg.getBoundingClientRect(); return Math.min(r.width / VB[2], r.height / VB[3]) || 1; }
-    function apply() { root.setAttribute('transform', `translate(${tx} ${ty}) scale(${k})`); svg.querySelectorAll('.cpat').forEach(p => p.setAttribute('patternTransform', `scale(${(1 / k).toFixed(4)}) rotate(${p.dataset.rot})`)); svg.style.setProperty('--ik', 1 / (k * px())); svg.classList.toggle('z2', k >= 2.2); svg.classList.toggle('z4', k >= 4); relayout(false); }
+    function apply() { root.setAttribute('transform', `translate(${tx} ${ty}) scale(${k})`); svg.querySelectorAll('.cpat').forEach(p => p.setAttribute('patternTransform', `scale(${(1 / k).toFixed(4)}) rotate(${p.dataset.rot})`)); svg.style.setProperty('--ik', 1 / (k * px())); svg.classList.toggle('z2', k >= 2.2); svg.classList.toggle('z4', k >= 4); atlasZoom(); relayout(false); }
     const PR = {you: 0, fortify: 1, watch: 2, ignore: 3};
     const hit = (a, b, m) => a.left < b.right + m && a.right > b.left - m && a.top < b.bottom + m && a.bottom > b.top - m;
     const ovl = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
     const area = r => Math.max(1, (r.right - r.left) * (r.bottom - r.top));
     const sysOf = el => { const m = /translate\(([-\d.e]+) ([-\d.e]+)\)/.exec(el.getAttribute('transform') || ''); return m ? [+m[1], +m[2]] : null; };
-    /* ---------- marks: the ones that share a system sit side by side in a row above the star; rings stay round the star.
-       Then, most important first, any mark that would cover one already placed shrinks to a dot (it grows back as you zoom in). */
+    /* ---------- marks that share a system sit side by side on one small plate above the star, its tick pointing at the star;
+       rings stay round the star. Where a plate would cover marks already placed, the most important mark stays with a
+       coloured pip for each other one; where even that would cover them it shrinks to a dot, else it hides (pointing at the
+       star shows them all). Worked out once for each zoom step over the whole map, most important first, so moving the map
+       never changes what shows. */
     const RINGS = '.take,.mega,.pinm,.resb,.resu,.capm';
     const BADGES = '.l-over .mk, .l-forts .mk, .l-sel .mk, .l-pin .mk';
-    const RANK = [['.fight', 0], ['.wb', 0], ['.pb', 1], ['.kb', 2], ['.l-sel .spot', 1], ['.l-sel .plan', 1], ['.fp.now', 2], ['.fort.hot', 2], ['.mon.o-lose', 3], ['.fort', 4], ['.mgm.mine', 4], ['.mgm.v-good', 5], ['.mgm.v-waste', 5],
+    const RANK = [['.fight', 0], ['.wb', 0], ['.pb', 1], ['.kb', 2], ['.l-sel .spot', 1], ['.l-sel .plan', 1], ['.fp.now', 2], ['.fort.hot', 2], ['.mon.o-lose', 3], ['.fort', 4],
+      ['.mgm.mine.v-good', 4], ['.mgm.mine.v-ok', 4.2], ['.mgm.mine.v-waste', 4.4], ['.mgm.mine', 4.6], ['.mgm.v-good', 5], ['.mgm.v-waste', 5],
       ['.mon.o-close', 5], ['.mon.o-win', 6], ['.gate.lg', 7], ['.gate.gw', 7], ['.fp.over', 7], ['.fp.ev', 8], ['.mgm.v-ok', 8], ['.gate.wend', 9], ['.mgm', 10], ['.mon.o-calm', 11], ['.gate.rl', 12], ['.mk', 13]];
-    const rank = el => RANK.find(([q]) => el.matches(q))[1];
-    function slotMarks() {
-      const by = new Map();
+    const rank = el => (RANK.find(([q]) => el.matches(q)) || [0, 13])[1];
+    const TIERS = [0.9, 1.5, 2.3, 3.5, 5.5, 8.5, 13];
+    const tierOf = kk => { let t = 0; TIERS.forEach((T, i) => { if (kk >= T * .999) t = i; }); return t; };
+    const kxy = (x, y) => Math.round(x * 10) + ',' + Math.round(y * 10);
+    const sysAt = new Map(d.systems.map(s => [kxy(s.x, s.y), s.id]));
+    const DOT = .48;
+    // boxes as {l, t, r, b}, in screen px around a mark's own spot
+    const bx = b => ({l: b.x, t: b.y, r: b.x + b.width, b: b.y + b.height});
+    const bMove = (r, x, y) => ({l: r.l + x, r: r.r + x, t: r.t + y, b: r.b + y});
+    const bArea = r => Math.max(1, (r.r - r.l) * (r.b - r.t));
+    const bOvl = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
+    /* the colour a mark reads as: its most colourful fill or stroke, else its lightest */
+    function tint(el) {
+      let best = null, bs = -1;
+      for (const sh of el.querySelectorAll('.sc path, .sc circle, .sc rect, .sc polygon')) {
+        const cs = getComputedStyle(sh);
+        for (const v of [cs.fill, cs.stroke]) {
+          const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/.exec(v || ''); if (!m || m[4] === '0') continue;
+          const c = [+m[1], +m[2], +m[3]], sat = Math.max(...c) - Math.min(...c), lum = (c[0] + c[1] + c[2]) / 3;
+          const score = sat > 40 ? 1000 + sat : lum;
+          if (score > bs) { bs = score; best = v; }
+        }
+      }
+      return best || 'var(--ink2)';
+    }
+    /* one row of marks centred on (cx, cy), each in a slot as wide as the mark */
+    function row(items, cx, cy) {
+      const ws = items.map(o => Math.min(24, o.b.width)), tot = ws.reduce((a, w) => a + w, 0) + 3 * (items.length - 1);
+      let x = cx - tot / 2;
+      return items.map((o, i) => { const c = {x: x + ws[i] / 2, y: cy}; x += ws[i] + 3; return c; });
+    }
+    // the shift that puts a mark's middle on c, at scale sc
+    const centreOn = (o, c, sc) => ({x: c.x / sc - (o.b.x + o.b.width / 2), y: c.y / sc - (o.b.y + o.b.height / 2)});
+    // the plate may slide sideways by dx when something is in the way; its pointer stays on the star
+    function stripGeom(g, dx = 0) {
+      const h = Math.max(...g.map(o => Math.min(24, o.b.height))), pos = row(g, dx, -10 - h / 2);
+      const w = g.reduce((a, o) => a + Math.min(24, o.b.width), 0) + 3 * (g.length - 1) + 8;
+      return {pos, plate: {l: dx - w / 2, r: dx + w / 2, t: -14 - h, b: -6}};
+    }
+    const SLIDE = [0, -.5, .5, -1, 1];
+    /* the most important mark where it always sits, with a pip under it for each other one */
+    function leadGeom(g) {
+      const lb = bx(g[0].b), n = g.length - 1;
+      if (!n) return {box: lb};
+      const cx = (lb.l + lb.r) / 2, y = Math.max(lb.b, 1) + 5, pips = g.slice(1).map((o, i) => ({x: cx + (i - (n - 1) / 2) * 8, y}));
+      return {pips, box: {l: Math.min(lb.l, pips[0].x - 4.5), r: Math.max(lb.r, pips[n - 1].x + 4.5), t: lb.t, b: Math.max(lb.b, y + 4.5)}};
+    }
+    let groups = new Map(), stackTop = new Map(), stackBot = new Map(), stackSig = '';
+    function clearStack() {
+      for (const el of svg.querySelectorAll('.mk.sk')) { el.classList.remove('sk', 'sk-lead', 'sk-dot', 'sk-gone'); for (const v of ['--ox', '--oy', '--ms']) el.style.removeProperty(v); }
+      G('plate').innerHTML = ''; G('pips').innerHTML = ''; fan(null);
+      groups = new Map(); stackTop = new Map(); stackBot = new Map();
+    }
+    function stackMarks() {
+      clearStack();
+      const T = TIERS[tierOf(k)] * px(), byKey = new Map();
       for (const el of svg.querySelectorAll(BADGES)) {
-        el.style.removeProperty('--ox'); el.style.removeProperty('--oy'); el.classList.remove('mini', 'slot');
         if (el.matches(RINGS)) continue;
-        const key = el.getAttribute('transform'); (by.get(key) || by.set(key, []).get(key)).push(el);
+        const p = sysOf(el), sc = el.querySelector(':scope > .sc'); if (!p || !sc) continue;
+        const key = el.getAttribute('transform');
+        (byKey.get(key) || byKey.set(key, []).get(key)).push({el, p, r: rank(el), hot: el.classList.contains('hot') || !!el.closest('.l-sel, .l-pin'), b: sc.getBBox()});
       }
-      for (const [key, list] of by) {
-        if (list.length < 2) continue;
-        const p = sysOf(list[0]), [sx, sy] = toScreen(p[0], p[1], k, tx, ty);
-        list.sort((a, b) => rank(a) - rank(b));
-        const box = list.map(el => el.querySelector('.sc').getBoundingClientRect());
-        const ws = box.map(r => Math.min(26, r.width)), tot = ws.reduce((a, w) => a + w, 0) + 3 * (list.length - 1);
-        let x = -tot / 2;
-        list.forEach((el, i) => {
-          const r = box[i], cx = (r.left + r.right) / 2 - sx, cy = (r.top + r.bottom) / 2 - sy;
-          const tx2 = x + ws[i] / 2, ty2 = -13;
-          el.style.setProperty('--ox', (tx2 - cx).toFixed(1) + 'px'); el.style.setProperty('--oy', (ty2 - cy).toFixed(1) + 'px'); el.classList.add('slot');
-          x += ws[i] + 3;
-        });
+      for (const g of byKey.values()) g.sort((a, b) => (b.hot - a.hot) || a.r - b.r);
+      const order = [...byKey].sort(([, a], [, b]) => (b[0].hot - a[0].hot) || a[0].r - b[0].r || b.length - a.length || a[0].p[0] - b[0].p[0] || a[0].p[1] - b[0].p[1]);
+      // with a pick, the rest keep clear of its rings and marks
+      const picked = svg.classList.contains('has-sel');
+      const hotRings = !picked ? [] : [...svg.querySelectorAll('.l-pin .pinm, .l-sel .mk')].map(el => {
+        const p = sysOf(el), sc = el.querySelector(':scope > .sc'); return p && sc ? bMove(bx(sc.getBBox()), p[0] * T, p[1] * T) : null;
+      }).filter(Boolean);
+      const kept = [], dots = [], plates = [], pips = [];
+      for (const [key, g] of order) {
+        const [L, ...rest] = g, [x, y] = L.p, abs = r => bMove(r, x * T, y * T), faded = picked && !L.hot;
+        const ok = r => { const a = abs(r); return !kept.some(K => bOvl(a, K) > .15 * Math.min(bArea(a), bArea(K))) && !(faded && hotRings.some(R => bOvl(a, R) > .15 * bArea(a))); };
+        let form = null, geo = null;
+        if (rest.length) {
+          const P0 = stripGeom(g).plate, lim = Math.max(0, (P0.r - P0.l) / 2 - 8);
+          for (const f of SLIDE) { const t = stripGeom(g, f * lim); if (ok(t.plate)) { geo = t; form = 'strip'; break; } }
+        }
+        if (!form) { geo = leadGeom(g); if (ok(geo.box)) form = 'lead'; }
+        if (form) kept.push(abs(form === 'strip' ? geo.plate : geo.box));
+        else {
+          const lb = bx(L.b), c = {x: (lb.l + lb.r) / 2, y: (lb.t + lb.b) / 2}, w = (lb.r - lb.l) * DOT / 2, h = (lb.b - lb.t) * DOT / 2;
+          const m = abs({l: c.x - w, r: c.x + w, t: c.y - h, b: c.y + h});
+          form = dots.some(D => bOvl(m, D) > .5 * bArea(m)) || kept.some(K => bOvl(m, K) > .5 * bArea(m)) ? 'gone' : 'dot';
+          if (form === 'dot') dots.push(m);
+          geo = {c};
+        }
+        groups.set(key, {g, form});
+        g.forEach(o => o.el.classList.add('sk'));
+        const place = (o, c, sc) => { const m = centreOn(o, c, sc); o.el.style.setProperty('--ox', m.x.toFixed(1) + 'px'); o.el.style.setProperty('--oy', m.y.toFixed(1) + 'px'); if (sc !== 1) o.el.style.setProperty('--ms', sc); };
+        const sid = sysAt.get(kxy(x, y)), tag = `data-sk="${esc(key)}"${sid != null ? ` data-sys="${sid}"` : ''} transform="translate(${x} ${y})"`, hot = L.hot ? ' hot' : '';
+        if (form === 'strip') {
+          g.forEach((o, i) => place(o, geo.pos[i], 1));
+          const P = geo.plate, tip = 0;
+          plates.push(`<g class="mk skp${hot}" ${tag}><g class="sc"><rect x="${P.l}" y="${P.t}" width="${P.r - P.l}" height="${P.b - P.t}" rx="3"/><path d="M${tip - 4} ${P.b - .5}L${tip} ${P.b + 4}L${tip + 4} ${P.b - .5}"/></g></g>`);
+          stackTop.set(key, P.t);
+        } else if (form === 'lead') {
+          L.el.classList.add('sk-lead'); rest.forEach(o => o.el.classList.add('sk-gone'));
+          if (geo.pips) {
+            pips.push(`<g class="mk skd${hot}" ${tag}><g class="sc">${rest.map((o, i) => `<circle cx="${geo.pips[i].x.toFixed(1)}" cy="${geo.pips[i].y.toFixed(1)}" r="3.3" style="fill:${tint(o.el)}"/>`).join('')}</g></g>`);
+            stackBot.set(key, geo.pips[0].y + 4.5);
+          }
+        } else {
+          L.el.classList.add(form === 'dot' ? 'sk-dot' : 'sk-gone');
+          if (form === 'dot') place(L, geo.c, DOT);
+          rest.forEach(o => o.el.classList.add('sk-gone'));
+        }
       }
+      G('plate').innerHTML = plates.join(''); G('pips').innerHTML = pips.join('');
+    }
+    /* pointing at a system whose marks are folded away: all of them, full size, side by side on a plate above it */
+    let fanAt = null;
+    function fanKey(e) {
+      const t = e.target; if (!t || !t.closest) return null;
+      if (t.closest('.l-fan')) return fanAt;
+      const tg = t.closest('[data-sk]'); if (tg) return tg.dataset.sk;
+      const m = t.closest('.mk.sk'); if (m) return m.getAttribute('transform');
+      const u = toRoot(e.clientX, e.clientY);
+      let best = null, bd = 11 / (k * px());
+      for (const [key, G0] of groups) { if (G0.g.length < 2 || G0.form === 'strip') continue; const p = G0.g[0].p, dd = Math.hypot(p[0] - u.x, p[1] - u.y); if (dd < bd) { bd = dd; best = key; } }
+      return best;
+    }
+    function fan(key) {
+      if (key === fanAt) return;
+      fanAt = null; G('fan').innerHTML = '';
+      const G0 = key && groups.get(key);
+      if (!G0 || G0.g.length < 2 || G0.form === 'strip') return;
+      fanAt = key;
+      const g = G0.g, [x, y] = g[0].p, lb = bx(g[0].b), top = G0.form === 'lead' ? Math.min(lb.t, -4) : -4;
+      const h = Math.max(...g.map(o => Math.min(24, o.b.height))), cy = top - 10 - h / 2, pos = row(g, 0, cy);
+      const w = g.reduce((a, o) => a + Math.min(24, o.b.width), 0) + 3 * (g.length - 1) + 10;
+      G('fan').innerHTML = `<g class="mk skp fan" transform="translate(${x} ${y})"><g class="sc"><rect x="${-w / 2}" y="${cy - h / 2 - 5}" width="${w}" height="${h + 10}" rx="3"/><path d="M-4 ${cy + h / 2 + 4.5}L0 ${cy + h / 2 + 9}L4 ${cy + h / 2 + 4.5}"/></g></g>`;
+      g.forEach((o, i) => {
+        const c = o.el.cloneNode(true), m = centreOn(o, pos[i], 1);
+        c.classList.remove('sk', 'sk-lead', 'sk-dot', 'sk-gone'); c.style.removeProperty('--ms');
+        c.style.setProperty('--ox', m.x.toFixed(1) + 'px'); c.style.setProperty('--oy', m.y.toFixed(1) + 'px');
+        G('fan').appendChild(c);
+      });
+    }
+    /* pointing at a wormhole end: its way through, both ends ringed */
+    let hotPair = -1;
+    function whot(i) {
+      if (i === hotPair) return;
+      hotPair = i;
+      const w = d.wormPairs[i];
+      G('whot').innerHTML = !w ? '' : `<path class="wh-hc" d="${bow(w.a, w.b)}"/><path class="wh-h" d="${bow(w.a, w.b)}"/>` + [w.a, w.b].map(s => at(s, '<circle class="wh-hr" r="10"/>')).join('');
     }
     function hotMarks() {
       const on = new Set([...G('pin').children, ...G('labels').children, ...G('sel').children].map(g => g.getAttribute('transform')));
@@ -865,31 +1034,13 @@
       svg.querySelectorAll('.l-over .mk').forEach(el => el.classList.toggle('hot', on.has(el.getAttribute('transform'))
         || (S.warIdx != null && el.dataset.war === String(S.warIdx)) || (S.planIdx != null && el.dataset.plan === String(S.planIdx)) || (S.pactIdx != null && el.dataset.pact === String(S.pactIdx))));
     }
+    /* where the marks are on screen right now, for the names that must keep clear of them */
     let placedMarks = [], ringBoxes = [];
-    function shrinkMarks() {
-      const V = viewRect(), kept = [];
-      const all = [...svg.querySelectorAll(BADGES)].filter(el => !el.matches(RINGS));
-      all.forEach(el => el.classList.remove('mini', 'gone'));
-      const items = all.map(el => ({el, r: el.querySelector('.sc').getBoundingClientRect(), pr: rank(el)}))
-        .filter(o => o.r.width && o.r.right > V.l - 30 && o.r.left < V.r + 30 && o.r.bottom > V.t - 30 && o.r.top < V.b + 30)
-        .sort((a, b) => (b.el.classList.contains('hot') - a.el.classList.contains('hot')) || a.pr - b.pr);
-      const picked = svg.classList.contains('has-sel');
-      const hotRings = picked ? [...svg.querySelectorAll('.l-pin .pinm .sc, .l-sel .mk .sc')].map(e => e.getBoundingClientRect()) : [];
-      const minis = [];
-      const shrink = r => { const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, w = (r.right - r.left) * .26, h = (r.bottom - r.top) * .26; return {left: cx - w, right: cx + w, top: cy - h, bottom: cy + h}; };
-      for (const o of items) {
-        const faded = picked && !o.el.classList.contains('hot');
-        if (kept.some(K => ovl(o.r, K.r) > .15 * Math.min(area(o.r), area(K.r))) || (faded && hotRings.some(R => ovl(o.r, R) > .15 * area(o.r)))) {
-          /* a shrunk icon that would still sit mostly on another one adds nothing: hide it (the system keeps it in its card and hover) */
-          const m = shrink(o.r);
-          if (minis.some(M => ovl(m, M) > .5 * area(m)) || kept.some(K => ovl(m, K.r) > .5 * area(m))) { o.el.classList.add('gone'); continue; }
-          o.el.classList.add('mini'); minis.push(m); continue;
-        }
-        kept.push(o);
-      }
-      placedMarks = kept.map(o => o.r).concat(minis);
-      ringBoxes = [...svg.querySelectorAll(RINGS)].map(el => ({t: el.getAttribute('transform'), r: (el.querySelector('.sc') || el).getBoundingClientRect()}))
-        .filter(o => o.r.width && o.r.right > V.l - 30 && o.r.left < V.r + 30 && o.r.bottom > V.t - 30 && o.r.top < V.b + 30);
+    function markBoxes() {
+      const V = viewRect(), inV = r => r.width && r.right > V.l - 30 && r.left < V.r + 30 && r.bottom > V.t - 30 && r.top < V.b + 30;
+      placedMarks = [...svg.querySelectorAll(BADGES)].filter(el => !el.matches(RINGS) && !el.classList.contains('sk-gone')).map(el => el.querySelector(':scope > .sc').getBoundingClientRect())
+        .concat([...G('plate').children, ...G('pips').children].map(g => g.getBoundingClientRect())).filter(inV);
+      ringBoxes = [...svg.querySelectorAll(RINGS)].map(el => ({t: el.getAttribute('transform'), r: (el.querySelector('.sc') || el).getBoundingClientRect()})).filter(o => inV(o.r));
     }
     /* ---------- system names of the pick: below the star, else above, right or left; never over another name or a mark */
     function placeLabels() {
@@ -899,14 +1050,15 @@
         const p = sysOf(g), [sx, sy] = toScreen(p[0], p[1], k, tx, ty), bb = t.getBBox();
         return {g, t, sx, sy, w: bb.width, h: bb.height, pr: t.classList.contains('pinl') ? 0 : t.classList.contains('mine') ? 1 : 2};
       }).filter(o => o.sx > V.l - 60 && o.sx < V.r + 60 && o.sy > V.t - 30 && o.sy < V.b + 30).sort((a, b) => a.pr - b.pr);
-      const above = new Set([...svg.querySelectorAll('.slot')].map(el => el.getAttribute('transform')));
       const RR = {pinm: 16, take: 8, mega: 8, resb: 12, capm: 4};
       const ring = new Map();
       for (const el of svg.querySelectorAll(RINGS)) { const c = [...el.classList].find(x => RR[x]); if (c) { const t = el.getAttribute('transform'); ring.set(t, Math.max(ring.get(t) || 0, RR[c])); } }
       const many = L.filter(o => o.pr === 0).length > 6;
       for (const o of L) {
         const tr = o.g.getAttribute('transform'), rr = ring.get(tr) || 0;
-        const hiAbove = above.has(tr) ? -33 : -Math.max(13, rr + 5), lo = Math.max(17, rr + 12), sd = Math.max(13, rr + 4);
+        // clear of a strip above the star, or of the pips below it
+        const top = stackTop.get(tr), bot = stackBot.get(tr);
+        const hiAbove = top != null ? top - 4 : -Math.max(13, rr + 5), lo = Math.max(17, rr + 12, bot != null ? bot + 11 : 0), sd = Math.max(13, rr + 4);
         const C = [[0, lo, 'middle'], [0, hiAbove, 'middle'], [sd, 4, 'start'], [-sd, 4, 'end']].map(([x, y, a]) => {
           const l = a === 'middle' ? o.sx + x - o.w / 2 : a === 'start' ? o.sx + x : o.sx + x - o.w, top = o.sy + y - o.h * .78;
           return {x, y, a, r: {left: l, right: l + o.w, top, bottom: top + o.h}};
@@ -925,7 +1077,14 @@
     function relayout(fromDraw) {
       rlDraw = rlDraw || fromDraw;
       clearTimeout(rl);
-      rl = setTimeout(() => { if (rlDraw) hotMarks(); rlDraw = false; slotMarks(); shrinkMarks(); placeLabels(); names(); declutter(); key(); }, fromDraw ? 0 : 70);
+      rl = setTimeout(() => {
+        const full = rlDraw; rlDraw = false;
+        if (full) hotMarks();
+        // the icon layout is worked out once for each zoom step, not every time the map moves
+        const sig = tierOf(k) + '|' + px().toFixed(4);
+        if (full || sig !== stackSig) { stackSig = sig; stackMarks(); }
+        markBoxes(); placeLabels(); names(full); declutter(); key();
+      }, fromDraw ? 0 : 70);
     }
     let dc = 0;
     /* empire names, most important first: each takes the first spot near its middle that covers no other name and no mark;
@@ -966,22 +1125,101 @@
         }
       });
     }
-    /* every system name, when the switch is on: placed greedily in screen space, yours and colonies first, never over a mark or another name */
-    function names() {
-      if (!namesOn) { if (G('names').childElementCount) G('names').innerHTML = ''; return; }
-      const V = viewRect(), taken = placedMarks.slice().concat([...G('labels').querySelectorAll('.mk:not(.hid) text')].map(t => t.getBoundingClientRect())), out = [];
-      const pri = s => (X.isMe(s.o) ? 0 : 2) - (d.colSet.has(s.id) ? 1 : 0) - ((d.sxBy.get(s.id) || {}).pl || []).some(p => p.pop) * .5;
-      const shown = new Set([...G('labels').children].map(g => g.getAttribute('transform')));
-      const cand = d.systems.map(s => { const [x, y] = toScreen(s.x, s.y, k, tx, ty); return {s, x, y}; }).filter(c => c.x > V.l - 40 && c.x < V.r + 40 && c.y > V.t - 20 && c.y < V.b + 20)
-        .sort((a, b) => pri(a.s) - pri(b.s));
-      for (const c of cand) {
-        if (shown.has(`translate(${c.s.x} ${c.s.y})`)) continue;
-        const w = c.s.n.length * 6 + 4, box = {left: c.x - w / 2, right: c.x + w / 2, top: c.y + 6, bottom: c.y + 17};
-        if (taken.some(t => hit(box, t, 1))) continue;
-        taken.push(box); out.push(c.s);
-        if (out.length > 420) break;
+    /* ---------- every system name, when the switch is on. Each name gets one fixed spot, at the zoom step where it first fits
+       clear of the marks, the empire names and the names already placed: your colonies and capital first, then other
+       capitals, other colonies, the rest of your space, other claimed space, unclaimed. It fades in and grows as you zoom
+       towards that step, so names never jump while you move the map. Bigger names for the more important systems. */
+    const NSIZE = [1.22, 1.16, 1.05, 1, .95, .9], NFROM = [0, 0, 2, 3, 3, 4];
+    let nfacts = null, namesSig = '';
+    const nmeasure = new Map();
+    function nameFacts() {
+      if (nfacts) return nfacts;
+      const caps = new Set(Object.values(d.capital || {}).map(Number)), pop = new Map(), pri = new Map();
+      for (const s of d.systems) { const x = d.sxBy.get(s.id), n = ((x && x.pl) || []).reduce((a, q) => a + (q.pop || 0), 0); if (n) pop.set(s.id, n); }
+      for (const s of d.systems) {
+        const own = X.isMe(s.o), col = pop.has(s.id) || d.colSet.has(s.id);
+        pri.set(s.id, own && (col || caps.has(s.id)) ? 0 : caps.has(s.id) ? 1 : col ? 2 : own ? 3 : s.o != null ? 4 : 5);
       }
-      G('names').innerHTML = out.map(s => nameAt(s.id, 'nm' + (X.isMe(s.o) ? ' mine' : ''))).join('');
+      const cmp = (a, b) => pri.get(a.id) - pri.get(b.id) || (pop.get(b.id) || 0) - (pop.get(a.id) || 0) || b.l.length - a.l.length || a.id - b.id;
+      return (nfacts = {pri, cmp});
+    }
+    /* boxes in map units, bucketed so a thousand names place quickly */
+    class Grid {
+      constructor(c) { this.c = c; this.m = new Map(); }
+      cells(b, f) { const c = this.c; for (let i = Math.floor(b.l / c); i <= Math.floor(b.r / c); i++) for (let j = Math.floor(b.t / c); j <= Math.floor(b.b / c); j++) f(i + ',' + j); }
+      add(b) { this.cells(b, kk => { const a = this.m.get(kk); if (a) a.push(b); else this.m.set(kk, [b]); }); }
+      hits(b, skip) { let h = false; this.cells(b, kk => { if (h) return; const a = this.m.get(kk); if (a) for (const o of a) if (o.id !== skip && o.l < b.r && o.r > b.l && o.t < b.b && o.b > b.t) { h = true; return; } }); return h; }
+    }
+    function textWidth(name, p) {
+      const key = p + '|' + name;
+      if (nmeasure.has(key)) return nmeasure.get(key);
+      let t = G('meas').querySelector('text');
+      if (!t) { G('meas').innerHTML = '<g class="mk"><g class="sc"><text></text></g></g>'; t = G('meas').querySelector('text'); }
+      t.setAttribute('class', 'lb nm p' + p); t.setAttribute('style', '--z:' + NSIZE[p]); t.textContent = name;
+      const w = t.getComputedTextLength(); nmeasure.set(key, w); return w;
+    }
+    /* what a name must keep clear of at zoom step t: marked stars, from step 2 every star, and the empire names where they start */
+    function obstacles(t, marked) {
+      const u = 1 / (TIERS[t] * px()), g = new Grid(12);
+      for (const s of d.systems) {
+        const mk = marked.has(kxy(s.x, s.y)); if (!mk && t < 2) continue;
+        const r = (mk ? 10 : 2.2) * u; g.add({l: s.x - r, r: s.x + r, t: s.y - (mk ? 12 : 2.2) * u, b: s.y + r, id: s.id});
+      }
+      for (const el of G('elabel').children) {
+        const p = sysOf(el), tx = el.querySelectorAll('text'), w = tx[0] ? tx[0].getComputedTextLength() : 0; if (!p || !w) continue;
+        g.add({l: p[0] - (w / 2 + 3) * u, r: p[0] + (w / 2 + 3) * u, t: p[1] - 13 * u, b: p[1] + (tx.length > 1 ? 15 : 5) * u});
+      }
+      return g;
+    }
+    /* below the star, else above, right or left, with a little room around it */
+    function tryPlace(s, p, u, obs, placed, marked) {
+      const w = textWidth(s.n, p), h = 7 * NSIZE[p], mk = marked.has(kxy(s.x, s.y));
+      const below = (mk ? 12 : 3.5) + h, above = mk ? -14 : -4.5, side = mk ? 11 : 5;
+      for (const [dx, dy, a] of [[0, below, 'middle'], [0, above, 'middle'], [side, h * .45, 'start'], [-side, h * .45, 'end']]) {
+        const left = a === 'middle' ? dx - w / 2 : a === 'start' ? dx : dx - w, gp = 3;
+        const B = {l: s.x + (left - gp) * u, r: s.x + (left + w + gp) * u, t: s.y + (dy - h - gp) * u, b: s.y + (dy + gp) * u, id: s.id};
+        if (obs.hits(B, s.id) || placed.hits(B, s.id)) continue;
+        placed.add(B); return {dx, dy, a};
+      }
+      return null;
+    }
+    function placeNames() {
+      const F = nameFacts(), marked = new Set(), obs = [];
+      for (const el of svg.querySelectorAll('.l-over .mk, .l-forts .mk')) { const p = sysOf(el); if (p) marked.add(kxy(p[0], p[1])); }
+      // a system the pick already names is left to the pick
+      const named = new Set([...G('labels').children].map(el => { const p = sysOf(el); return p ? kxy(p[0], p[1]) : ''; }));
+      const placed = new Grid(12), out = TIERS.map(() => []);
+      for (const s of d.systems.filter(x => !named.has(kxy(x.x, x.y))).sort(F.cmp)) {
+        const p = F.pri.get(s.id);
+        for (let t = NFROM[p]; t < TIERS.length; t++) {
+          const r = tryPlace(s, p, 1 / (TIERS[t] * px()), obs[t] || (obs[t] = obstacles(t, marked)), placed, marked);
+          if (!r) continue;
+          out[t].push(`<g class="mk pnm" data-sys="${s.id}" transform="translate(${s.x} ${s.y})"><g class="sc"><g class="ats"><text class="lb nm p${p}${X.isMe(s.o) ? ' mine' : ''}" x="${r.dx.toFixed(1)}" y="${r.dy.toFixed(1)}" style="--z:${NSIZE[p]};text-anchor:${r.a}">${esc(s.n)}</text></g></g></g>`);
+          break;
+        }
+      }
+      G('names').innerHTML = out.map((a, t) => `<g class="at" data-t="${t}">${a.join('')}</g>`).join('');
+    }
+    /* each zoom step's names fade in from 70% of its zoom and grow with it, up to 15% bigger */
+    function atlasZoom() {
+      for (const g of G('names').children) {
+        const r = k / TIERS[+g.dataset.t], op = Math.max(0, Math.min(1, (r - .7) / .22));
+        g.style.setProperty('--ts', Math.min(r, 1.15).toFixed(3)); g.style.opacity = op.toFixed(2); g.style.display = op ? '' : 'none';
+      }
+    }
+    function names(force) {
+      if (!namesOn) { if (G('names').childElementCount) G('names').innerHTML = ''; namesSig = ''; return; }
+      const sig = layer + '|' + px().toFixed(4);
+      if (force || sig !== namesSig) { namesSig = sig; placeNames(); }
+      atlasZoom();
+    }
+    /* the name of the system you point at, when the map already shows it: darkened. Returns whether it is shown. */
+    function nameOn(id) {
+      G('names').querySelectorAll('.pnm.on').forEach(x => x.classList.remove('on'));
+      if (id == null || !namesOn) return false;
+      const el = G('names').querySelector(`.pnm[data-sys="${id}"]`), at2 = el && el.parentNode;
+      if (!el || at2.style.display === 'none' || +(at2.style.opacity || 1) < .5) return false;
+      el.classList.add('on'); return true;
     }
     function toUser(x, y) { const p = svg.createSVGPoint(); p.x = x; p.y = y; return p.matrixTransform(svg.getScreenCTM().inverse()); }
     function toRoot(x, y) { const p = svg.createSVGPoint(); p.x = x; p.y = y; return p.matrixTransform(root.getScreenCTM().inverse()); }
@@ -1025,11 +1263,11 @@
     let drag = null, moved = false;
     svg.addEventListener('pointerdown', e => { if (e.button !== 0) return; drag = {x: e.clientX, y: e.clientY, tx, ty}; moved = false; svg.setPointerCapture(e.pointerId); });
     svg.addEventListener('pointermove', e => {
-      if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) moved = true; if (moved) { const s = 1 / px(); tx = drag.tx + dx * s; ty = drag.ty + dy * s; apply(); host.classList.add('panning'); } return; }
+      if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) { if (!moved) fan(null); moved = true; } if (moved) { const s = 1 / px(); tx = drag.tx + dx * s; ty = drag.ty + dy * s; apply(); host.classList.add('panning'); } return; }
       hover(e);
     });
     svg.addEventListener('pointerup', e => { const was = drag; drag = null; host.classList.remove('panning'); if (was && !moved) click(e); });
-    svg.addEventListener('pointerleave', () => { tip.classList.remove('on'); G('hov').innerHTML = ''; last = ''; });
+    svg.addEventListener('pointerleave', () => { tip.classList.remove('on'); G('hov').innerHTML = ''; nameOn(null); fan(null); whot(-1); last = ''; });
     host.querySelector('.g-zoom').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return; const r = svg.getBoundingClientRect();
       if (b.dataset.z === 'home') return fit(null);
@@ -1049,7 +1287,7 @@
       const sp = t.closest('[data-spot]'); if (sp) return {kind: 'spot', spot: sp.dataset.spot, sys: +sp.dataset.sys, label: sp.dataset.label};
       const mg = t.closest('[data-mega]'); if (mg) return {kind: 'mega', id: +mg.dataset.mega, sys: +mg.dataset.sys};
       const cr = t.closest('[data-cre]'); if (cr) return {kind: 'cre', id: cr.dataset.cre, sys: +cr.dataset.sys};
-      const ga = t.closest('[data-gate]'); if (ga) return {kind: 'gate', gate: ga.dataset.gate, sys: +ga.dataset.sys};
+      const ga = t.closest('[data-gate]'); if (ga) return Object.assign({kind: 'gate', gate: ga.dataset.gate, sys: +ga.dataset.sys}, ga.dataset.pair != null ? {pair: +ga.dataset.pair} : {});
       const fp = t.closest('[data-fp]'); if (fp) return {kind: 'fp', sys: +fp.dataset.fp};
       const f = t.closest('[data-fort]'); if (f) return {kind: 'fort', sys: +f.dataset.fort};
       const wr = t.closest('[data-war]'); if (wr) return {kind: 'war', idx: +wr.dataset.war};
@@ -1063,11 +1301,14 @@
     let last = '';
     function hover(e) {
       const t = target(e); svg.classList.toggle('pt', !!t);
-      if (!t) { tip.classList.remove('on'); G('hov').innerHTML = ''; last = ''; return; }
+      fan(fanKey(e)); whot(t && t.pair != null ? t.pair : -1);
+      if (!t) { tip.classList.remove('on'); G('hov').innerHTML = ''; nameOn(null); last = ''; return; }
       const kk = JSON.stringify(t);
       if (kk !== last) {
         tip.innerHTML = tipHtml(t); last = kk;
-        G('hov').innerHTML = t.sys != null ? at(t.sys, `<circle class="hr" r="7"/>`) + (G('labels').querySelector(`[transform="translate(${d.sys.get(t.sys).x} ${d.sys.get(t.sys).y})"]`) ? '' : nameAt(t.sys, 'hv' + (X.isMe(d.sys.get(t.sys).o) ? ' mine' : ''))) : '';
+        // a name the map already shows is darkened instead of written again
+        const shown = t.sys != null && nameOn(t.sys);
+        G('hov').innerHTML = t.sys != null ? at(t.sys, `<circle class="hr" r="7"/>`) + (shown || G('labels').querySelector(`[transform="translate(${d.sys.get(t.sys).x} ${d.sys.get(t.sys).y})"]`) ? '' : nameAt(t.sys, 'hn' + (X.isMe(d.sys.get(t.sys).o) ? ' mine' : ''))) : '';
         subs.hover.forEach(f => f(t));
       }
       const r = host.getBoundingClientRect(); let x = e.clientX - r.left + 16, y = e.clientY - r.top + 14;
@@ -1092,6 +1333,7 @@
       if (t.kind === 'spot') sub = esc(t.label || SPOT_NAME[t.spot] || t.spot);
       else if (t.kind === 'mega') { const m = d.megaById.get(t.id); sub = `${esc(m.name)} · ${esc(X.empName(m.o))}${m.net != null ? ` · ${X.sg(m.net)} a month` : ''}`; }
       else if (t.kind === 'cre') { const c = d.creBy.get(t.id), p = c.fleets.filter(f => f.sys === t.sys).reduce((a, f) => a + f.power, 0); sub = `${esc(c.name)} · ${X.k(p)} · ${c.hostile ? X.odds(p)[1] : 'leaves you alone'}`; }
+      else if (t.kind === 'gate' && t.gate === 'worm' && d.wormPairs[t.pair]) { const w = d.wormPairs[t.pair]; sub = `Wormhole ${w.n} · leads to ${esc(X.sname(w.a === t.sys ? w.b : w.a))}`; }
       else if (t.kind === 'gate') sub = {lgate: 'L-Gate', gateway: 'Gateway', relay: 'Hyper Relay', worm: 'Wormhole'}[t.gate];
       else if (t.kind === 'fp') { const f = d.fortplan.sites.find(x => x.sys === t.sys); sub = `${f.when === 'now' ? (f.slot === 'free' ? 'Build a fort here now' : 'Next fort (over your limit)') : 'Fort only if an event fires'}`; }
       else if (t.kind === 'fort') { const f = d.forts.find(x => x.sys === t.sys); sub = `Your ${X.roleLine(f.role)} · ${esc(f.level)} · defence ${X.k(f.def)}${f.job === 'holds' ? '</span><span>Holds back ' + f.vs.map(esc).join(', ') : ''}${f.soft ? `</span><span class="g-et">Not a bastion: ${X.k(f.def)} defence vs ${X.k(d.bastionDef)} on your bastions` : ''}`; }
@@ -1415,11 +1657,11 @@
     const d = X.data, G2 = d.gates, N = G2.notes || {};
     const dist = i => d.jumps.has(i) ? d.jumps.get(i) : 99;
     const ev = d.evBy.get('voidworms'), worm = ev && (ev.spots || []).find(x => x.kind === 'worm') ? ev.spots.find(x => x.kind === 'worm').sys : null;
-    const worms = G2.worm.filter(w => d.sys.has(w.a) && d.sys.has(w.b)).sort((a, b) => Math.min(dist(a.a), dist(a.b)) - Math.min(dist(b.a), dist(b.b)));
-    let h = `<div class="g-gh worm">Wormholes <b>${worms.length}</b></div><p class="g-note">${esc(N.worm || '')}</p><ul class="g-gl2">${worms.map(w => `<li><button data-go="${w.a}">${esc(X.sname(w.a))}</button><i>⇄</i><button data-go="${w.b}">${esc(X.sname(w.b))}</button><em>${Math.min(dist(w.a), dist(w.b))} jumps</em>${[w.a, w.b].includes(worm) ? '<small>Voidworm home on the far side</small>' : ''}</li>`).join('')}</ul>`;
+    const worms = d.wormPairs;
+    let h = `<div class="g-gh worm">Wormholes <b>${worms.length}</b></div><p class="g-note">${esc(N.worm || '')}</p><ul class="g-gl2">${worms.map(w => `<li><b class="pnumb" title="The number on both ends on the map">${w.n}</b><button data-go="${w.a}">${esc(X.sname(w.a))}</button><i>⇄</i><button data-go="${w.b}">${esc(X.sname(w.b))}</button><em>${Math.min(dist(w.a), dist(w.b))} jumps</em>${[w.a, w.b].includes(worm) ? '<small>Voidworm home on the far side</small>' : ''}</li>`).join('')}</ul>`;
     h += `<div class="g-gh lg">L-Gates <b>${G2.lgate.length}</b></div><p class="g-note">${esc(N.lgate || '')}</p><ul class="g-gl2">${G2.lgate.sort((a, b) => dist(a.sys) - dist(b.sys)).map(g => `<li><button data-go="${g.sys}">${esc(X.sname(g.sys))}</button><small>${g.owner ? esc(X.empName(g.owner)) : 'unclaimed'}</small><em>${dist(g.sys)} jumps</em></li>`).join('')}</ul>`;
     h += `<div class="g-gh gwy">Gateways <b>${G2.gateway.length}</b></div><p class="g-note">${esc(N.gateway || '')}</p><ul class="g-gl2">${G2.gateway.sort((a, b) => dist(a.sys) - dist(b.sys)).map(g => `<li><button data-go="${g.sys}">${esc(X.sname(g.sys))}</button><small>${esc(X.empName(g.o))}${g.ruined ? ' · ruined' : ''}</small><em>${dist(g.sys)} jumps</em></li>`).join('')}</ul>`;
-    h += `<div class="g-gh rl">Hyper Relays <b>${G2.relay.length}</b></div><p class="g-note">Shown on the map in this layer.</p>`;
+    h += `<div class="g-gh rl">Hyper Relays <b>${G2.relay.length}</b></div><p class="g-note">Relays next to each other are joined by thick teal relay lanes on the map; a relay with no relay next to it keeps its triangle.</p>`;
     return h;
   };
 

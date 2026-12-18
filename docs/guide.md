@@ -59,14 +59,16 @@ The whole galaxy from your save, in layers for what you're using it for:
 - **Politics:** wars and who is getting ready for one, with each side marked.
 - **Resources** and **Megastructures** (worth taking or not).
 - **Monsters:** strength, what hurts them, and what your empire can do with them.
-- **Gates:** wormholes, L-Gates and gateways.
+- **Gates:** wormholes, L-Gates, gateways and Hyper Relays. Both ends of a wormhole carry the same number; point at one to see where it leads. Relays next to each other are joined by teal relay lanes.
 
 | | |
 |---|---|
 | ![Map: threats](screenshots/map-threats.png) **Threats**: who to fortify against, watch or ignore, what to do next, and what's coming. | ![Map: defence](screenshots/map-defence.png) **Defence**: your forts by role, and the chokepoints and backups to hold. |
 | ![Map: politics](screenshots/map-politics.png) **Politics**: every war and war plan, and who stands on which side. | ![Map: monsters](screenshots/map-monsters.png) **Monsters**: how strong they are, what hurts them, and what your empire can do with them. |
 
-Pick a layer on the left. Click a system, empire, move or creature to zoom to it; `Esc` closes the system card, which shows what's in the system and the safest route there. **System names** under the key turns every name on.
+Pick a layer on the left. Click a system, empire, move or creature to zoom to it; `Esc` closes the system card, which shows what's in the system and the safest route there.
+
+Lanes are drawn the way the game draws them, with your own lanes stronger and lanes into borders closed to you red and broken. When several marks share a system they sit side by side on a small plate above it; where there's no room, point at the star to see them all. **System names** under the key turns every name on, most important first; each name fades in as you zoom to where it fits, so names stay put while you move the map.
 
 With other empires set to your intel only, the map shows just what your empire knows: unexplored systems without their lanes, empires you haven't met unnamed, and fleets you can't see as the game's word for them (Inferior, Superior…).
 

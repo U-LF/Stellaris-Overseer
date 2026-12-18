@@ -339,7 +339,11 @@ pub fn limit(
     for c in cards.iter().filter(|c| c.id != me) {
         fog.ruled.insert(c.id);
         let met = view == View::Intel && c.met;
-        let v = if met { c.intel.unwrap_or(0).clamp(0, 100) } else { 0 };
+        let v = if met {
+            c.intel.unwrap_or(0).clamp(0, 100)
+        } else {
+            0
+        };
         if met {
             fog.met.insert(c.id);
         } else if !c.name.is_empty() && c.name != UNMET && c.name != HIDDEN {
@@ -368,7 +372,11 @@ pub fn limit(
     let s = &g.sight;
     let all_ids: BTreeSet<u64> = g.systems.iter().map(|x| x.id).collect();
     fog.charted = if s.read {
-        s.charted.iter().copied().filter(|x| all_ids.contains(x)).collect()
+        s.charted
+            .iter()
+            .copied()
+            .filter(|x| all_ids.contains(x))
+            .collect()
     } else {
         all_ids.clone()
     };
@@ -426,7 +434,9 @@ pub fn limit(
     g2.bypasses
         .retain(|b| b.system.is_some_and(|x| fog.charted.contains(&x)));
     for b in &mut g2.bypasses {
-        let far = b.linked_to.and_then(|l| bypass_sys.get(&l).copied().flatten());
+        let far = b
+            .linked_to
+            .and_then(|l| bypass_sys.get(&l).copied().flatten());
         if !far.is_some_and(|x| fog.charted.contains(&x)) {
             b.linked_to = None;
         }
@@ -474,8 +484,7 @@ pub fn limit(
     }
 
     // ---- colonies, megastructures, dig sites
-    g2.colonies
-        .retain(|p, _| g2.planet_system.contains_key(p));
+    g2.colonies.retain(|p, _| g2.planet_system.contains_key(p));
     for c in g2.colonies.values_mut() {
         if let Some(o) = c.owner {
             if !fog.sees_economy(o) {
@@ -513,9 +522,7 @@ pub fn limit(
         c.military_power = c.military_power.map(|p| est(id, p));
     }
     let knows = |a: u64, b: u64, at: &dyn Fn(u64) -> bool| -> bool {
-        a == me
-            || b == me
-            || (fog.met(a) && fog.met(b) && (at(a) || at(b)))
+        a == me || b == me || (fog.met(a) && fog.met(b) && (at(a) || at(b)))
     };
     g2.relations
         .closed
@@ -673,7 +680,11 @@ mod tests {
     #[test]
     fn names_go_whole_words_only() {
         assert_eq!(
-            replace_word("War of the Blorg Union", "Blorg Union", "an unidentified empire"),
+            replace_word(
+                "War of the Blorg Union",
+                "Blorg Union",
+                "an unidentified empire"
+            ),
             "War of the an unidentified empire"
         );
         assert_eq!(replace_word("Blorgish", "Blorg", "x"), "Blorgish");

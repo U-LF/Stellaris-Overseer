@@ -791,12 +791,7 @@ fn read(gs: &Gamestate, ctx: &Ctx, player: u64) -> Result<Galaxy> {
 fn sight(c: &Block) -> GSight {
     let levels = |k: &str| -> Vec<u8> {
         c.block(k)
-            .map(|b| {
-                b.items_u64()
-                    .into_iter()
-                    .map(|v| v.min(4) as u8)
-                    .collect()
-            })
+            .map(|b| b.items_u64().into_iter().map(|v| v.min(4) as u8).collect())
             .unwrap_or_default()
     };
     let charted = c.path_block(&["terra_incognita", "systems"]);

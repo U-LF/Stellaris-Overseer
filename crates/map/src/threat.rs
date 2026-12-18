@@ -1768,11 +1768,12 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
                             k(w.enemy_power),
                             k(w.ally_power.max(our))
                         ),
-                        Some("Unknown") => format!(
-                            "its side's fleets are unknown ({})",
-                            cx.unknown_why()
-                        ),
-                        Some(wd) => format!("its side's fleet is {} ({wd})", crate::fog::meaning(wd)),
+                        Some("Unknown") => {
+                            format!("its side's fleets are unknown ({})", cx.unknown_why())
+                        }
+                        Some(wd) => {
+                            format!("its side's fleet is {} ({wd})", crate::fog::meaning(wd))
+                        }
                     }
                 },
             });
@@ -2434,7 +2435,10 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
             facts: vec![
                 format!("{} in this galaxy", plural(lg.len(), "L-Gate", "L-Gates")),
                 if bd[near] == u32::MAX {
-                    format!("Nearest: {}, no lane you know leads there", cx.name_of(near))
+                    format!(
+                        "Nearest: {}, no lane you know leads there",
+                        cx.name_of(near)
+                    )
                 } else {
                     format!(
                         "Nearest: {}, {}",
@@ -2492,8 +2496,11 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
                 pct(a.side_power, our)
             )
         } else {
-            cx.fleet_text(&side_ids, a.side_power)
-                .replacen("Fleet with allies", "Their side's fleet", 1)
+            cx.fleet_text(&side_ids, a.side_power).replacen(
+                "Fleet with allies",
+                "Their side's fleet",
+                1,
+            )
         };
         let mut facts = vec![fleet];
         if a.side.len() > 1 {

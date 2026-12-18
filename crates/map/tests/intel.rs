@@ -40,7 +40,10 @@ fn views(name: &str) -> Option<(String, [String; 3])> {
     let snap = stellaris_save::snapshot(&save, None).unwrap();
     let report = stellaris_export::build(&snap, game, &stellaris_export::ExportConfig::default());
     let g = stellaris_save::extract::galaxy::galaxy(&save, snap.player.country.0).unwrap();
-    assert!(g.sight.read, "{name}: the player's charted systems were not read");
+    assert!(
+        g.sight.read,
+        "{name}: the player's charted systems were not read"
+    );
     let full = serde_json::to_string(&stellaris_map::build(&g, &snap, &report, game)).unwrap();
     let v = [View::All, View::Intel, View::Hidden]
         .map(|v| stellaris_map::view_json(v, &g, &snap, &report, game).unwrap());
@@ -77,7 +80,10 @@ fn check(name: &str) -> Option<(Value, Value, Value)> {
         assert_eq!(d["fog"]["view"].as_str(), Some(key), "{name}");
         // charted + unexplored = the galaxy; lanes only between charted systems
         let known = ids(&d);
-        assert!(known.is_subset(&every), "{name} {key}: a system that isn't in the galaxy");
+        assert!(
+            known.is_subset(&every),
+            "{name} {key}: a system that isn't in the galaxy"
+        );
         assert_eq!(
             known.len() + d["fog"]["unknown"].as_array().unwrap().len(),
             every.len(),
@@ -85,19 +91,31 @@ fn check(name: &str) -> Option<(Value, Value, Value)> {
         );
         for s in d["systems"].as_array().unwrap() {
             for b in s["l"].as_array().unwrap() {
-                assert!(known.contains(&b.as_u64().unwrap()), "{name} {key}: lane into unexplored space");
+                assert!(
+                    known.contains(&b.as_u64().unwrap()),
+                    "{name} {key}: lane into unexplored space"
+                );
             }
         }
         for w in d["links"].as_array().unwrap() {
             for e in ["a", "b"] {
-                assert!(known.contains(&w[e].as_u64().unwrap()), "{name} {key}: wormhole into unexplored space");
+                assert!(
+                    known.contains(&w[e].as_u64().unwrap()),
+                    "{name} {key}: wormhole into unexplored space"
+                );
             }
         }
         for k in d["sx"].as_object().unwrap().keys() {
-            assert!(known.contains(&k.parse().unwrap()), "{name} {key}: details of unexplored system {k}");
+            assert!(
+                known.contains(&k.parse().unwrap()),
+                "{name} {key}: details of unexplored system {k}"
+            );
         }
         for st in d["fog"]["stubs"].as_array().unwrap() {
-            assert!(known.contains(&st[0].as_u64().unwrap()), "{name} {key}: stub from unexplored space");
+            assert!(
+                known.contains(&st[0].as_u64().unwrap()),
+                "{name} {key}: stub from unexplored space"
+            );
         }
         // other empires: an exact fleet power only from military intel 90, a word from 30
         let me = d["me_id"].as_str().unwrap();
@@ -110,14 +128,21 @@ fn check(name: &str) -> Option<(Value, Value, Value)> {
             match intel {
                 i if i < 30 => assert_eq!(pw, Some("Unknown"), "{name} {key} {id}"),
                 i if i < 90 => assert!(
-                    matches!(pw, Some("Pathetic" | "Inferior" | "Equivalent" | "Superior" | "Overwhelming")),
+                    matches!(
+                        pw,
+                        Some("Pathetic" | "Inferior" | "Equivalent" | "Superior" | "Overwhelming")
+                    ),
                     "{name} {key} {id}: {pw:?} at intel {i}"
                 ),
                 _ => assert_eq!(pw, None, "{name} {key} {id}"),
             }
             if key == "off" {
                 assert_eq!(e["met"], Value::Bool(false), "{name} off {id}: met");
-                assert_eq!(e["name"].as_str(), Some(stellaris_map::fog::HIDDEN), "{name} off {id}");
+                assert_eq!(
+                    e["name"].as_str(),
+                    Some(stellaris_map::fog::HIDDEN),
+                    "{name} off {id}"
+                );
             }
             // an empire you haven't met has no name anywhere on the map
             if e["met"] == Value::Bool(false) {
@@ -140,22 +165,33 @@ fn check(name: &str) -> Option<(Value, Value, Value)> {
 
 #[test]
 fn intel_map_from_the_mid_game_save() {
-    let Some((all, intel, off)) = check("mid_2264_06_07.sav") else { return };
-    assert!(ids(&intel).len() < ids(&all).len(), "nothing hidden in 2264");
-    assert_eq!(ids(&intel), ids(&off), "both fogged views chart the same systems");
+    let Some((all, intel, off)) = check("mid_2264_06_07.sav") else {
+        return;
+    };
+    assert!(
+        ids(&intel).len() < ids(&all).len(),
+        "nothing hidden in 2264"
+    );
+    assert_eq!(
+        ids(&intel),
+        ids(&off),
+        "both fogged views chart the same systems"
+    );
 }
 
 #[test]
 fn intel_map_from_a_new_game() {
-    let Some((all, intel, _)) = check("early_2200_new_start.sav") else { return };
+    let Some((all, intel, _)) = check("early_2200_new_start.sav") else {
+        return;
+    };
     // a new empire has charted its home systems and nothing else
     let n = ids(&intel).len();
     assert!((1..=10).contains(&n), "{n} systems charted in 2200");
     assert!(ids(&all).len() > 500);
     let me = intel["me_id"].as_str().unwrap();
-    assert!(intel["systems"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|s| s["o"].as_u64().map(|o| o.to_string()).as_deref() == Some(me)));
+    assert!(intel["systems"].as_array().unwrap().iter().any(|s| s["o"]
+        .as_u64()
+        .map(|o| o.to_string())
+        .as_deref()
+        == Some(me)));
 }

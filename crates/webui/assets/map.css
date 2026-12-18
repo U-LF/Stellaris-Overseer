@@ -10,16 +10,32 @@
 .g-svg{display:block;width:100%;height:100%;cursor:grab;touch-action:none;user-select:none}
 .gmap.panning .g-svg{cursor:grabbing}
 .g-svg.pt{cursor:pointer}
-.mk .sc{transform:scale(var(--ik,1)) translate(var(--ox,0px),var(--oy,0px))}
-.mk.mini .sc{transform:scale(calc(var(--ik,1) * .48)) translate(var(--ox,0px),var(--oy,0px))}
-.mk.mini text{display:none}
+.mk .sc{transform:scale(calc(var(--ik,1) * var(--ms,1))) translate(var(--ox,0px),var(--oy,0px))}
 .neb{fill:var(--ink);opacity:.035}
 /* territory: thick rim under an opaque fill, so only the outer edge shows */
 /* a pick fades everything it is not about */
 .elb{font:400 11px/1 var(--head);text-transform:uppercase;letter-spacing:.07em;text-anchor:middle;dominant-baseline:middle;fill:color-mix(in oklab,var(--ec,var(--ink3)) 58%,var(--ink));paint-order:stroke;stroke:var(--bone2);stroke-width:3px;stroke-linejoin:round;pointer-events:none}
-.ln{fill:none;stroke:var(--ink);stroke-opacity:.2;stroke-width:.9;vector-effect:non-scaling-stroke}
-.wh{fill:none;stroke:var(--phys-tx);stroke-width:1.2;stroke-dasharray:3 4;vector-effect:non-scaling-stroke;opacity:.3}
-.wh.hot{stroke-width:3;stroke-dasharray:6 4;opacity:1}
+/* hyperlanes the way the game draws them: a soft glow under a thin line. Yours stronger; relay lanes thick teal (broken where
+   closed to you); lanes into borders closed to you red and broken */
+:root{--lane:var(--ink)}
+html[data-paper=blackout]{--lane:color-mix(in srgb,var(--phys-tx) 50%,var(--ink))}
+.l-lanes{pointer-events:none}
+:is(.pl-base,.pl-mine,.pl-relay,.pl-relayc,.pl-closed){fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round}
+.pl-under{stroke:var(--lane);stroke-opacity:.15;stroke-width:5}
+.pl-over{stroke:var(--lane);stroke-opacity:.55;stroke-width:.8}
+.g-svg.z2 .pl-under{stroke-width:6}
+.pl-mine.pl-over{stroke-opacity:.85;stroke-width:1.1}
+.pl-relay.pl-under{stroke:var(--soc-tx);stroke-opacity:.2;stroke-width:6.5}
+.pl-relay.pl-over{stroke:var(--soc-tx);stroke-opacity:1;stroke-width:2.2}
+.pl-relayc{stroke:var(--soc-tx);stroke-opacity:.9;stroke-width:2;stroke-dasharray:5 3.5}
+.pl-closed{stroke:var(--red-mark);stroke-opacity:.8;stroke-width:1.2;stroke-dasharray:3 2.6}
+/* a wormhole the pick is about; pointing at an end draws its way through */
+.wh{fill:none;stroke:var(--phys-tx);vector-effect:non-scaling-stroke}
+.wh.hot{stroke-width:3;stroke-dasharray:6 4}
+.l-whot{pointer-events:none}
+.wh-hc{fill:none;stroke:var(--bone2);stroke-width:6;vector-effect:non-scaling-stroke;stroke-opacity:.85}
+.wh-h{fill:none;stroke:var(--phys-tx);stroke-width:2.6;vector-effect:non-scaling-stroke}
+.wh-hr{fill:none;stroke:var(--phys-tx);stroke-width:2.2}
 .st{fill:var(--ink);opacity:.32}
 .st.mine{fill:var(--bone);opacity:.75}
 /* forts */
@@ -299,7 +315,8 @@ li.open>.wm-th{background:var(--bone2)}
 .gate.gw.ruined{opacity:.55}
 .gate.rl .gi *{fill:none;stroke:var(--ink3)}
 .gate.wend .we{fill:var(--card);stroke:var(--phys-tx);stroke-width:1.8}
-.lay-gates .wh,.lay-all .wh{opacity:1;stroke-width:2.4;stroke-dasharray:6 4}
+.gate.wend .pnum{font:700 9px/1 var(--mono);text-anchor:middle;fill:var(--phys-tx);pointer-events:none}
+.pnumb{display:inline-grid;place-items:center;flex:none;min-width:18px;height:18px;margin-right:6px;border:1.5px solid var(--phys-tx);border-radius:50%;font:700 10px/1 var(--mono);color:var(--phys-tx);vertical-align:middle}
 /* ---------- route, fights, pins, hover, names */
 .rt-c{fill:none;stroke:var(--card);stroke-width:9;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
 .rt{fill:none;stroke:var(--soc-tx);stroke-width:4.2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
@@ -315,10 +332,18 @@ li.open>.wm-th{background:var(--bone2)}
 @media (prefers-reduced-motion:reduce){.pinm .pr2{animation:none;opacity:.5}}
 .lb.pinl{font-size:12.5px;fill:var(--red-tx)}
 .hr{fill:none;stroke:var(--ink);stroke-width:1.8}
-.lb.hv{font-size:12px}
-.lb.nm{font:600 9.5px/1 var(--cond);letter-spacing:.05em;fill:var(--ink2)}
-.lb.nm.mine{fill:var(--ink);stroke:var(--bone2);font-weight:700}
-.g-svg.m-threat .lb.nm.mine{fill:var(--bone);stroke:var(--ink2)}
+/* the name of the system you point at, written like the map's own names */
+.lb.hn{font:600 11.5px/1 var(--semi);letter-spacing:.02em;text-transform:none;stroke-width:2.6px}
+/* every system name (the switch): light type, so empire names stay on top; bigger and darker for the systems that matter */
+.l-names,.l-meas{pointer-events:none}
+.l-meas{visibility:hidden}
+.l-names .at{transition:opacity .12s}
+.l-names .ats{transform:scale(var(--ts,1))}
+:is(.l-names,.l-meas) .lb.nm{font:400 calc(10px * var(--z,1))/1 var(--semi);letter-spacing:.02em;text-transform:none;fill:var(--ink3);stroke-width:2.2px}
+:is(.l-names,.l-meas) .lb.nm:is(.p2,.mine){fill:var(--ink2);font-weight:500}
+:is(.l-names,.l-meas) .lb.nm:is(.p0,.p1){fill:var(--ink);font-weight:600}
+.l-names .pnm.on .lb.nm{fill:var(--ink);font-weight:700}
+.g-svg.m-threat .l-names .lb.nm.mine{fill:var(--bone);stroke:var(--ink2)}
 .g-zoom button.nm{font:700 10px/1 var(--cond);letter-spacing:.04em}
 .g-zoom button.nm.on{background:var(--slab);color:var(--on-slab)}
 .g-tip .g-res{margin-top:2px}
@@ -760,7 +785,16 @@ li.open>.wm-th{background:var(--bone2)}
 .g-opt.o-mine .g-ost{color:var(--soc-tx)}
 .g-opt.o-mine .g-owhy{color:var(--ink2)}
 .el.sm .sc{transform:scale(calc(var(--ik,1)*.74)) translate(calc(var(--ox,0px)/.74),calc(var(--oy,0px)/.74))}
-.mk.gone{visibility:hidden}
+/* marks that share a system: on one plate above the star; folded away, a pip for each; crowded out, a dot or nothing */
+.mk.sk-dot text{display:none}
+.mk.sk-gone{visibility:hidden}
+.skp rect,.skp path{fill:var(--card);stroke:var(--ink2);stroke-width:1px;stroke-linejoin:round}
+.skp.fan rect{filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+.skd circle{stroke:var(--card);stroke-width:1.3px}
+.has-sel :is(.l-plate,.l-pips) .mk:not(.hot){opacity:.32}
+.l-fan .mk{animation:skIn .15s ease-out}
+@keyframes skIn{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.l-fan .mk{animation:none}.l-names .at{transition:none}}
 
 /* politics panel */
 .g-poln{margin:0 0 8px}
