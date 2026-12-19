@@ -685,15 +685,40 @@ li.open>.wm-th{background:var(--bone2)}
 .g-svg.m-plain .el{opacity:.8}
 .has-sel .el:not(.hot):not(.lv-you){opacity:.25}
 .has-sel .el.hot{opacity:1}
-/* ---------- the key band: what is on screen now, with the names switch. Swatches are ks-*, so they never pick up map styles */
-.g-keyb{display:flex;align-items:stretch;gap:0 12px;min-height:34px;border:1.5px solid var(--ink);border-bottom:0;background:var(--card);
+/* ---------- the key band: what the layer draws, in groups that keep their order, always two rows high, with the two
+   switches in one column at the end, so nothing moves the map. Swatches are ks-*, so they never pick up map styles */
+.g-keyb{position:relative;display:flex;align-items:stretch;gap:0 12px;height:58px;border:1.5px solid var(--ink);border-bottom:0;background:var(--card);
   font:600 11.5px/1.15 var(--cond);letter-spacing:.04em;color:var(--ink2)}
 .g-kt{display:flex;align-items:center;padding:0 10px;background:var(--slab);color:var(--on-slab);font:700 11px/1 var(--cond);letter-spacing:.18em}
-.g-kl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 15px;flex:1;min-width:0;padding:6px 0}
+/* the rows sit on a fixed two-row grid, the first beside the top switch, so a second row never moves the first */
+.g-kl{display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:4px 13px;flex:1;min-width:0;padding-top:4px;overflow:hidden}
 .g-kl span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.g-kl .k-res{font-weight:700;color:var(--ink);padding-right:4px;border-right:1px solid var(--rule)}
+.g-kl .ke{height:22px}
+.g-kl .ke em,.g-kpop .ke em{font-style:normal}
+/* a group lays its entries straight into the rows while it shows its words; folded, it is one tight block */
+.g-kl .kg{display:contents}
+.g-kl .kgl{display:none}
+.g-kl .kg.k-fold{display:inline-flex;gap:7px;height:22px;margin:0 -4px;padding:0 5px 0 6px;border:1px solid transparent;cursor:help}
+.g-kl .kg.k-fold .kgl{display:inline;font:700 10px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--ink3)}
+.g-kl .kg.k-fold .ke{gap:0}
+.g-kl .kg.k-fold .ke em{display:none}
+.g-kl .kg.k-fold:hover,.g-kl .kg.k-fold.open,.g-kl .kg.k-fold:focus-visible{border-color:var(--rule);background:var(--bone2);outline:none}
+.g-kl .ksep{flex:none;width:1px;height:16px;background:var(--rule)}
+.g-kl > .gone,.g-kl > .ph,.g-kl > .ksep.edge{display:none!important}
+.g-kl .k-more{height:22px;padding:0 8px;border:1px solid var(--ink3);background:var(--card);font:700 10px/1 var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);cursor:pointer}
+.g-kl .k-more:hover,.g-kl .k-more[aria-expanded=true]{background:var(--bone2)}
+.g-kl .k-res{font-weight:700;color:var(--ink);height:22px}
 .g-kl .k-none{color:var(--ink4)}
 .g-kl .g-gl{width:15px;height:15px;flex:none}
+/* the words of a folded group, in a card under it */
+.g-kpop{position:absolute;z-index:6;display:flex;gap:18px;padding:8px 11px 8px;border:1.5px solid var(--ink);background:var(--card);box-shadow:3px 3px 0 var(--ink);
+  font:600 11.5px/1.15 var(--cond);letter-spacing:.04em;color:var(--ink2)}
+.g-kpop[hidden]{display:none}
+.g-kpop .kp-g{display:flex;flex-direction:column;gap:5px}
+.g-kpop .kp-g > b{margin-bottom:1px;font:700 10px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--ink3)}
+.g-kpop .ke{display:flex;align-items:center;gap:7px;min-height:20px;white-space:nowrap}
+.g-kpop svg.k-ic{flex:none;overflow:visible}
+.g-kpop svg.k-ic.kln{width:28px;height:14px}
 .g-nsw{display:inline-flex;align-items:center;gap:9px;align-self:center;margin:4px 6px 4px 0;padding:5px 9px 5px 11px;border:1.5px solid var(--ink);background:var(--card);
   font:700 11px/1 var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--ink);white-space:nowrap;cursor:pointer}
 .g-nsw:hover{background:var(--bone2)}
@@ -703,6 +728,11 @@ li.open>.wm-th{background:var(--bone2)}
 .g-nsw.on i{background:var(--soc);border-color:var(--on-slab)}
 .g-nsw.on i::after{left:14px;background:var(--on-slab)}
 @media (prefers-reduced-motion:reduce){.g-nsw i::after{transition:none}}
+.g-ksw{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:4px;flex:none;padding:4px 0 0}
+.g-ksw .g-nsw{align-self:stretch;justify-content:space-between;gap:8px;height:22px;margin:0 6px 0 0;padding:0 7px 0 10px;font-size:10.5px}
+.g-ksw .g-nsw i{width:23px;height:12px}
+.g-ksw .g-nsw i::after{top:1.5px;left:1.5px;width:6px;height:6px}
+.g-ksw .g-nsw.on i::after{left:11.5px}
 .ks-sw,.k-sw{display:inline-block;flex:none}
 .k-sw.ks-terr{width:17px;height:12px;border:2px solid var(--ink3);background:var(--bone2)}
 .k-sw.ks-terr.you{border:2.5px solid var(--ink);background:color-mix(in oklab,var(--ec) 44%,var(--bone2))}
@@ -890,3 +920,38 @@ em.g-pw.w-unknown{color:var(--ink4);border-style:dashed}
 
 /* Blackout: selected black slabs get a bone keyline (as in wire.css) */
 html[data-paper=blackout] :is(.g-zoom button:hover,.wm-tabs button.on,.g-zoom button.nm.on,.g-x:hover,.g-seg button.on,.g-rpick button.on,.g-nsw.on,.vc-rail button.on){outline:1.5px solid rgba(var(--on-slab-rgb),.7);outline-offset:-3px}
+
+/* ---------- blocs: with the Blocs switch on, each bloc's empires wear its leader's colour inside one heavy line, empires that
+   stand alone step back, and your own space stays as it is. Pointing at an empire lights the side that would defend it. */
+.l-bloc,.l-blab{display:none;pointer-events:none}
+.g-svg.bl-on .l-bloc,.g-svg.bl-on .l-blab{display:inline}
+.g-svg.bl-on .emp.inbl:not(.lv-you) .ef{fill:color-mix(in oklab,var(--bc) 52%,var(--bone2))}
+.g-svg.bl-on.m-plain .emp.inbl:not(.lv-you) .ef{fill:color-mix(in oklab,var(--bc) 30%,var(--bone2))}
+.g-svg.bl-on .emp.inbl:not(.lv-you) .eb{stroke:color-mix(in oklab,var(--bc) 45%,var(--ink));stroke-width:2;stroke-opacity:.7}
+.g-svg.bl-on .emp:not(.inbl):not(.lv-you) .ef{fill:color-mix(in oklab,var(--ec) 10%,var(--bone2))}
+.g-svg.bl-on .emp:not(.inbl):not(.lv-you) .eb{stroke:color-mix(in oklab,var(--ec) 28%,var(--bone2));stroke-width:2.5}
+.g-svg.bl-on .emp .sbj,.g-svg.bl-on .emp .fb{display:none}
+.bline{fill:none;stroke:color-mix(in oklab,var(--bc) 62%,var(--ink));stroke-width:9;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+.blp .bpf{fill:var(--card);stroke:var(--ink);stroke-width:1.5}
+.blp .bpc{fill:var(--bc)}
+.blp .bpn{font:700 12.5px/1 var(--cond);letter-spacing:.05em;text-transform:uppercase;fill:var(--ink)}
+.blp .bps{font:600 9.5px/1 var(--cond);letter-spacing:.07em;fill:var(--ink3)}
+.blp .bll{fill:none;stroke:var(--ink);stroke-width:1.3}
+.blp .bld{fill:var(--bc);stroke:var(--ink);stroke-width:1.3}
+.blp.hid{display:none}
+.g-svg.bl-spot .emp:not(.bl-hl) .ef{fill-opacity:.28}
+.g-svg.bl-spot .emp:not(.bl-hl) .eb{stroke-opacity:.25}
+.g-svg.bl-spot .emp.bl-hl .eb{stroke:var(--ink);stroke-width:3.5;stroke-opacity:1}
+.g-svg.bl-spot .blg:not(.bl-hl),.g-svg.bl-spot .blp:not(.bl-hl){opacity:.3}
+.g-svg.bl-on .l-terr .emp .ef,.g-svg.bl-on .l-terr .emp .eb,.blg,.blp{transition:fill-opacity .18s,stroke-opacity .18s,opacity .18s}
+@media (prefers-reduced-motion:reduce){.g-svg.bl-on .l-terr .emp .ef,.g-svg.bl-on .l-terr .emp .eb,.blg,.blp{transition:none}}
+.k-sw.ks-bloc{width:17px;height:12px;border:3px solid color-mix(in oklab,var(--ink2) 70%,var(--bone2));background:color-mix(in oklab,var(--ink2) 30%,var(--bone2))}
+.k-sw.ks-alone{width:17px;height:12px;border:1.5px solid var(--ink3);background:var(--bone2)}
+
+/* the tooltip's bloc line: who the lit empires are, in short */
+.g-tip .g-tbl{display:flex;align-items:center;gap:6px;margin-top:3px;padding-top:5px;border-top:1px solid var(--rule2)}
+.g-tip .g-tbl > span{font:600 11.5px/1.3 var(--cond);letter-spacing:.03em;color:var(--ink)}
+.g-tip .g-tbl em{font:400 12px/1 var(--num,var(--mono));font-style:normal;color:var(--ink)}
+.g-tip .g-tbl em.g-pw{margin-left:0}
+.g-tip .g-tbx{font:600 11px/1.3 var(--cond);letter-spacing:.04em;color:var(--red-tx)}
+.g-tip .g-tbl ~ .g-cl{margin-top:2px}

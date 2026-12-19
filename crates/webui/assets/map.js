@@ -8,6 +8,7 @@
   MF.VIEWS.push(['map', 'MAP']);
   const X = window.GAL = {esc};
   X.isMe = o => o != null && String(o) === X.ME;
+  X.lastSw = {names: false, blocs: false};   // the map's two switches, carried over a change of the Other empires setting
   X.k = v => v == null ? '–' : Math.abs(v) >= 1000 ? (v / 1000).toFixed(Math.abs(v) >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(Math.round(v));
   X.sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + X.k(Math.abs(v));
   X.num = v => Math.round(v).toLocaleString('en-US');
@@ -433,7 +434,7 @@
   X.LAYERS = [['all', 'All'], ['threats', 'Threats'], ['defence', 'Defence'], ['politics', 'Politics'], ['resources', 'Resources'], ['megas', 'Megastructures'], ['monsters', 'Monsters'], ['gates', 'Gates']];
   const BASE = {all: 'threat', threats: 'threat', defence: 'threat', politics: 'politics', resources: 'plain', megas: 'plain', monsters: 'plain', gates: 'plain'};
 
-  /* X.map(host) -> ctl: show(sel) · layer(name) · res(key) · names(on) · fit(ids) · home() · on('pick'|'hover', fn) */
+  /* X.map(host) -> ctl: show(sel) · layer(name) · res(key) · names(on) · blocs(on) · fit(ids) · home() · on('pick'|'hover', fn) */
   X.map = function (host, opts) {
     opts = opts || {};
     const d = X.data;
@@ -446,7 +447,7 @@
         <pattern id="lv-watch" class="cpat" data-rot="0" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.05" fill="var(--ink)" fill-opacity=".42"/></pattern>
         <pattern id="hatch-risk" class="cpat" data-rot="45" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--bone2)" fill-opacity=".0"/><path d="M0 0V6" stroke="var(--gold-ink)" stroke-width="2.2"/></pattern>
         <pattern id="hatch-lost" class="cpat" data-rot="-45" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><path d="M0 0V6" stroke="var(--red)" stroke-width="2.2"/></pattern></defs>
-      <g class="root"><g class="l-neb"></g><g class="l-terr"></g><g class="l-zone"></g><g class="l-fog"></g><g class="l-lanes"></g><g class="l-pol"></g><g class="l-route"></g><g class="l-stars"></g><g class="l-plate"></g><g class="l-over"></g><g class="l-elabel"></g>
+      <g class="root"><g class="l-neb"></g><g class="l-terr"></g><g class="l-bloc"></g><g class="l-zone"></g><g class="l-fog"></g><g class="l-lanes"></g><g class="l-pol"></g><g class="l-route"></g><g class="l-stars"></g><g class="l-plate"></g><g class="l-over"></g><g class="l-elabel"></g><g class="l-blab"></g>
       <g class="l-sel"></g><g class="l-forts"></g><g class="l-names"></g><g class="l-labels"></g><g class="l-pin"></g><g class="l-pips"></g><g class="l-hov"></g><g class="l-whot"></g><g class="l-fan"></g><g class="l-meas"></g></g></svg>
       <div class="g-tip" role="tooltip"></div>
       <div class="g-zoom"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button><button data-z="home" aria-label="Whole galaxy">⌂</button><button data-z="me" aria-label="Your space" class="me">YOU</button>
@@ -454,14 +455,23 @@
       <div class="g-key"></div>`;
     const svg = host.querySelector('svg'), root = svg.querySelector('.root'), tip = host.querySelector('.g-tip');
     const G = n => svg.querySelector('.l-' + n);
+    const blCand = new Map();
+    const BLTIE = {federation: 'Federation', subjects: 'Subjects', pact: 'Defence pact', guarantee: 'Guarantee'};
+    /* a bloc's name: its federation's, else its overlord's ("Graparx and subjects"), else its members' */
+    const blocName = b => b.fed || (b.ties.includes('subjects') && !b.ties.includes('pact') ? `${shortName(X.empName(b.lead))} and subjects`
+      : b.members.length <= 2 ? b.members.map(m => shortName(X.empName(m))).join(' + ') : `${shortName(X.empName(b.lead))} + ${b.members.length - 1} more`);
     const subs = {pick: [], hover: [], names: []};
-    let k = 1, tx = 0, ty = 0, sel = null, layer = opts.layer || 'threats', resKey = 'energy', namesOn = false;
+    let k = 1, tx = 0, ty = 0, sel = null, layer = opts.layer || 'threats', resKey = 'energy', namesOn = false, blocsOn = false;
 
     G('neb').innerHTML = (d.nebulae || []).map(n => `<circle class="neb" cx="${n.x}" cy="${n.y}" r="${n.r}"/>`).join('');
     // federation colours for the politics layer
     const FEDC = ['#2f6f9f', '#8a4fa8', '#2f8f6f', '#b0702a', '#4f6aa8', '#7a7a2a'];
     const fedOf = new Map(); d.pol.feds.forEach((f, n) => f.members.concat(f.assoc).forEach(m => fedOf.set(m, {n, assoc: f.assoc.includes(m)})));
     const subOf = new Map(d.pol.subjects.map(([ov, sb]) => [String(sb), String(ov)]));
+    /* blocs: empires that would fight on one side, each in its leader's colour (the save keeps no federation colour) */
+    const BL = (d.pol.blocs || []).map((b, n) => Object.assign({}, b, {n, set: new Set(b.members), color: X.rgb(b.lead)}));
+    const blOf = new Map(); BL.forEach(b => b.members.forEach(m => blOf.set(m, b)));
+    const empPath = new Map();
     const byEmp = new Map();
     for (const s of d.systems) if (s.cell && s.o != null) { const a = byEmp.get(s.o) || []; a.push(s); byEmp.set(s.o, a); }
     let th = '', masks = [...new Set(subOf.values())].map(ov => `<pattern id="sub-${ov}" class="cpat" data-rot="-45" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><path d="M0 0V7" stroke="${X.rgb(ov)}" stroke-width="2.8"/></pattern>`).join('');
@@ -472,7 +482,8 @@
         d.fills.filter(f => f.o === e).map(f => 'M' + f.p.map(p => p.join(' ')).join('L') + 'Z').join('');
       // the border is stroked on every cell, then masked to the outside of the territory: only the outer edge shows
       masks += `<mask id="em-${e}" maskUnits="userSpaceOnUse" x="-4000" y="-4000" width="8000" height="8000"><rect x="-4000" y="-4000" width="8000" height="8000" fill="#fff"/><path d="${path}" fill="#000"/></mask>`;
-      th += `<g class="emp lv-${em.level}${em.kind === 'fallen_empire' ? ' fe' : ''}${fd ? ' fed' + (fd.assoc ? ' assoc' : '') : ''}${subOf.has(String(e)) ? ' subj' : ''}" data-e="${e}" style="--ec:${X.rgb(e)}${fd ? ';--fc:' + FEDC[fd.n % FEDC.length] : ''}"><path class="ef" d="${path}"/>${subOf.has(String(e)) ? `<path class="sbj" d="${path}" fill="url(#sub-${subOf.get(String(e))})"/>` : ''}${em.level === 'fortify' || em.level === 'watch' ? `<path class="lvp" d="${path}"/>` : ''}<path class="eb" d="${path}" mask="url(#em-${e})"/><path class="fb" d="${path}" mask="url(#em-${e})"/></g>`;
+      const bl = blOf.get(String(e)); empPath.set(String(e), path);
+      th += `<g class="emp lv-${em.level}${em.kind === 'fallen_empire' ? ' fe' : ''}${fd ? ' fed' + (fd.assoc ? ' assoc' : '') : ''}${subOf.has(String(e)) ? ' subj' : ''}${bl ? ' inbl' : ''}" data-e="${e}" style="--ec:${X.rgb(e)}${fd ? ';--fc:' + FEDC[fd.n % FEDC.length] : ''}${bl ? ';--bc:' + bl.color : ''}"><path class="ef" d="${path}"/>${subOf.has(String(e)) ? `<path class="sbj" d="${path}" fill="url(#sub-${subOf.get(String(e))})"/>` : ''}${em.level === 'fortify' || em.level === 'watch' ? `<path class="lvp" d="${path}"/>` : ''}<path class="eb" d="${path}" mask="url(#em-${e})"/><path class="fb" d="${path}" mask="url(#em-${e})"/></g>`;
       const own = new Set(list.map(s => s.id)), seen = new Set();
       let best = [];
       for (const id of own) {
@@ -486,6 +497,26 @@
     }
     G('terr').innerHTML = `<defs>${masks}</defs>` + th;
     G('elabel').innerHTML = labels.sort((a, b) => b.n - a.n).map(L => `<g class="mk el lv-${L.lv}" data-n="${L.n}" data-le="${L.e}" style="--ec:${L.c}" transform="translate(${L.x.toFixed(1)} ${L.y.toFixed(1)})"><g class="sc"><text class="elb">${esc(shortName(L.name))}</text>${L.lv === 'fortify' || L.lv === 'watch' ? `<text class="elt" y="12">${L.lv === 'fortify' ? 'FORTIFY AGAINST' : 'WATCH'}</text>` : ''}${subOf.has(String(L.e)) ? `<text class="els" y="12">SUBJECT OF ${esc(shortName(X.empName(subOf.get(String(L.e)))).toUpperCase())}</text>` : ''}</g></g>`).join('');
+    /* each bloc: one heavy line round all its members' space (stroked on every member's cells, masked to the outside), and a
+       name plate at the member system nearest the bloc's middle. Both only show with the Blocs switch on. */
+    {
+      let defs = '', h = '', pl = '';
+      blCand.clear();
+      for (const b of BL) {
+        const dd = b.members.map(m => empPath.get(m) || '').join('');
+        const ss = d.systems.filter(s => s.cell && b.set.has(String(s.o)));
+        if (!dd || !ss.length) continue;
+        defs += `<mask id="blo-${b.n}" maskUnits="userSpaceOnUse" x="-4000" y="-4000" width="8000" height="8000"><rect x="-4000" y="-4000" width="8000" height="8000" fill="#fff"/><path d="${dd}" fill="#000"/></mask>`;
+        h += `<g class="blg" data-b="${b.n}" style="--bc:${b.color}"><path class="bline" d="${dd}" mask="url(#blo-${b.n})"/></g>`;
+        const cx = ss.reduce((a, s) => a + s.x, 0) / ss.length, cy = ss.reduce((a, s) => a + s.y, 0) / ss.length;
+        const near = ss.map(s => [s.x, s.y, Math.hypot(s.x - cx, s.y - cy)]).sort((a, b) => a[2] - b[2]), at0 = {x: near[0][0], y: near[0][1]};
+        blCand.set(b.n, near);
+        const sub = [b.ties.map(t => BLTIE[t] || t).join(' + '), b.members.length + ' empires', b.w ? b.w : X.k(b.power)].join(' · ').toUpperCase();
+        pl += `<g class="mk blp" data-b="${b.n}" style="--bc:${b.color}" transform="translate(${at0.x} ${at0.y})"><g class="sc"><path class="bll"/><circle class="bld" r="2.6"/><rect class="bpf"/><rect class="bpc"/><text class="bpn">${esc(blocName(b))}</text><text class="bps">${esc(sub)}</text></g></g>`;
+      }
+      G('bloc').innerHTML = `<defs>${defs}</defs>${h}`;
+      G('blab').innerHTML = pl; G('blab')._sized = false;
+    }
     const arc = (a, b, bend) => { const P = d.sys.get(a), Q = d.sys.get(b), f = bend == null ? .2 : bend; return `M${P.x} ${P.y}Q${(P.x + Q.x) / 2 - (Q.y - P.y) * f} ${(P.y + Q.y) / 2 + (Q.x - P.x) * f} ${Q.x} ${Q.y}`; };
     /* a wormhole's arc, bowed away from the galaxy's middle so it stays clear of the busy centre */
     const GCX = d.systems.reduce((a, s) => a + s.x, 0) / d.systems.length, GCY = d.systems.reduce((a, s) => a + s.y, 0) / d.systems.length;
@@ -592,7 +623,7 @@
     function overlay() {
       const lay = layer, on = n => lay === n || lay === 'all';
       lanes(lay === 'gates' || lay === 'all');
-      svg.setAttribute('class', `g-svg m-${BASE[lay]} lay-${lay}${sel ? ' has-sel' : ''}${namesOn ? ' names' : ''}`);
+      svg.setAttribute('class', `g-svg m-${BASE[lay]} lay-${lay}${sel ? ' has-sel' : ''}${namesOn ? ' names' : ''}${blocsOn ? ' bl-on' : ''}`);
       let o = '', pol = '', zone = '';
       const lab = new Set();
       // DEFENCE: the whole fort plan (new forts by priority, backups, event-only lines)
@@ -743,6 +774,8 @@
     /* [what it is, how to tell it is drawn, icon, words]. An icon left null is copied from the first mark the test found. */
     const KEYS = [
       ['fog', () => !!svg.querySelector('.l-fog .uk'), {line: true, html: '<g class="fogk"><path class="stub" d="M2 7H13"/><circle class="uk" cx="17" cy="7" r="1.7"/><circle class="uk" cx="23" cy="4" r="1.7"/><circle class="uk" cx="24" cy="11" r="1.7"/></g>'}, 'Unexplored'],
+      ['bloc', () => blocsOn && terrIn('.emp.inbl'), sw('ks-bloc'), 'Bloc: fights together'],
+      ['alone', () => blocsOn && terrIn('.emp:not(.inbl):not(.lv-you)'), sw('ks-alone'), 'Stands alone'],
       ['you', () => terrIn('.emp.lv-you'), sw('ks-terr you" style="--ec:' + X.rgb(0)), 'Your space'],
       ['fortify', () => base() === 'threat' && terrIn('.emp.lv-fortify'), sw('ks-terr fort'), 'Fortify against'],
       ['watch', () => base() === 'threat' && terrIn('.emp.lv-watch'), sw('ks-terr watch'), 'Watch'],
@@ -753,8 +786,8 @@
       ['plan', () => lineIn('.l-pol .pf'), ln(['pf'], 'wplan'), 'War being planned'],
       ['pb', () => mkIn('.l-over .pb'), null, 'Planned war and month'],
       ['pact', () => lineIn('.l-pol .kf'), ln(['kf'], 'kpact'), 'Defence pact'],
-      ['subj', () => base() === 'politics' && terrIn('.emp.subj'), sw('ks-subj'), "Subject (overlord's stripes)"],
-      ['fed', () => base() === 'politics' && terrIn('.emp.fed'), sw('ks-fed'), 'Federation'],
+      ['subj', () => !blocsOn && base() === 'politics' && terrIn('.emp.subj'), sw('ks-subj'), "Subject (overlord's stripes)"],
+      ['fed', () => !blocsOn && base() === 'politics' && terrIn('.emp.fed'), sw('ks-fed'), 'Federation'],
       ['cap', () => mkIn('.capm'), null, 'Capital'],
       ['fort', () => mkIn('.l-forts .fort.r-fort:not(.mixed):not(.soft)'), null, 'Your bastion'],
       ['fyard', () => mkIn('.l-forts .fort.r-yard:not(.mixed)'), null, 'Your shipyard'],
@@ -827,41 +860,199 @@
       const inner = sc.innerHTML.replace(/<text class="(bd|lb)[^"]*"[^>]*>[^<]*<\/text>/g, '').replace(/(<text class="pnum"[^>]*>)[^<]*/g, '$1#');
       return `<svg class="k-ic" data-fit><g class="${cls}" style="${(el.getAttribute('style') || '').replace(/--(o[xy]|ms):[^;]*;?/g, '')}">${inner}</g></svg>`;
     }
+    /* The key's groups, in the order they stand. A layer's own groups come first and never move. Ties and Blocs trade
+       places at the end when the Blocs switch flips, and what you pick goes last, so neither moves anything before it. */
+    const KGROUPS = [
+      ['emp', 'Empires', ['fog', 'you', 'fortify', 'watch', 'cap']],
+      ['wars', 'Wars', ['war', 'wb', 'plan', 'pb', 'pact']],
+      ['forts', 'Forts', ['fort', 'fyard', 'fanchor', 'ftrade', 'fother', 'fmix', 'fsoft', 'fpnow', 'fpover', 'fpev']],
+      ['res', 'Resources', ['rbo', 'rbm', 'ru']],
+      ['megas', 'Megas', ['mgood', 'mok', 'mwaste', 'mbld', 'mutil', 'mruin']],
+      ['mons', 'Monsters', ['mlose', 'mclose', 'mwin', 'mcalm']],
+      ['gates', 'Gates', ['lgate', 'gw', 'gwr', 'relay', 'wend']],
+      ['lanes', 'Lanes', ['rlane', 'rlanec', 'closed']],
+      ['ties', 'Ties', ['subj', 'fed']],
+      ['blocs', 'Blocs', ['bloc', 'alone']],
+      ['pick', 'Your pick', ['sidea', 'sided', 'front', 'backup', 'risk', 'lost', 'inpath', 'door', 'take', 'msel', 'worm', 'route', 'fwin', 'fclose', 'flose', ...Object.keys(KEYNAME).map(kk => 'sp-' + kk)]]
+    ];
+    /* when the key runs past two rows, groups fold to their icons, the far end first. A layer's own subject folds last.
+       Ties and Blocs, which the switch trades, and a pick, only ever fold themselves */
+    const KFOLD = ['lanes', 'gates', 'mons', 'megas', 'res', 'forts', 'wars', 'emp'], KSW = ['ties', 'blocs'];
+    const KMAIN = {threats: ['emp'], defence: ['forts'], politics: ['wars', 'ties'], resources: ['res'], megas: ['megas'], monsters: ['mons'], gates: ['gates', 'lanes']};
+    /* every entry each layer's key has shown: a pick can hide some of the layer's own marks for a while (a threat's
+       forts replace the fort plan), and the key keeps listing them, so it never shrinks or shifts under a pick */
+    const kSeen = new Map(), kAside = new Set(['subj', 'fed', 'bloc', 'alone', ...KGROUPS.find(g => g[0] === 'pick')[2]]);
     let kt = 0, keySig = '';
+    const keyList = () => opts.keyHost ? keyHost.querySelector('.g-kl') : keyHost;
     function key() {
       clearTimeout(kt);
       kt = setTimeout(() => {
-        const sig = [layer, resKey, namesOn, svg.getAttribute('class').replace(/\b(z2|z4|pt)\b/g, ''), G('sel').innerHTML.length, G('over').innerHTML.length, G('pol').innerHTML.length, G('route').innerHTML.length, G('forts').innerHTML.length, G('zone').innerHTML.length, JSON.stringify((sel && sel.warSides) || '')].join('|');
+        // a hover spotlight changes nothing in the key, so it doesn't rebuild it
+        const cls = svg.getAttribute('class').replace(/\b(z2|z4|pt|bl-spot)\b/g, '');
+        const sig = [layer, resKey, namesOn, cls, G('sel').innerHTML.length, G('over').innerHTML.length, G('pol').innerHTML.length, G('route').innerHTML.length, G('forts').innerHTML.length, G('zone').innerHTML.length, JSON.stringify((sel && sel.warSides) || '')].join('|');
         if (sig === keySig) return;
         keySig = sig;
-        const it = [];
-        for (const K of KEYS) {
-          let hit; try { hit = K[1](); } catch (e) { hit = false; }
-          if (!hit) continue;
-          const ic = K[2] == null ? (hit instanceof Element ? markIcon(hit) : '') : K[2].line ? `<svg class="k-ic kln" width="28" height="14" viewBox="0 0 28 14">${K[2].html}</svg>` : K[2];
-          it.push(`<span data-k="${K[0]}">${ic}${esc(K[3])}</span>`);
+        const entry = (K, h) => {
+          const ic = K[2] == null ? (h instanceof Element ? markIcon(h) : '') : K[2].line ? `<svg class="k-ic kln" width="28" height="14" viewBox="0 0 28 14">${K[2].html}</svg>` : K[2];
+          return `<span class="ke" data-k="${K[0]}">${ic}<em>${esc(K[3])}</em></span>`;
+        };
+        const test = K => { try { return K[1](); } catch (e) { return false; } };
+        const hit = new Map();
+        for (const K of KEYS) { const h = test(K); if (h) hit.set(K[0], entry(K, h)); }
+        const lk = layer + '|' + (layer === 'resources' ? resKey : '');
+        const seen = kSeen.get(lk) || new Map();
+        for (const [kk, h] of hit) if (!kAside.has(kk) && !seen.has(kk)) seen.set(kk, h);
+        kSeen.set(lk, seen);
+        for (const [kk, h] of seen) if (!hit.has(kk)) hit.set(kk, h);
+        /* the group the other side of the Blocs switch would show: laid out too while the fit is worked out, so flipping
+           the switch never folds anything else */
+        const altG = BL.length ? (blocsOn ? 'ties' : 'blocs') : null, alt = new Map();
+        if (altG) {
+          const was = blocsOn; blocsOn = !was;
+          try { for (const K of KEYS) if (KGROUPS.find(g => g[0] === altG)[2].includes(K[0])) { const h = test(K); if (h) alt.set(K[0], entry(K, h)); } } finally { blocsOn = was; }
         }
-        if (layer === 'resources') it.unshift(`<span class="k-res">${X.ico(resKey, 'g-ri s')}${esc(d.resName.get(resKey))}</span>`);
-        const html = it.join('') || '<span class="k-none">Nothing marked here</span>';
-        const kl = opts.keyHost ? keyHost.querySelector('.g-kl') : keyHost;
+        let html = layer === 'resources' ? `<span class="k-res">${X.ico(resKey, 'g-ri s')}${esc(d.resName.get(resKey))}</span>` : '', shown = 0;
+        for (const [g, name, ks] of KGROUPS) {
+          const from = g === altG ? alt : hit, items = ks.filter(kk => from.has(kk));
+          if (!items.length) continue;
+          const a = g === altG ? ' alt' : '';
+          if (!a) shown++;
+          html += `${html ? `<i class="ksep${a}" aria-hidden="true"></i>` : ''}<span class="kg${a}" data-g="${g}"><b class="kgl">${esc(name)}</b>${items.map(kk => from.get(kk)).join('')}</span>`;
+        }
+        if (!shown && !html.includes('k-res')) html = '<span class="k-none">Nothing marked here</span>' + (html ? '<i class="ksep alt" aria-hidden="true"></i>' + html : '');
+        const kl = keyList();
         // every icon svg wears the map's classes (so layer styles apply) and is framed to what it holds, at map size
-        const mc = svg.getAttribute('class').replace(/\bg-svg\b/, 'g-svk').replace(/\b(has-sel|pt|z2|z4)\b/g, '').replace(/\s+/g, ' ').trim();
+        const mc = cls.replace(/\bg-svg\b/, 'g-svk').replace(/\b(has-sel)\b/g, '').replace(/\s+/g, ' ').trim();
         if (kl._html === html + mc) return;
+        popClose();
         kl.innerHTML = html; kl._html = html + mc;
         kl.querySelectorAll('svg.k-ic').forEach(k => {
           k.setAttribute('class', 'k-ic ' + (k.classList.contains('kln') ? 'kln ' : '') + mc);
           if (!k.hasAttribute('data-fit')) return;
-          const b = k.firstElementChild.getBBox(), pad = 2, w = b.width + pad * 2, h = b.height + pad * 2, f = Math.min(1, 22 / Math.max(w, h, 1));
+          const b = k.firstElementChild.getBBox(), pad = 2, w = b.width + pad * 2, h = b.height + pad * 2, f = Math.min(1, 20 / Math.max(w, h, 1));
           k.setAttribute('viewBox', `${(b.x - pad).toFixed(1)} ${(b.y - pad).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
           k.setAttribute('width', (w * f).toFixed(1)); k.setAttribute('height', (h * f).toFixed(1));
         });
+        keyFit();
       }, 120);
+    }
+    const kOff = el => el.classList.contains('gone') || el.classList.contains('ph');
+    const kWorded = el => el.classList.contains('kg') && !el.classList.contains('k-fold');
+    /* how many rows the key takes now: items sit on rows of one height, so their tops give the rows */
+    function keyRows(kl) {
+      const tops = [];
+      for (const el of kl.children) {
+        if (kOff(el) || el.classList.contains('ksep')) continue;
+        for (const it of kWorded(el) ? el.querySelectorAll('.ke') : [el]) {
+          const t = it.getBoundingClientRect().top;
+          if (!tops.some(x => Math.abs(x - t) < 8)) tops.push(t);
+        }
+      }
+      return tops.length;
+    }
+    /* a rule between groups, but never at the start or end of a row. Taken in order, so each one is judged on the
+       layout the ones before it left */
+    function keySeps(kl) {
+      const first = el => kWorded(el) ? el.querySelector('.ke') : el;
+      const last = el => { if (!kWorded(el)) return el; const ks = el.querySelectorAll('.ke'); return ks[ks.length - 1]; };
+      const mid = el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+      for (const sp of kl.querySelectorAll(':scope > .ksep')) {
+        sp.classList.remove('edge');
+        if (kOff(sp)) continue;
+        let p = sp.previousElementSibling, nx = sp.nextElementSibling;
+        while (p && (kOff(p) || p.classList.contains('ksep'))) p = p.previousElementSibling;
+        while (nx && kOff(nx)) nx = nx.nextElementSibling;
+        const a = p && last(p), z = nx && !nx.classList.contains('ksep') && first(nx), m = mid(sp);
+        if (!a || !z || Math.abs(mid(a) - m) > 6 || Math.abs(mid(z) - m) > 6) sp.classList.add('edge');
+      }
+    }
+    /* The key keeps two rows: words while they fit, else groups fold to their icons (words in a card on hover).
+       Which of the layer's groups fold is settled first, with room kept for both sides of the Blocs switch at their
+       folded size and the pick set aside, so neither the switch nor a pick ever changes it. The switch's group and
+       then the pick take the room that is left: words, else icons, else +N. */
+    function keyFit() {
+      const kl = keyList();
+      if (!kl || !kl.isConnected || !kl.offsetWidth) return;
+      const groupOf = id => kl.querySelector(`:scope > .kg[data-g="${id}"]`);
+      const mark = (g, c, on) => { if (!g) return; g.classList.toggle(c, on); const sp = g.previousElementSibling; if (sp && sp.classList.contains('ksep')) sp.classList.toggle(c, on); };
+      kl.querySelectorAll(':scope > .kg').forEach(g => { g.classList.remove('k-fold', 'gone', 'ph'); g.removeAttribute('tabindex'); g.removeAttribute('role'); g.removeAttribute('aria-label'); g.removeAttribute('aria-expanded'); });
+      kl.querySelectorAll(':scope > .ksep').forEach(sp => sp.classList.remove('edge', 'gone', 'ph'));
+      const more = kl.querySelector(':scope > .k-more'); if (more) more.remove();
+      const fits = () => { keySeps(kl); return keyRows(kl) <= 2; };
+      const fold = g => {
+        if (!g || g.classList.contains('k-fold')) return;
+        g.classList.add('k-fold'); g.tabIndex = 0; g.setAttribute('role', 'button'); g.setAttribute('aria-expanded', 'false');
+        g.setAttribute('aria-label', `${g.querySelector('.kgl').textContent}: ${[...g.querySelectorAll('.ke em')].map(e => e.textContent).join(', ')}`);
+      };
+      const unfold = g => { g.classList.remove('k-fold'); g.removeAttribute('tabindex'); g.removeAttribute('role'); g.removeAttribute('aria-label'); g.removeAttribute('aria-expanded'); };
+      /* words if they fit, else icons */
+      const settle = g => { if (!g) return; unfold(g); if (!fits()) fold(g); };
+      const main = KMAIN[layer] || [], order = [...KFOLD.filter(g => !main.includes(g)), ...KFOLD.filter(g => main.includes(g))];
+      // the layer's own key, with the pick set aside and both sides of the switch in, folded
+      const pick = groupOf('pick');
+      mark(pick, 'ph', true);
+      KSW.forEach(id => fold(groupOf(id)));
+      if (!fits()) for (const id of order) { fold(groupOf(id)); if (fits()) break; }
+      // now as it shows: the other side of the switch out, then the switch's group and the pick take what is left
+      kl.querySelectorAll(':scope > .alt').forEach(el => el.classList.add('ph'));
+      KSW.forEach(id => { const g = groupOf(id); if (g && !g.classList.contains('alt')) settle(g); });
+      mark(pick, 'ph', false);
+      settle(pick);
+      if (fits()) return;
+      // no room for the pick even as icons: it goes behind +N, and the layer's key stays as it is
+      const b = document.createElement('button'); b.className = 'k-more'; b.type = 'button'; b.setAttribute('aria-expanded', 'false'); kl.appendChild(b);
+      const hide = g => {
+        mark(g, 'gone', true);
+        const gone = [...kl.querySelectorAll(':scope > .kg.gone')], hid = gone.reduce((n, x) => n + x.querySelectorAll('.ke').length, 0);
+        // only the pick hidden: say so, rather than a bare count
+        b.textContent = gone.length === 1 && gone[0] === pick ? `Your pick · ${hid}` : `+${hid} more`;
+        b.setAttribute('aria-label', gone.length === 1 && gone[0] === pick ? `Your pick: ${hid} more in the key` : `${hid} more in the key`);
+      };
+      if (pick) { hide(pick); if (fits()) return; }
+      // a very narrow window: fold the rest, then groups go behind +N from the end
+      for (const id of [...order, ...KSW]) { fold(groupOf(id)); if (fits()) return; }
+      const gs = [...kl.querySelectorAll(':scope > .kg:not(.ph):not(.gone)')];
+      for (let i = gs.length - 1; i > 0; i--) { hide(gs[i]); if (fits()) return; }
+    }
+    /* a folded group, or +N, shows its words in a small card under it: on hover, or pinned by a click or Enter */
+    const kpop = document.createElement('div'); kpop.className = 'g-kpop'; kpop.hidden = true; kpop.setAttribute('role', 'tooltip');
+    let kpFor = null, kpPin = false, kpT = 0;
+    function popOpen(el, pin) {
+      clearTimeout(kpT);
+      if (kpFor && kpFor !== el) popClose();
+      const kl = keyList(), gs = el.classList.contains('k-more') ? [...kl.querySelectorAll('.kg.gone')] : [el];
+      kpop.innerHTML = gs.map(g => `<div class="kp-g"><b>${esc(g.querySelector('.kgl').textContent)}</b>${[...g.querySelectorAll('.ke')].map(e => e.outerHTML).join('')}</div>`).join('');
+      kpop.hidden = false; kpFor = el; kpPin = kpPin || !!pin;
+      el.classList.add('open'); el.setAttribute('aria-expanded', 'true');
+      const hb = kpop.offsetParent ? kpop.offsetParent.getBoundingClientRect() : keyHost.getBoundingClientRect(), b = el.getBoundingClientRect();
+      kpop.style.left = Math.max(0, Math.min(b.left - hb.left - 8, hb.width - kpop.offsetWidth)).toFixed(0) + 'px';
+      kpop.style.top = (b.bottom - hb.top + 6).toFixed(0) + 'px';
+    }
+    function popClose() {
+      clearTimeout(kpT);
+      if (kpFor) { kpFor.classList.remove('open'); kpFor.setAttribute('aria-expanded', 'false'); }
+      kpFor = null; kpPin = false; kpop.hidden = true;
+    }
+    const popLater = () => { if (!kpPin) { clearTimeout(kpT); kpT = setTimeout(popClose, 160); } };
+    function keyEvents(kl) {
+      const opener = e => e.target.closest && e.target.closest('.kg.k-fold, .k-more');
+      kl.addEventListener('mouseover', e => { const o = opener(e); if (o) { if (!kpPin || kpFor === o) popOpen(o); } else popLater(); });
+      kl.addEventListener('mouseleave', popLater);
+      kl.addEventListener('click', e => { const o = opener(e); if (!o) return; if (kpPin && kpFor === o) popClose(); else { kpPin = false; popOpen(o, true); } });
+      kl.addEventListener('keydown', e => { const o = opener(e); if (!o) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (kpPin && kpFor === o) popClose(); else { kpPin = false; popOpen(o, true); } } else if (e.key === 'Escape') { popClose(); o.focus(); } });
+      kpop.addEventListener('mouseenter', () => clearTimeout(kpT));
+      kpop.addEventListener('mouseleave', popLater);
+      document.addEventListener('pointerdown', e => { if (kpPin && !kpop.contains(e.target) && !(kpFor && kpFor.contains(e.target))) popClose(); });
     }
     if (opts.keyHost) {
       keyHost.classList.add('g-keyb');
-      keyHost.innerHTML = `<b class="g-kt">KEY</b><div class="g-kl"></div><button class="g-nsw" data-z="names" aria-pressed="false" title="Show the name of every system">System names<i aria-hidden="true"></i></button>`;
-      keyHost.querySelector('.g-nsw').addEventListener('click', () => ctl.names(!namesOn));
-    }
+      keyHost.innerHTML = `<b class="g-kt">KEY</b><div class="g-kl"></div><div class="g-ksw">${BL.length ? '<button class="g-nsw" data-z="blocs" aria-pressed="false" title="Colour the empires by who would fight together in a war">Blocs<i aria-hidden="true"></i></button>' : ''}<button class="g-nsw" data-z="names" aria-pressed="false" title="Show the name of every system">System names<i aria-hidden="true"></i></button></div>`;
+      keyHost.appendChild(kpop);
+      let kw = 0; new ResizeObserver(() => { if (keyHost.offsetWidth !== kw) { kw = keyHost.offsetWidth; popClose(); keyFit(); } }).observe(keyHost);
+      keyHost.querySelector('[data-z="names"]').addEventListener('click', () => ctl.names(!namesOn));
+      const bb = keyHost.querySelector('[data-z="blocs"]'); if (bb) bb.addEventListener('click', () => ctl.blocs(!blocsOn));
+    } else host.appendChild(kpop);
+    keyEvents(keyList());
 
     // ---------------------------------------------------------------- pan / zoom
     function px() { const r = svg.getBoundingClientRect(); return Math.min(r.width / VB[2], r.height / VB[3]) || 1; }
@@ -1090,11 +1281,72 @@
     /* empire names, most important first: each takes the first spot near its middle that covers no other name and no mark;
        failing that, the first that covers no other name; failing that it is hidden (hovering still names it). */
     const SM = .74, shrink = (r, f) => { const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2, w = (r.right - r.left) * f / 2, h = (r.bottom - r.top) * f / 2; return {left: cx - w, right: cx + w, top: cy - h, bottom: cy + h}; };
+    /* ---------- bloc name plates: each takes the nearest spot to its anchor that covers no name, no other plate and no mark;
+       failing that the nearest that covers no name. Moved more than a little, a thin line leads back to the anchor. */
+    /* ---------- bloc name plates. First choice: over one of the bloc's own systems (nearest its middle first), covering no
+       name, no other plate and no mark. Then: near the middle with a thin line back, covering no name and as few marks as
+       possible. A plate that fits nowhere waits for more room. */
+    const NUDGE = [[0, 0], [0, -14], [0, 14], [-24, 0], [24, 0]];
+    const PLATE_OFF = [];
+    for (const r of [30, 50, 74, 100, 130]) for (const [x, y] of [[0, -1], [0, 1], [-1.6, 0], [1.6, 0], [-1.3, -1], [1.3, -1], [-1.3, 1], [1.3, 1]]) PLATE_OFF.push([x * r, y * r]);
+    function sizePlates() {
+      for (const g of G('blab').children) {
+        const n = g.querySelector('.bpn'), sb = g.querySelector('.bps');
+        n.setAttribute('y', -2); sb.setAttribute('y', 10);
+        const w = Math.max(n.getBBox().width, sb.getBBox().width) + 24;
+        if (!w || w < 25) return false;
+        n.setAttribute('x', -w / 2 + 14); sb.setAttribute('x', -w / 2 + 14);
+        for (const [c, ww] of [['.bpf', w], ['.bpc', 6]]) { const r = g.querySelector(c); r.setAttribute('x', -w / 2); r.setAttribute('y', -14); r.setAttribute('width', ww); r.setAttribute('height', 29); }
+        g._w = w; g._h = 29;
+      }
+      return true;
+    }
+    function placePlates(kept, marks, V) {
+      const P = [...G('blab').children];
+      if (!blocsOn || !P.length) return;
+      if (!G('blab')._sized) G('blab')._sized = sizePlates();
+      if (!G('blab')._sized) return;
+      const room = r => r.left >= V.l + 4 && r.right <= V.r - 4 && r.top >= V.t + 4 && r.bottom <= V.b - 4;
+      const placed = [];
+      // the biggest blocs choose first
+      const order = P.map(g => ({g, b: BL[+g.dataset.b]})).sort((a, c) => c.b.members.length - a.b.members.length || c.b.power - a.b.power);
+      for (const {g, b} of order) {
+        g.classList.remove('hid'); g.style.removeProperty('--ox'); g.style.removeProperty('--oy');
+        const C = blCand.get(b.n) || [], [sx, sy] = toScreen(C[0][0], C[0][1], k, tx, ty);
+        const box = ([dx, dy]) => ({left: sx + dx - g._w / 2, right: sx + dx + g._w / 2, top: sy + dy - 14, bottom: sy + dy - 14 + g._h});
+        const named = r => kept.some(K => hit(r, K, 3)) || placed.some(K => hit(r, K, 4));
+        const marked = r => marks.reduce((a, M) => a + ovl(r, M), 0);
+        let o = null, far = false;
+        // over its own systems, those in view, up to 40 of them
+        let tried = 0;
+        for (const [x, y] of C) {
+          const [px2, py2] = toScreen(x, y, k, tx, ty);
+          if (px2 < V.l || px2 > V.r || py2 < V.t || py2 > V.b) continue;
+          if (++tried > 40) break;
+          o = NUDGE.map(([nx, ny]) => [px2 - sx + nx, py2 - sy + ny]).find(q => { const r = box(q); return room(r) && !named(r) && !marked(r); });
+          if (o) break;
+        }
+        if (!o) {
+          far = true;
+          o = PLATE_OFF.filter(q => { const r = box(q); return room(r) && !named(r); }).sort((a, c) => marked(box(a)) - marked(box(c)))[0];
+        }
+        if (!o) { g.classList.add('hid'); continue; }
+        if (o[0]) g.style.setProperty('--ox', o[0].toFixed(1) + 'px');
+        if (o[1]) g.style.setProperty('--oy', o[1].toFixed(1) + 'px');
+        // the lead line: from the bloc's middle system to the plate's nearest edge, in the plate's own (moved) frame
+        const ax = -o[0], ay = -o[1];
+        const ex = Math.max(-g._w / 2, Math.min(g._w / 2, ax)), ey = Math.max(-14, Math.min(-14 + g._h, ay));
+        g.querySelector('.bll').setAttribute('d', far ? `M${ax.toFixed(1)} ${ay.toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}` : '');
+        const dot = g.querySelector('.bld'); dot.setAttribute('cx', ax.toFixed(1)); dot.setAttribute('cy', ay.toFixed(1)); dot.style.display = far ? '' : 'none';
+        placed.push(box(o));
+      }
+    }
     function declutter() {
       cancelAnimationFrame(dc);
       dc = requestAnimationFrame(() => {
         const els = [...G('elabel').children];
-        els.forEach(g => { g.classList.remove('hid'); g.style.removeProperty('--oy'); });
+        // measured at full size every time: a name shrunk last time must not start out small
+        els.forEach(g => { g.classList.remove('hid', 'sm'); g.style.removeProperty('--oy'); });
         const V = viewRect();
         const vis = els.filter(g => getComputedStyle(g).opacity !== '0').map(g => {
           const lv = [...g.classList].find(c => c.startsWith('lv-')).slice(3);
@@ -1123,6 +1375,7 @@
           if (dy + push) L.g.style.setProperty('--oy', (dy + push) + 'px');
           kept.push(sm ? atS(dy) : at(dy));
         }
+        placePlates(kept, marks, V);
       });
     }
     /* ---------- every system name, when the switch is on. Each name gets one fixed spot, at the zoom step where it first fits
@@ -1267,7 +1520,7 @@
       hover(e);
     });
     svg.addEventListener('pointerup', e => { const was = drag; drag = null; host.classList.remove('panning'); if (was && !moved) click(e); });
-    svg.addEventListener('pointerleave', () => { tip.classList.remove('on'); G('hov').innerHTML = ''; nameOn(null); fan(null); whot(-1); last = ''; });
+    svg.addEventListener('pointerleave', () => { tip.classList.remove('on'); G('hov').innerHTML = ''; nameOn(null); fan(null); whot(-1); last = ''; spotBloc(null); });
     host.querySelector('.g-zoom').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return; const r = svg.getBoundingClientRect();
       if (b.dataset.z === 'home') return fit(null);
@@ -1301,6 +1554,7 @@
     let last = '';
     function hover(e) {
       const t = target(e); svg.classList.toggle('pt', !!t);
+      if (blocsOn) spotBloc(empAt(t));
       fan(fanKey(e)); whot(t && t.pair != null ? t.pair : -1);
       if (!t) { tip.classList.remove('on'); G('hov').innerHTML = ''; nameOn(null); last = ''; return; }
       const kk = JSON.stringify(t);
@@ -1317,7 +1571,43 @@
       if (y + tip.offsetHeight > r.height - 8) y = e.clientY - r.top - tip.offsetHeight - 10;
       tip.style.transform = `translate(${x}px,${y}px)`;
     }
-    function tipHtml(t) {
+    let blSpot = null;
+    const empAt = t => !t ? null : t.kind === 'empire' ? String(t.id) : t.sys != null && d.sys.get(t.sys) && d.sys.get(t.sys).o != null ? String(d.sys.get(t.sys).o) : null;
+    function spotBloc(id) {
+      if (id == null || !blocsOn) {
+        if (blSpot != null) { svg.classList.remove('bl-spot'); svg.querySelectorAll('.bl-hl').forEach(g => g.classList.remove('bl-hl')); }
+        blSpot = null; return;
+      }
+      if (id === blSpot) return;
+      blSpot = id;
+      const D = (d.pol.defends || {})[id], lit = new Set(D ? D.side.map(j => j.id) : [id]), b = blOf.get(id);
+      svg.classList.add('bl-spot');
+      svg.querySelectorAll('.l-terr .emp').forEach(g => g.classList.toggle('bl-hl', lit.has(g.dataset.e)));
+      svg.querySelectorAll('.blg, .blp').forEach(g => g.classList.toggle('bl-hl', !!b && +g.dataset.b === b.n));
+    }
+    /* with Blocs on, the tooltip ends with one line on what the lit empires are: War check in short.
+       The full list, with why each joins, is War check in Empires. */
+    function blocLine(id) {
+      const D = id != null && (d.pol.defends || {})[id];
+      if (!D) return '';
+      const n = D.side.length - 1, known = X.mode() === 'intel' ? ' known' : '';
+      let h;
+      if (id === X.ME) h = n > 0 ? `${n}${known} bound to defend you` : 'Nobody is bound to defend you';
+      else {
+        const nm = esc(shortName(X.empName(id)));
+        const vs = D.w ? X.pwTag(D.w) : `<em>${esc(X.k(D.power))}</em>${D.ally != null ? ` vs your <em>${esc(X.k(D.ally))}</em>` : ''}`;
+        h = `${n > 0 ? `${nm} + ${n}${known} would fight` : `${nm} fights alone${known ? ' as far as you know' : ''}`} · ${vs}`;
+      }
+      return `<span class="g-tbl">${X.sw(id)}<span>${h}</span></span>${D.blocked.length ? `<span class="g-tbx">Can\u2019t declare now: ${esc(D.blocked.join(' · '))}</span>` : ''}`;
+    }
+    // the bloc line goes above the click hint, which stays the last line
+    const tipHtml = t => {
+      const h = tipBase(t), l = blocsOn ? blocLine(empAt(t)) : '';
+      if (!l) return h;
+      const i = h.lastIndexOf('<small class="g-cl">');
+      return i < 0 ? h + l : h.slice(0, i) + l + h.slice(i);
+    };
+    function tipBase(t) {
       if (t.kind === 'empire') {
         if (X.isMe(t.id)) return `<b>${esc(d.you.name)}</b><span>You · fleet ${X.k(d.you.power)}</span>`;
         const b = d.boardBy.get(t.id), em = d.empires[t.id] || {};
@@ -1353,7 +1643,9 @@
       clear() { sel = null; draw(); },
       layer(n) { layer = n; draw(); },
       res(kk) { resKey = kk; draw(); },
-      names(on) { namesOn = !!on; const b = (opts.keyHost || host).querySelector('[data-z="names"]'); b.classList.toggle('on', namesOn); b.setAttribute('aria-pressed', namesOn); draw(); subs.names.forEach(f => f(namesOn)); },
+      names(on) { namesOn = !!on; const b = (opts.keyHost || host).querySelector('[data-z="names"]'); b.classList.toggle('on', namesOn); b.setAttribute('aria-pressed', namesOn); draw(); subs.names.forEach(f => f(namesOn)); X.lastSw.names = namesOn; },
+      blocs(on) { blocsOn = !!on && BL.length > 0; const b = keyHost.querySelector('[data-z="blocs"]'); if (b) { b.classList.toggle('on', blocsOn); b.setAttribute('aria-pressed', blocsOn); } if (!blocsOn) spotBloc(null); draw(); X.lastSw.blocs = !!on; },
+      get blocsOn() { return blocsOn; },
       redraw: draw
     };
     if (opts.start === 'me') requestAnimationFrame(() => fit(mine, {pad: 40}));
@@ -1878,7 +2170,7 @@
     MF.views.map = {
       render(el) {
         if (builtFor && builtFor !== MF.S.st) { X.reset(); builtFor = null; el.dataset.built = '0'; }
-        else if ((X.data || X.err) && loadedMode !== X.mode()) { X.keep = X.lastLayer; X.reset(); el.dataset.built = '0'; }
+        else if ((X.data || X.err) && loadedMode !== X.mode()) { X.keep = X.lastLayer; X.keepSw = X.lastSw; X.reset(); el.dataset.built = '0'; }
         if (X.err) { el.innerHTML = `<div class="g-load err"><b>The map could not be drawn</b><span>${esc(X.err)}</span></div>`; return; }
         if (!X.data) {
           el.innerHTML = '<div class="g-load">Loading the galaxy…</div>'; el.dataset.built = '0';
@@ -1940,5 +2232,8 @@
     el.querySelector('.vc-rail').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) setLayer(b.dataset.l); });
     X.onPick(map, api);
     setLayer(X.keep && X.LAYERS.some(l => l[0] === X.keep) ? X.keep : 'threats'); X.keep = null;
+    const sw = X.keepSw || {}; X.keepSw = null; X.lastSw = {names: false, blocs: false};
+    if (sw.names) map.names(true);
+    if (sw.blocs) map.blocs(true);
   });
 })();

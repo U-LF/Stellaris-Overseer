@@ -1208,6 +1208,16 @@ join: in 4.6.2 an associate has only a non-aggression pact with the members
 with Secret Fealty switch to the attacker. Truces block a declaration until
 they end. Your own side is you plus subjects bound to join your wars.
 
+The map's **blocs** come from the same sides: every empire is linked to the
+empires that would defend it (and you to those bound to defend you), and
+linked empires form one bloc. A bloc is led by its federation's president,
+else its federation's strongest member, else the overlord with the most
+subjects in it, else its strongest empire. With other empires set to your
+intel only, blocs use only the ties your intel has uncovered, as the map's
+Politics layer does: federations once their members are met and seen at
+diplomacy intel 1, pacts, guarantees and subjects at diplomacy intel 2. War
+check in the Empires view still lists everyone a declaration would bring in.
+
 ## Needs attention (game files and save)
 
 The alerts follow the game's own thresholds:

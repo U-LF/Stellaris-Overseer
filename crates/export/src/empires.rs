@@ -783,6 +783,81 @@ impl<'a> Links<'a> {
     }
 }
 
+/// The game's own words for why someone joins a war: `key` is the game's `CALLED_BY_…`
+/// text, `caller` who called them in, `who` the subject when its agreement type matters.
+fn call_words(
+    game: &GameData,
+    links: &Links,
+    name: &dyn Fn(u64) -> String,
+    key: &str,
+    caller: u64,
+    who: Option<u64>,
+) -> String {
+    let ty = who
+        .and_then(|w| links.preset.get(&w))
+        .map(|p| game.loc.display_any(&[&format!("preset_{p}"), p]))
+        .unwrap_or_else(|| "Subject".into());
+    let c = name(caller);
+    game.loc
+        .text_with(key, &[("CALLER", &c), ("TYPE", &ty)])
+        .filter(|t| !t.trim().is_empty())
+        .unwrap_or_else(|| {
+            format!(
+                "{} {c}",
+                key.trim_start_matches("CALLED_BY_")
+                    .replace('_', " ")
+                    .to_lowercase()
+            )
+        })
+}
+
+/// Who would defend one empire if it were attacked: it first, then everyone bound to
+/// join, each with why; and who is linked to them but stays out.
+#[derive(Debug, Clone)]
+pub struct DefendingSide {
+    pub target: u64,
+    pub side: Vec<(u64, String)>,
+    pub stays_out: Vec<(u64, String)>,
+}
+
+/// Who would defend each of `targets` if `attacker` declared war on it, by the same rules
+/// as the war check: federations, defence pacts, guarantees, and overlords and subjects
+/// that defend each other. `attacker` is never on a defending side; pass an id no empire
+/// has to ask who would defend an empire against anyone. `d` may be diplomacy cut down to
+/// what an empire's intel knows, as the galaxy map does.
+pub fn defending_sides(
+    d: &Diplomacy,
+    game: &GameData,
+    attacker: u64,
+    targets: &[u64],
+) -> Vec<DefendingSide> {
+    let n = Names { game };
+    let by_id: HashMap<u64, &EmpireRecord> =
+        d.empires.iter().map(|e| (e.header.country.0, e)).collect();
+    let name = |id: u64| -> String {
+        by_id
+            .get(&id)
+            .map(|e| n.template(&e.header.name))
+            .unwrap_or_else(|| format!("Country {id}"))
+    };
+    let links = Links::new(d);
+    let say = |key: &str, caller: u64, who: Option<u64>| {
+        call_words(game, &links, &name, key, caller, who)
+    };
+    targets
+        .iter()
+        .map(|&t| {
+            let (side, _turned) = links.defenders(t, attacker, &say);
+            let stays_out = links.stays_out(&side, attacker, &name);
+            DefendingSide {
+                target: t,
+                side,
+                stays_out,
+            }
+        })
+        .collect()
+}
+
 pub fn empires(snap: &Snapshot, game: &GameData) -> Option<EmpiresSection> {
     let d = &snap.diplomacy;
     if d.empires.is_empty() {
@@ -806,24 +881,8 @@ pub fn empires(snap: &Snapshot, game: &GameData) -> Option<EmpiresSection> {
     };
     let power = |id: u64| by_id.get(&id).and_then(|e| e.military_power).unwrap_or(0.0);
     let links = Links::new(d);
-    // the game's own words for why someone joins a war
-    let say = |key: &str, caller: u64, who: Option<u64>| -> String {
-        let ty = who
-            .and_then(|w| links.preset.get(&w))
-            .map(|p| game.loc.display_any(&[&format!("preset_{p}"), p]))
-            .unwrap_or_else(|| "Subject".into());
-        let c = name(caller);
-        game.loc
-            .text_with(key, &[("CALLER", &c), ("TYPE", &ty)])
-            .filter(|t| !t.trim().is_empty())
-            .unwrap_or_else(|| {
-                format!(
-                    "{} {c}",
-                    key.trim_start_matches("CALLED_BY_")
-                        .replace('_', " ")
-                        .to_lowercase()
-                )
-            })
+    let say = |key: &str, caller: u64, who: Option<u64>| {
+        call_words(game, &links, &name, key, caller, who)
     };
     let truce_of = |id: u64| -> Option<String> {
         by_id

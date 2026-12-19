@@ -68,9 +68,13 @@ The whole galaxy from your save, in layers for what you're using it for:
 
 Pick a layer on the left. Click a system, empire, move or creature to zoom to it; `Esc` closes the system card, which shows what's in the system and the safest route there.
 
-Lanes are drawn the way the game draws them, with your own lanes stronger and lanes into borders closed to you red and broken. When several marks share a system they sit side by side on a small plate above it; where there's no room, point at the star to see them all. **System names** under the key turns every name on, most important first; each name fades in as you zoom to where it fits, so names stay put while you move the map.
+The key above the map lists what the layer draws, in groups that stay in place while you move the map, pick something or flip a switch; what you pick is added at the end. Where the words don't fit, a group shows just its icons: point at it, or click it, for the words.
 
-With other empires set to your intel only, the map shows just what your empire knows: unexplored systems without their lanes, empires you haven't met unnamed, and fleets you can't see as the game's word for them (Inferior, Superior…).
+Lanes are drawn the way the game draws them, with your own lanes stronger and lanes into borders closed to you red and broken. When several marks share a system they sit side by side on a small plate above it; where there's no room, point at the star to see them all. **System names**, at the right of the key, turns every name on, most important first; each name fades in as you zoom to where it fits, so names stay put while you move the map.
+
+**Blocs**, next to it, colours the empires by who would fight together, on any layer. Each bloc wears its leader's colour inside one heavy line, with a plate naming it, what ties it (federation, subjects, defence pact or guarantee), how many empires it holds and their combined fleet; empires that stand alone fade back. Point at an empire to light exactly the empires that would defend it; the tooltip adds how many would fight, their fleet against your side's, and whether a truce stops you declaring. For each one and why they would join, open war check in Empires. It follows the same rules as war check, so a one-way tie shows as one: attacking a subject brings in its overlord, but not always the other way round.
+
+With other empires set to your intel only, the map shows just what your empire knows: unexplored systems without their lanes, empires you haven't met unnamed, and fleets you can't see as the game's word for them (Inferior, Superior…). Blocs then show only the ties your intel has uncovered, while war check still lists everyone a declaration would bring in.
 
 ## Research and tech tree
 

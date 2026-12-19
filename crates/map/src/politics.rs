@@ -4,6 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
+use stellaris_export::empires::defending_sides;
 use stellaris_save::extract::galaxy::GCountry;
 
 use crate::megas::MegaRow;
@@ -20,6 +21,57 @@ pub struct Politics {
     pub rivals: Vec<[String; 2]>,
     /// [overlord, subject]
     pub subjects: Vec<[String; 2]>,
+    /// Empires that would fight on one side when any of them is attacked, by the war
+    /// check's rules, as far as the map's intel knows the links between them.
+    pub blocs: Vec<Bloc>,
+    /// For each empire you could declare war on, and for you: who would defend it.
+    pub defends: BTreeMap<String, Defence>,
+}
+
+/// Empires bound to fight together: a federation, an overlord and the subjects that
+/// defend each other, defence pacts, guarantees, and any chain of these.
+#[derive(Debug, Serialize)]
+pub struct Bloc {
+    /// Whose colour it wears: the federation's president, else the overlord, else the
+    /// strongest member (the save keeps no colour for a federation).
+    pub lead: String,
+    /// The federation's name, when one binds it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fed: Option<String>,
+    /// What binds it: federation, subjects, pact, guarantee.
+    pub ties: Vec<String>,
+    /// The leader first, then the rest, strongest first.
+    pub members: Vec<String>,
+    pub power: f64,
+    /// The game's word for `power` when the exact figure is beyond your intel.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub w: Option<String>,
+}
+
+/// Who would defend one empire if you declared war on it (for you: if anyone did).
+#[derive(Debug, Serialize)]
+pub struct Defence {
+    /// It first, then everyone bound to join.
+    pub side: Vec<Joins>,
+    /// Linked to them but staying out (federation associates).
+    pub out: Vec<Joins>,
+    /// Why you can't declare war on them now (a truce, a pact with you...).
+    pub blocked: Vec<String>,
+    pub power: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub w: Option<String>,
+    /// Your side's fleet against them, as War check counts it: you and the subjects that join your wars.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ally: Option<f64>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct Joins {
+    pub id: String,
+    pub why: String,
+    pub power: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub w: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -214,7 +266,164 @@ pub fn politics(cx: &Ctx) -> Politics {
         .iter()
         .map(|s| [s.overlord.0.to_string(), s.subject.0.to_string()])
         .collect();
+    blocs(cx, &mut p);
     p
+}
+
+/// An id no country has: who would defend you against anyone.
+const ANYONE: u64 = u64::MAX;
+
+/// Who defends whom, and the blocs that makes: every empire on one defending side is in
+/// one bloc, and blocs that share an empire are one bloc.
+fn blocs(cx: &Ctx, p: &mut Politics) {
+    let d = &cx.snap.diplomacy;
+    let me = cx.me;
+    let targets: Vec<u64> = cx
+        .cards
+        .values()
+        .filter(|c| c.id != me && c.war.is_some())
+        .map(|c| c.id)
+        .collect();
+    let mut sides = defending_sides(d, cx.game, me, &targets);
+    sides.extend(defending_sides(d, cx.game, ANYONE, &[me]));
+
+    let joins = |(id, why): &(u64, String)| Joins {
+        id: id.to_string(),
+        why: why.clone(),
+        power: cx.power_of(*id).round(),
+        w: cx.pword(*id),
+    };
+    for s in &sides {
+        let ids: Vec<u64> = s.side.iter().map(|x| x.0).collect();
+        let total: f64 = ids.iter().map(|&i| cx.power_of(i)).sum();
+        let war = cx
+            .cards
+            .get(&s.target)
+            .and_then(|c| c.war.as_ref())
+            .filter(|_| s.target != me);
+        let blocked = war.map(|w| w.blocked.clone()).unwrap_or_default();
+        p.defends.insert(
+            s.target.to_string(),
+            Defence {
+                side: s.side.iter().map(joins).collect(),
+                out: s.stays_out.iter().map(joins).collect(),
+                blocked,
+                power: total.round(),
+                w: cx.side_word(&ids, total),
+                ally: war.map(|w| w.ally_power.round()),
+            },
+        );
+    }
+
+    // ---- join every defending side into blocs
+    let mut parent: BTreeMap<u64, u64> = BTreeMap::new();
+    fn root(parent: &mut BTreeMap<u64, u64>, a: u64) -> u64 {
+        let mut r = *parent.entry(a).or_insert(a);
+        while r != parent[&r] {
+            r = parent[&r];
+        }
+        parent.insert(a, r);
+        r
+    }
+    for s in &sides {
+        let first = s.side[0].0;
+        for (c, _) in &s.side[1..] {
+            let (a, b) = (root(&mut parent, first), root(&mut parent, *c));
+            if a != b {
+                parent.insert(a, b);
+            }
+        }
+    }
+    let mut groups: BTreeMap<u64, BTreeSet<u64>> = BTreeMap::new();
+    for a in parent.keys().copied().collect::<Vec<_>>() {
+        let r = root(&mut parent, a);
+        groups.entry(r).or_default().insert(a);
+    }
+
+    // with your intel only, the order gives no hint of fleets you can't see: size stands in
+    let systems = |c: u64| cx.sys_owner.values().filter(|&&o| o == c).count() as f64;
+    let weight = |c: u64| {
+        if cx.fog.is_some() {
+            systems(c)
+        } else {
+            cx.power_of(c)
+        }
+    };
+    let both = |a: u64, b: u64, set: &BTreeSet<u64>| set.contains(&a) && set.contains(&b);
+    let feds = cx
+        .report
+        .empires
+        .as_ref()
+        .map(|e| e.federations.as_slice())
+        .unwrap_or_default();
+    for set in groups.into_values().filter(|s| s.len() > 1) {
+        let fed = feds
+            .iter()
+            .map(|f| (f, f.members.iter().filter(|m| set.contains(&m.id)).count()))
+            .filter(|x| x.1 > 1)
+            .max_by_key(|x| x.1)
+            .map(|x| x.0);
+        let mut ties = Vec::new();
+        if fed.is_some() {
+            ties.push("federation");
+        }
+        if d.subjects
+            .iter()
+            .any(|x| both(x.overlord.0, x.subject.0, &set))
+        {
+            ties.push("subjects");
+        }
+        if d.defensive_pacts.iter().any(|(a, b)| both(a.0, b.0, &set)) {
+            ties.push("pact");
+        }
+        if d.guarantees.iter().any(|(a, b)| both(a.0, b.0, &set)) {
+            ties.push("guarantee");
+        }
+        let strongest = |xs: &mut dyn Iterator<Item = u64>| {
+            xs.max_by(|a, b| weight(*a).total_cmp(&weight(*b)).then(b.cmp(a)))
+        };
+        let overlord = || {
+            let mut n: BTreeMap<u64, usize> = BTreeMap::new();
+            for x in d
+                .subjects
+                .iter()
+                .filter(|x| both(x.overlord.0, x.subject.0, &set))
+            {
+                *n.entry(x.overlord.0).or_default() += 1;
+            }
+            let top = n.values().copied().max()?;
+            strongest(&mut n.iter().filter(|x| *x.1 == top).map(|x| *x.0))
+        };
+        let lead = fed
+            .and_then(|f| f.president.as_ref().map(|p| p.id))
+            .filter(|p| set.contains(p))
+            .or_else(|| {
+                fed.and_then(|f| {
+                    strongest(&mut f.members.iter().map(|m| m.id).filter(|m| set.contains(m)))
+                })
+            })
+            .or_else(overlord)
+            .or_else(|| strongest(&mut set.iter().copied()))
+            .unwrap_or(me);
+        let mut rest: Vec<u64> = set.iter().copied().filter(|&c| c != lead).collect();
+        rest.sort_by(|a, b| weight(*b).total_cmp(&weight(*a)).then(a.cmp(b)));
+        let members: Vec<u64> = std::iter::once(lead).chain(rest).collect();
+        let total: f64 = members.iter().map(|&c| cx.power_of(c)).sum();
+        p.blocs.push(Bloc {
+            lead: lead.to_string(),
+            fed: fed.map(|f| f.name.clone()),
+            ties: ties.into_iter().map(String::from).collect(),
+            members: members.iter().map(|c| c.to_string()).collect(),
+            power: total.round(),
+            w: cx.side_word(&members, total),
+        });
+    }
+    p.blocs.sort_by(|a, b| {
+        b.members
+            .len()
+            .cmp(&a.members.len())
+            .then(b.power.total_cmp(&a.power))
+    });
 }
 
 /// Each empire's capital system: its capital planet's system if it still holds it, else
