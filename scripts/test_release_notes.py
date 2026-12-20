@@ -6,7 +6,10 @@ Gemini is a stand-in that answers each call from a script.
 """
 
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -489,7 +492,7 @@ class Credits(unittest.TestCase):
         processed, detailed, credits = g.sort_commits(commits, 'U-LF/Stellaris-Overseer',
                                                       lookup=lambda r, s: prs.get(s))
         self.assertEqual(processed[g.FEATURES], ['Enable automatic updates on macOS', 'Find Steam on macOS (#2)'])
-        self.assertEqual(detailed[g.FEATURES][0], ('Enable automatic updates on macOS', 'Swaps the program.'))
+        self.assertEqual(detailed[g.FEATURES][0], ('Enable automatic updates on macOS', 'Swaps the program.', None))
         section = g.credits_section(credits)
         self.assertIn('- @kr0wab: Find Steam on macOS (#2)', section)
         self.assertIn('- @kr0wab: Build a macOS download in the release workflow (#4)', section)
@@ -524,6 +527,95 @@ class Sharing(unittest.TestCase):
             self.assertTrue(g.is_noise(p), p)
         for p in ['crates/map/src/threat.rs', 'crates/webui/assets/map.js', 'Cargo.toml', 'export.toml']:
             self.assertFalse(g.is_noise(p), p)
+
+
+
+class WhatPlayersHad(unittest.TestCase):
+    """A fix counts as a bug fix only when players had the code it changes. Built on a throwaway git
+    repository: a release, a new feature after it, a fix of that feature and a fix of released code."""
+
+    def setUp(self):
+        self.home, self.dir = os.getcwd(), tempfile.mkdtemp()
+        os.chdir(self.dir)
+        self.git('init', '-q', '-b', 'main')
+        self.git('config', 'user.email', 'test@example.com')
+        self.git('config', 'user.name', 'Test')
+        self.git('config', 'commit.gpgsign', 'false')
+        self.write('crates/app/src/old.rs', ['fn a() {}', 'fn b() {}', 'fn c() {}'])
+        self.commit('feat: First release')
+        self.git('tag', 'v1.0.0')
+        self.write('crates/app/src/map.rs', ['fn map() {}', 'fn draw() { bug }'])
+        self.write('crates/app/src/old.rs', ['fn a() {}', 'fn b() {}', 'fn c() {}', 'fn map_route() {}'])
+        self.commit('feat: Add a map')
+        self.feature = self.head()
+        self.write('crates/app/src/map.rs', ['fn map() {}', 'fn draw() { fine }'])
+        self.write('crates/app/src/old.rs', ['fn a() {}', 'fn b() {}', 'fn c() {}', 'fn map_route() { fixed }'])
+        self.commit('fix: Draw the map right')
+        self.new_fix = self.head()
+        self.write('crates/app/src/old.rs', ['fn a() {}', 'fn b() { fixed }', 'fn c() {}', 'fn map_route() { fixed }'])
+        self.write('crates/app/src/map.rs', ['fn map() { tidy }', 'fn draw() { fine }'])
+        self.commit('fix: Correct b')
+        self.old_fix = self.head()
+
+    def tearDown(self):
+        os.chdir(self.home)
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def git(self, *args):
+        return subprocess.check_output(['git', *args], stderr=subprocess.DEVNULL).decode()
+
+    def head(self):
+        return self.git('rev-parse', 'HEAD').strip()
+
+    def write(self, path, lines):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, 'w', encoding='utf-8', newline='\n') as f:
+            f.write('\n'.join(lines) + '\n')
+
+    def commit(self, message):
+        self.git('add', '-A')
+        self.git('commit', '-q', '-m', message)
+
+    def test_a_fix_of_new_code_is_new(self):
+        had, new = g.origin('v1.0.0', self.new_fix)
+        self.assertEqual(had, {})
+        self.assertEqual(new, {'crates/app/src/map.rs': 1, 'crates/app/src/old.rs': 1})
+        self.assertTrue(g.only_new((had, new)))
+        self.assertIn('not a bug fix', g.origin_note((had, new), 'v1.0.0'))
+
+    def test_a_fix_of_released_code_is_a_fix(self):
+        had, new = g.origin('v1.0.0', self.old_fix)
+        self.assertEqual(had, {'crates/app/src/old.rs': 1})
+        self.assertEqual(new, {'crates/app/src/map.rs': 1})
+        self.assertFalse(g.only_new((had, new)))
+        note = g.origin_note((had, new), 'v1.0.0')
+        self.assertIn('players had in v1.0.0: crates/app/src/old.rs (1)', note)
+        self.assertIn('which no player had: crates/app/src/map.rs (1)', note)
+
+    def test_a_new_file_and_lines_added_to_an_old_one_are_new(self):
+        had, new = g.origin('v1.0.0', self.feature)
+        self.assertEqual(had, {'crates/app/src/old.rs': 1})   # the line it goes in after was released
+        self.assertEqual(new, {'crates/app/src/map.rs': 2})
+
+    def test_the_plain_list_leaves_out_fixes_players_never_had(self):
+        processed, detailed, _ = g.sort_commits(g.read_commits('v1.0.0'), None, lookup=lambda r, s: None)
+        self.assertEqual(processed[g.FIXES], ['Correct b'])
+        self.assertEqual([t for t, *_ in detailed[g.FIXES]], ['Draw the map right', 'Correct b'])
+        text = g.commit_text(detailed, 'v1.0.0')
+        self.assertIn('- Draw the map right\n    [All the code it changes was added after v1.0.0', text)
+
+    def test_a_file_renamed_since_the_release_keeps_its_age(self):
+        self.git('mv', 'crates/app/src/old.rs', 'crates/app/src/moved.rs')
+        self.commit('refactor: Rename old.rs')
+        self.write('crates/app/src/moved.rs', ['fn a() {}', 'fn b() { fixed }', 'fn c() { fixed too }',
+                                               'fn map_route() { fixed }'])
+        self.commit('fix: Correct c')
+        had, new = g.origin('v1.0.0', self.head())
+        self.assertEqual(had, {'crates/app/src/moved.rs': 1})
+        self.assertEqual(new, {})
+
+    def test_the_first_release_has_no_origin(self):
+        self.assertIsNone(g.origin(None, self.new_fix))
 
 
 if __name__ == '__main__':

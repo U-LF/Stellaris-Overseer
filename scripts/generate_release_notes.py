@@ -217,14 +217,135 @@ def description(body):
 
 
 def read_commits(since):
-    """[{sha, subject, body, files}] oldest first, merges left out."""
+    """[{sha, subject, body, files, origin}] oldest first, merges left out. `origin` is how much of the
+    code each commit changes players already had in the release `since` (see `origin`)."""
     shas = git('log', '--reverse', '--no-merges', '--format=%H', f'{since}..HEAD' if since else 'HEAD').split()
     commits = []
     for sha in shas:
         subject, _, body = git('show', '-s', '--format=%s%x00%b', sha).partition('\0')
         files = [f for f in git('show', '--name-only', '--format=', sha).splitlines() if f.strip()]
-        commits.append({'sha': sha, 'subject': subject.strip(), 'body': description(body), 'files': files})
+        commits.append({'sha': sha, 'subject': subject.strip(), 'body': description(body), 'files': files,
+                        'origin': origin(since, sha)})
     return commits
+
+
+# ------------------------------------------------------------------ what players already had
+#
+# A commit's message says what it changed since the commit before it, not since the last release: a
+# "fix:" may repair something added two commits earlier that no player ever had. So each commit is
+# checked line by line against the release: git blame, limited to the commits since the release,
+# marks a line that was already in it as a "boundary" line.
+
+HUNK = re.compile(r'^@@ -(\d+)(?:,(\d+))? \+\d+(?:,(\d+))? @@')
+
+
+def touched_lines(parent, sha):
+    """[(old path or None, new path, {old line numbers}, lines added)] for the files a commit changes.
+    The old lines are the ones it removes or rewrites; a line inserted between two old ones counts
+    the old line above it, the code it goes into."""
+    out, cur = [], None
+    for line in git('diff', '-U0', '--no-color', '--no-ext-diff', '-M', parent, sha).splitlines():
+        if line.startswith('diff --git '):
+            cur = [None, None, set(), 0]
+            out.append(cur)
+        elif cur is None:
+            continue
+        elif line.startswith('--- '):
+            cur[0] = None if line[4:] == '/dev/null' else line[6:]
+        elif line.startswith('+++ '):
+            cur[1] = cur[0] if line[4:] == '/dev/null' else line[6:]
+        elif line.startswith('@@'):
+            m = HUNK.match(line)
+            if not m:
+                continue
+            start, count = int(m.group(1)), 1 if m.group(2) is None else int(m.group(2))
+            added = 1 if m.group(3) is None else int(m.group(3))
+            cur[3] += added
+            if count:
+                cur[2].update(range(start, start + count))
+            elif cur[0]:
+                cur[2].add(max(start, 1))
+    return [tuple(c) for c in out if c[1]]
+
+
+def ranges(numbers):
+    """[(first, last)] runs of consecutive numbers: {3, 4, 5, 9} -> [(3, 5), (9, 9)]."""
+    runs = []
+    for n in sorted(numbers):
+        if runs and n == runs[-1][1] + 1:
+            runs[-1][1] = n
+        else:
+            runs.append([n, n])
+    return [tuple(r) for r in runs]
+
+
+def from_release(since, parent, path, lines):
+    """(lines that were in the release `since`, lines added after it) of these lines of `path` as
+    they stand at `parent`. Ignores changes to spacing alone, so reformatted code keeps its age."""
+    if not lines:
+        return 0, 0
+    args = ['blame', '-w', '-M', '--line-porcelain', f'{since}..{parent}']
+    for a, b in ranges(lines):
+        args += ['-L', f'{a},{b}']
+    old = new = 0
+    boundary = False
+    for line in git(*args, '--', path).splitlines():
+        if line.startswith('\t'):
+            old, new = (old + 1, new) if boundary else (old, new + 1)
+            boundary = False
+        elif line == 'boundary':
+            boundary = True
+    return old, new
+
+
+def origin(since, sha):
+    """({path: lines players had in `since`}, {path: lines added after it}) for the app files a commit
+    changes, or None for the first release, where everything is new. A file that wasn't in the release,
+    under this name or another, counts every line it adds as new."""
+    if not since:
+        return None
+    parent = git('rev-parse', '-q', '--verify', f'{sha}^').strip()
+    if not parent:
+        return None
+    had, added = {}, {}
+    for old, path, lines, count in touched_lines(parent, sha):
+        if is_noise(path):
+            continue
+        if old:  # blame follows a file renamed since the release back to its released lines
+            o, n = from_release(since, parent, old, lines)
+            if not o and not git('rev-parse', '-q', '--verify', f'{since}:{old}').strip():
+                n = max(n, count, len(lines))
+        else:
+            o, n = 0, max(count, len(lines))
+        if o:
+            had[path] = had.get(path, 0) + o
+        if n:
+            added[path] = added.get(path, 0) + n
+    return had, added
+
+
+def only_new(o):
+    """Whether a commit changes only code that no release had yet."""
+    return bool(o) and not o[0] and bool(o[1])
+
+
+def origin_note(o, since):
+    """What the notes' writer is told about a commit's code: whether players had it."""
+    if not o or not (o[0] or o[1]):
+        return ''
+    if only_new(o):
+        return (f"[All the code it changes was added after {since}: no player ever had what it fixes or "
+                f"changes, so it is part of the new things in this release, not a bug fix]")
+
+    def biggest(d):
+        rows = sorted(d.items(), key=lambda kv: -kv[1])
+        text = ', '.join(f"{p} ({n})" for p, n in rows[:6])
+        return text + (f" and {len(rows) - 6} more files" if len(rows) > 6 else '')
+
+    note = f"[Lines it changes that players had in {since}: {biggest(o[0])}"
+    if o[1]:
+        note += f". Lines added after {since}, which no player had: {biggest(o[1])}"
+    return note + ']'
 
 
 def github_repo():
@@ -256,7 +377,7 @@ def sort_commits(commits, repo=None, lookup=pull_request_of):
     """({category: [text]}, {category: [(text, description)]}, credits).
 
     The first is the commit list the fallback notes are made of, the second the same with each
-    commit's description for Gemini. Credits name everyone outside the project whose pull request
+    commit's description and origin for Gemini. Credits name everyone outside the project whose pull request
     is in the release, including ones the notes leave out, such as a CI change."""
     processed = {cat: [] for cat in CATEGORIES}
     detailed = {cat: [] for cat in CATEGORIES}
@@ -276,9 +397,13 @@ def sort_commits(commits, repo=None, lookup=pull_request_of):
         cat, text = found
         if pr:
             text = f"{text} (#{pr[0]})"
-        if text not in processed[cat]:
+        if text in processed[cat] or text in (t for t, *_ in detailed[cat]):
+            continue
+        # a fix of code no release had yet repaired nothing players saw: the new thing it belongs
+        # to is listed already, so the plain list leaves it out; Gemini still reads it, told so
+        if not (cat == FIXES and only_new(c.get('origin'))):
             processed[cat].append(text)
-            detailed[cat].append((text, c['body'].strip()))
+        detailed[cat].append((text, c['body'].strip(), c.get('origin')))
     return processed, detailed, credits
 
 
@@ -476,14 +601,17 @@ def readme_features():
 
 # ------------------------------------------------------------------ the prompt
 
-def commit_text(detailed):
+def commit_text(detailed, since=None):
     out = []
     for cat, items in detailed.items():
         if items:
             out.append(f"{cat}:")
-            for text, body in items:
+            for text, body, *rest in items:
                 out.append(f"- {text}")
                 out.extend(f"    {l}" for l in body.splitlines() if l.strip())
+                note = origin_note(rest[0] if rest else None, since)
+                if note:
+                    out.append(f"    {note}")
     return '\n'.join(out)
 
 
@@ -494,6 +622,12 @@ RULES = """RULES:
 - Use plain words a Stellaris player understands. Never mention code, file names, functions, crates, modules,
   tests, CI, builds or refactoring.
 - Say what the player can now do or see, and for a fix what was wrong before.
+- A bug fix is only something that was wrong in a release players already had. Under each commit, a line in
+  [brackets] says which of the code it changes players had in the last release. A commit that changes only
+  code added since then fixed something no player ever saw: never list it as a bug fix; the new thing it
+  belongs to is described as it works now. When a commit changes both, only its changes to code players had
+  can be bug fixes. Code in a file that is new since the last release ("new file mode" in its diff) is new,
+  never a fix, and so is the way a new thing handles errors.
 - Only list changes the material above shows. Don't invent anything, and don't pad with generic lines such as
   "performance improvements" or "minor bug fixes".
 - Put related changes in one bullet. Start each bullet with a short bold name, then a colon and one or two
@@ -515,7 +649,7 @@ class Material:
 
     def __init__(self, since, detailed, first_release_features='', earlier=None):
         self.since = since
-        self.commits = commit_text(detailed)
+        self.commits = commit_text(detailed, since)
         self.earlier = earlier_notes(since) if earlier is None else earlier
         self.files = changed_files(since)
         self.file_list = file_list(self.files)
@@ -624,6 +758,9 @@ CODE CHANGES IN THIS PART (git diffs; "[... N more lines]" marks a cut):
 
 TASK: list what a player would notice from the changes in this part: new things they can see or do, fixes,
 and changed behaviour.
+- "- Fix:" is only for something that was wrong before this release: old lines ("-") replaced, or a check
+  added to code that was already there. Code that is all new, a new file ("new file mode") or new lines that
+  handle a new thing's errors, is "- New:", even when it reads like a fix.
 - One line each, starting with "- New:", "- Fix:" or "- Change:".
 - When this part only shows a piece of a change whose rest is in another part (say, code that draws a panel
   whose data comes from elsewhere, or the first piece of a split file), write "- Partial:" and say what this
