@@ -6,6 +6,7 @@ pub mod fleets;
 pub mod galaxy;
 pub mod header;
 pub mod megastructures;
+pub mod people;
 pub mod planets;
 pub mod territory;
 
@@ -176,6 +177,15 @@ pub fn snapshot(save: &LoadedSave, player_override: Option<u64>) -> Result<Snaps
         }
     };
     let policies = economy::policies(&country);
+    let people = match people::people(gs, &country) {
+        Ok(p) => p,
+        Err(e) => {
+            ctx.note(format!(
+                "species rights and factions could not be read: {e}"
+            ));
+            crate::model::People::default()
+        }
+    };
     let edicts = economy::edicts(&country);
     let keys_of = |b: Option<&stellaris_core::clausewitz::Block>| -> Vec<String> {
         b.map(|b| b.fields.iter().map(|f| f.key.clone()).collect())
@@ -235,6 +245,35 @@ pub fn snapshot(save: &LoadedSave, player_override: Option<u64>) -> Result<Snaps
     leader_ids.extend(council.iter().filter_map(|c| c.leader));
     let ruler = country.u64("ruler").map(LeaderId);
     leader_ids.extend(ruler);
+    // the empire's own leaders, and the recruitment pool: leaders whose `country`
+    // is the empire but who are not among its `owned_leaders`
+    let owned: BTreeSet<LeaderId> = country
+        .block("owned_leaders")
+        .map(|b| b.items_u64().into_iter().map(LeaderId).collect())
+        .unwrap_or_default();
+    leader_ids.extend(owned.iter().copied());
+    for k in ctx.leaders.keys() {
+        let Ok(id) = k.parse::<u64>() else { continue };
+        if leader_ids.contains(&LeaderId(id)) {
+            continue;
+        }
+        // cheap check on the raw text first: most leaders belong to other empires
+        let needle = format!("country={}", player.country.0);
+        let hit = ctx.leaders.raw(k).is_some_and(|raw| {
+            raw.windows(needle.len()).enumerate().any(|(i, w)| {
+                w == needle.as_bytes() && !raw.get(i + needle.len()).is_some_and(u8::is_ascii_digit)
+            })
+        });
+        if !hit {
+            continue;
+        }
+        if let Ok(Some(n)) = ctx.leaders.get(id) {
+            if n.as_block().and_then(|b| b.u64("country")) == Some(player.country.0) {
+                leader_ids.insert(LeaderId(id));
+            }
+        }
+    }
+    let government = country.block("government");
 
     let mut species = BTreeMap::new();
     for id in species_ids {
@@ -242,6 +281,17 @@ pub fn snapshot(save: &LoadedSave, player_override: Option<u64>) -> Result<Snaps
             species.insert(id, species_record(&b));
         } else {
             ctx.note(format!("species {id} not found in species_db"));
+        }
+    }
+    // the species each subspecies comes from, to tell same-named ones apart
+    let bases: Vec<SpeciesRef> = species
+        .values()
+        .filter_map(|s: &Species| s.base)
+        .filter(|b| !species.contains_key(b))
+        .collect();
+    for id in bases {
+        if let Some(b) = block_of(ctx.species.get(id)?) {
+            species.insert(id, species_record(&b));
         }
     }
     let mut leaders = BTreeMap::new();
@@ -259,6 +309,10 @@ pub fn snapshot(save: &LoadedSave, player_override: Option<u64>) -> Result<Snaps
                         .filter_map(Node::as_str)
                         .map(String::from)
                         .collect(),
+                    ethic: b.string("ethic"),
+                    species: b.u64("species").map(SpeciesRef),
+                    owned: owned.contains(&id),
+                    location: b.path_block(&["location"]).and_then(|l| l.string("type")),
                 },
             );
         }
@@ -291,6 +345,19 @@ pub fn snapshot(save: &LoadedSave, player_override: Option<u64>) -> Result<Snaps
         market,
         council,
         ruler,
+        council_agenda: government.and_then(|g| g.string("council_agenda")),
+        council_agenda_progress: government.and_then(|g| g.f64("council_agenda_progress")),
+        agenda_cooldowns: government
+            .map(|g| {
+                g.get_all("council_agenda_cooldowns")
+                    .filter_map(Node::as_block)
+                    .filter_map(|c| {
+                        c.string("council_agenda")
+                            .map(|a| (a, c.string("start_date")))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default(),
         human_countries: list_players(gs)
             .map(|v| v.into_iter().map(|p| p.country.0).collect())
             .unwrap_or_default(),
@@ -303,6 +370,7 @@ pub fn snapshot(save: &LoadedSave, player_override: Option<u64>) -> Result<Snaps
         megastructures_building,
         policies,
         edicts,
+        people,
         gating,
         species,
         leaders,
@@ -316,6 +384,12 @@ pub(crate) fn species_record(b: &Block) -> Species {
         name: b.get("name").and_then(NameTemplate::from_node),
         plural: b.get("plural").and_then(NameTemplate::from_node),
         class: b.string("class"),
+        base: b.u64("base_ref").map(SpeciesRef),
+        sapient: b
+            .get("sapient")
+            .and_then(|n| n.as_str().map(String::from))
+            .as_deref()
+            != Some("no"),
         traits: b
             .block("traits")
             .map(|t| {

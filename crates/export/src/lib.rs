@@ -7,6 +7,8 @@ pub mod sizes;
 pub use stellaris_techtree::mods;
 pub mod markdown;
 mod markdown_world;
+pub mod people;
+pub mod politics;
 pub mod report;
 pub mod world;
 
@@ -177,6 +179,48 @@ fn trim_for_brief(r: &mut Report, cfg: &ExportConfig) {
     }
     // the rest of the brief's switches, as the Markdown honours them (each only takes
     // something out when it is off, so the defaults change nothing)
+    if let Some(p) = &mut r.people {
+        let po = &cfg.people;
+        if !po.show_species {
+            p.species.clear();
+        }
+        if !po.show_rights {
+            // living standard and citizenship stay, as in the Markdown
+            for s in &mut p.species {
+                s.rights
+                    .retain(|r| r.kind == "living_standard" || r.kind == "citizenship");
+            }
+        }
+        if !po.show_ethics {
+            p.ethics.clear();
+            p.attraction_choices.clear();
+            p.pulled_away.clear();
+            p.conquered = None;
+        }
+        p.pulled_away.truncate(8);
+        if !po.show_factions {
+            p.factions.clear();
+            p.forming.clear();
+        }
+        if let Some(pol) = &mut p.politics {
+            if !po.show_demands || !po.show_factions {
+                pol.checks.clear();
+            }
+            if !po.show_fixes {
+                pol.fixes.clear();
+                pol.top = None;
+                pol.unity_after = None;
+            }
+            if !po.show_levers {
+                pol.levers.clear();
+            }
+        }
+        if p.politics.as_ref().is_some_and(|pol| {
+            pol.checks.is_empty() && pol.fixes.is_empty() && pol.levers.is_empty()
+        }) {
+            p.politics = None;
+        }
+    }
     if let Some(e) = &mut r.economy {
         if !cfg.economy.show_budget_breakdown {
             e.income_sources = None;

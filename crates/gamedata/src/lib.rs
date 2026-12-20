@@ -8,6 +8,7 @@ pub mod defs;
 pub mod icons;
 pub mod loc;
 pub mod modifiers;
+pub mod politics;
 pub mod script;
 pub mod tech;
 pub mod unlocks;
@@ -47,6 +48,9 @@ pub struct GameData {
     /// Empire-level modifier sources (techs, traditions, civics, ...).
     #[serde(default)]
     pub modifiers: modifiers::ModifierDefs,
+    /// Faction demands, council agendas and the other ways to steer ethics.
+    #[serde(default)]
+    pub politics: politics::PoliticsDefs,
     /// Problems met while reading game files (shown with -v and in notes).
     pub warnings: Vec<String>,
     /// How this was obtained this run (not stored in the cache).
@@ -82,6 +86,7 @@ impl GameData {
         let danger_rules = tech::load_danger_rules(game, &vars, &loc, &mut warnings);
         let world = world::WorldDefs::load(game, &vars, &mut warnings);
         let modifiers = modifiers::ModifierDefs::load(game, &vars, &mut warnings);
+        let politics = politics::PoliticsDefs::load(game, &vars, &mut warnings);
         Ok(GameData {
             game_path: game.to_path_buf(),
             installed_version: stellaris_core::paths::installed_game_version(game),
@@ -96,6 +101,7 @@ impl GameData {
             danger_rules,
             world,
             modifiers,
+            politics,
             warnings,
             source: LoadSource::GameFiles,
         })

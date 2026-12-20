@@ -48,6 +48,9 @@ pub struct Report {
     /// Every empire, federations, wars, and who would fight if you declared war.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub empires: Option<crate::empires::EmpiresSection>,
+    /// Pops, species rights, ethics and factions.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub people: Option<crate::people::PeopleSection>,
     pub notes: Vec<String>,
 }
 
@@ -1260,6 +1263,11 @@ pub fn build(snap: &Snapshot, game: &GameData, cfg: &ExportConfig) -> Report {
             .then(|| crate::world::megastructures(snap, game)),
         empires: if cfg.sections.empires {
             crate::empires::empires(snap, game)
+        } else {
+            None
+        },
+        people: if cfg.sections.people {
+            crate::people::people(snap, game)
         } else {
             None
         },

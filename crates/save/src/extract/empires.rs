@@ -58,6 +58,10 @@ pub struct Diplomacy {
     /// entry for the guaranteed country.
     pub guarantees: Vec<(CountryId, CountryId)>,
     pub wars: Vec<WarRecord>,
+    /// Every country the player has a `relations_manager` entry for, with its
+    /// `type` (primitives and enclaves included, unlike `empires`).
+    #[serde(default)]
+    pub player_relations: Vec<(CountryId, String)>,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -334,6 +338,9 @@ pub fn diplomacy(gs: &Gamestate, ctx: &Ctx, player: CountryId) -> Result<Diploma
             }
         }
         let ctype = c.string("type").unwrap_or_default();
+        if player_rel.contains_key(&id) {
+            out.player_relations.push((CountryId(id), ctype.clone()));
+        }
         if !listed_type(&ctype) && id != player.0 {
             continue;
         }

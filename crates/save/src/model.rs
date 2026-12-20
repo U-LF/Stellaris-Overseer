@@ -36,6 +36,9 @@ pub struct Snapshot {
     pub policies: Vec<Policy>,
     /// `country.edicts`
     pub edicts: Vec<Edict>,
+    /// Species rights and factions.
+    #[serde(default)]
+    pub people: People,
     /// Flags and DLCs used to check which techs the empire can get.
     pub gating: GatingFacts,
     pub species: BTreeMap<SpeciesRef, Species>,
@@ -64,6 +67,17 @@ pub struct Snapshot {
     /// `country.<player>.ruler`: the ruler, who also sits on the council.
     #[serde(default)]
     pub ruler: Option<LeaderId>,
+    /// `government.council_agenda`: the agenda the council works on now.
+    #[serde(default)]
+    pub council_agenda: Option<String>,
+    /// `government.council_agenda_progress`.
+    #[serde(default)]
+    pub council_agenda_progress: Option<f64>,
+    /// `government.council_agenda_cooldowns`: agendas that can't be picked
+    /// again yet, with the `start_date` written for each (a date ahead of
+    /// the save's: when the agenda can be picked again).
+    #[serde(default)]
+    pub agenda_cooldowns: Vec<(String, Option<String>)>,
     /// Countries a human plays (the save's `player` block); every other empire is the AI.
     #[serde(default)]
     pub human_countries: Vec<u64>,
@@ -231,6 +245,12 @@ pub struct Planet {
     pub housing_usage: Option<f64>,
     pub free_housing: Option<f64>,
     pub num_pops: Option<f64>,
+    /// `last_month_growth_data.growth_and_size`: pops at the start of last
+    /// month and how many it gained or lost (start + growth = `num_pops`).
+    #[serde(default)]
+    pub month_start_pops: Option<f64>,
+    #[serde(default)]
+    pub growth_last_month: Option<f64>,
     pub species: Vec<SpeciesOnPlanet>,
     pub pop_groups: Vec<PopGroup>,
     pub jobs: Vec<Job>,
@@ -270,6 +290,25 @@ pub struct PopGroup {
     pub size: f64,
     pub happiness: Option<f64>,
     pub habitability: Option<f64>,
+    /// `ethos`: how many of the group's pops hold each ethic (`ethic_*`).
+    #[serde(default)]
+    pub ethics: Vec<(String, f64)>,
+    /// `ethics_attraction`: pull toward each ethic, in the order of the game's
+    /// `common/ethics` definitions. The group's pops drift toward the split
+    /// these give (each value over `total_attraction`).
+    #[serde(default)]
+    pub attraction: Vec<f64>,
+    /// `total_attraction`: the sum of `attraction`.
+    #[serde(default)]
+    pub total_attraction: Option<f64>,
+    /// `wanted_factions`: pops that want a faction type the empire doesn't
+    /// have yet (`{ type="xenoist" }` entries), by type.
+    #[serde(default)]
+    pub wanted_new: Vec<(String, f64)>,
+    /// `timed_modifier.items`: static modifiers on the group and the days left
+    /// (e.g. `pop_recently_conquered`).
+    #[serde(default)]
+    pub modifiers: Vec<(String, Option<f64>)>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -382,7 +421,13 @@ pub struct Species {
     pub name: Option<NameTemplate>,
     pub plural: Option<NameTemplate>,
     pub class: Option<String>,
+    /// `base_ref`: the species this subspecies came from.
+    #[serde(default)]
+    pub base: Option<SpeciesRef>,
     pub traits: Vec<String>,
+    /// `sapient=no` marks a pre-sapient species; absent means sapient.
+    #[serde(default)]
+    pub sapient: bool,
 }
 
 /// One council seat: its `councilor_*` position and the leader in it.
@@ -401,6 +446,19 @@ pub struct Leader {
     #[serde(default)]
     pub bonus_skill: Option<i64>,
     pub traits: Vec<String>,
+    /// `ethic`: the one ethic a leader holds.
+    #[serde(default)]
+    pub ethic: Option<String>,
+    #[serde(default)]
+    pub species: Option<SpeciesRef>,
+    /// In the empire's `owned_leaders`. A leader with the empire as `country`
+    /// but not owned is a candidate in the recruitment pool.
+    #[serde(default)]
+    pub owned: bool,
+    /// `location.type` (`planet`, `ship`, `spy_network`, ...): where the leader
+    /// works. None: no assignment.
+    #[serde(default)]
+    pub location: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -426,6 +484,67 @@ pub struct MegastructureBuild {
     pub progress: Option<f64>,
     pub in_progress: Option<bool>,
     pub cost: ResourceMap,
+}
+
+/// The rights set for one species
+/// (`country.<player>.modules.standard_species_rights_module`).
+#[derive(Debug, Clone, Serialize, Default, PartialEq)]
+pub struct SpeciesRights {
+    pub living_standard: Option<String>,
+    pub citizenship: Option<String>,
+    pub military_service: Option<String>,
+    pub slavery: Option<String>,
+    pub purge: Option<String>,
+    pub population_control: Option<String>,
+    pub colonization_control: Option<String>,
+    pub migration_control: Option<String>,
+}
+
+/// One of the player's factions (`pop_factions`, `country` = the player).
+#[derive(Debug, Clone, Serialize)]
+pub struct Faction {
+    pub id: u64,
+    /// `type`: the faction type (`common/pop_faction_types`), e.g. `imperialist`.
+    pub kind: String,
+    pub name: Option<NameTemplate>,
+    /// `support_percent`: share of the empire's political power, 0–1.
+    pub support: Option<f64>,
+    /// `faction_approval`, 0–1.
+    pub approval: Option<f64>,
+    /// `last_month_pops`: members.
+    pub members: Option<f64>,
+    /// `pops_change`: members gained or lost last month.
+    pub change: Option<f64>,
+    /// `support_power`: the political power behind it; its unity is 0.1 × this × approval.
+    #[serde(default)]
+    pub power: Option<f64>,
+    /// `timed_modifier` holds `suppressed_faction`.
+    pub suppressed: bool,
+    /// `timed_modifier.items`: every static modifier on the faction.
+    #[serde(default)]
+    pub modifiers: Vec<String>,
+    /// `flags`: the faction's flag names.
+    #[serde(default)]
+    pub flags: Vec<String>,
+    /// Whether the block has an `ideology` (Force of Will ideology factions).
+    #[serde(default)]
+    pub has_ideology: bool,
+}
+
+/// Rights, factions and the faction module of the player's empire.
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct People {
+    /// `standard_species_rights_module.default`: rights for species without their own entry.
+    pub rights_default: Option<SpeciesRights>,
+    /// `primary`, `built_species` and `species_rights` entries, by `species_index`.
+    pub rights: BTreeMap<SpeciesRef, SpeciesRights>,
+    pub factions: Vec<Faction>,
+    /// `standard_pop_factions_module.potential`: faction types that could form now.
+    pub potential_factions: Vec<String>,
+    /// `standard_pop_factions_module.last_created`: when the last faction formed.
+    pub last_faction_created: Option<String>,
+    /// `standard_pop_factions_module.total_potential_members`.
+    pub potential_members: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize)]

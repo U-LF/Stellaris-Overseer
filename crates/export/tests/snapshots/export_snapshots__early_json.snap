@@ -4318,6 +4318,181 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
   "notes": [
     "Save was written by Corona Borealis v4.6.1 but the installed game is v4.6.2; tech data comes from the installed game."
   ],
+  "people": {
+    "attraction_choices": [],
+    "conquered": null,
+    "ethics": [
+      {
+        "ethic": {
+          "key": "ethic_militarist",
+          "name": "Militarist"
+        },
+        "heading": 0.6075949367088608,
+        "pops": 2780.0,
+        "share": 0.5791666666666667,
+        "stance": "with"
+      },
+      {
+        "ethic": {
+          "key": "ethic_xenophobe",
+          "name": "Xenophobe"
+        },
+        "heading": 0.3924050632911393,
+        "pops": 2020.0,
+        "share": 0.42083333333333334,
+        "stance": "with"
+      }
+    ],
+    "factions": [],
+    "forming": [],
+    "growth_last_month": 0.0,
+    "politics": null,
+    "pops": 4800.0,
+    "pulled_away": [],
+    "rules": {
+      "approval_high": 0.6,
+      "approval_low": 0.4,
+      "approval_very_high": 0.8,
+      "approval_very_low": 0.2,
+      "cooldown_days": 180.0,
+      "last_created": "0.01.01",
+      "min_members": 500.0,
+      "min_members_share": 0.0,
+      "potential_members": 0.0
+    },
+    "species": [
+      {
+        "happiness": null,
+        "id": 2483027970,
+        "name": "Human",
+        "own_rights": true,
+        "pops": 4800.0,
+        "rights": [
+          {
+            "kind": "living_standard",
+            "value": {
+              "key": "living_standard_normal",
+              "name": "Decent Conditions"
+            }
+          },
+          {
+            "kind": "citizenship",
+            "value": {
+              "key": "citizenship_full",
+              "name": "Full Citizenship"
+            }
+          },
+          {
+            "kind": "military_service",
+            "value": {
+              "key": "military_service_full",
+              "name": "Full Military Service"
+            }
+          },
+          {
+            "kind": "slavery",
+            "value": {
+              "key": "slavery_indentured",
+              "name": "Indentured Servitude"
+            }
+          },
+          {
+            "kind": "purge",
+            "value": {
+              "key": "purge_displacement",
+              "name": "Displacement"
+            }
+          },
+          {
+            "kind": "population_control",
+            "value": {
+              "key": "population_control_no",
+              "name": "No Population Controls"
+            }
+          },
+          {
+            "kind": "colonization_control",
+            "value": {
+              "key": "colonization_control_no",
+              "name": "Colonization Allowed"
+            }
+          },
+          {
+            "kind": "migration_control",
+            "value": {
+              "key": "migration_control_no",
+              "name": "No Migration Controls"
+            }
+          }
+        ],
+        "share": 1.0,
+        "strata": [
+          [
+            {
+              "key": "civilian",
+              "name": "Civilian"
+            },
+            1900.0
+          ],
+          [
+            {
+              "key": "worker",
+              "name": "Worker"
+            },
+            1400.0
+          ],
+          [
+            {
+              "key": "specialist",
+              "name": "Specialist"
+            },
+            1300.0
+          ],
+          [
+            {
+              "key": "ruler",
+              "name": "Elite"
+            },
+            200.0
+          ]
+        ]
+      }
+    ],
+    "strata": [
+      {
+        "happiness": null,
+        "pops": 1900.0,
+        "stratum": {
+          "key": "civilian",
+          "name": "Civilian"
+        }
+      },
+      {
+        "happiness": null,
+        "pops": 1400.0,
+        "stratum": {
+          "key": "worker",
+          "name": "Worker"
+        }
+      },
+      {
+        "happiness": null,
+        "pops": 1300.0,
+        "stratum": {
+          "key": "specialist",
+          "name": "Specialist"
+        }
+      },
+      {
+        "happiness": null,
+        "pops": 200.0,
+        "stratum": {
+          "key": "ruler",
+          "name": "Elite"
+        }
+      }
+    ]
+  },
   "planets": [
     {
       "amenities": 6388.25,

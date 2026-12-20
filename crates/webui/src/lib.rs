@@ -98,6 +98,16 @@ const ASSETS: &[(&str, &str, &str)] = &[
         "text/javascript; charset=utf-8",
         include_str!("../assets/brief.js"),
     ),
+    (
+        "people.js",
+        "text/javascript; charset=utf-8",
+        include_str!("../assets/people.js"),
+    ),
+    (
+        "people.css",
+        "text/css; charset=utf-8",
+        include_str!("../assets/people.css"),
+    ),
 ];
 
 /// Export sections the copy dialog offers.

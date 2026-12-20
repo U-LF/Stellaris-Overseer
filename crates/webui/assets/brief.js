@@ -1,5 +1,5 @@
 /* Copy brief: the window that writes your empire up for an AI chat, section by section and part by
- * part. Keys: 1–8 sections · M markdown · J JSON · P preview · Enter copies.
+ * part. Keys: 1–9 sections · M markdown · J JSON · P preview · Enter copies.
  * The server writes the save's sections (POST /api/export with every switch); this file adds the
  * Overview's alerts and the galaxy map as the map view shows it. No size is guessed: the server's
  * parts are measured by POST /api/export/sizes, the alerts and map from their own text.
@@ -286,6 +286,15 @@
       {k: 'nw', name: 'Worlds to settle now', grp: 'New worlds', cfg: 'colonization.show_settle'},
       {k: 'tf', name: 'Worlds to terraform first', grp: 'New worlds', cfg: 'colonization.show_terraform'},
       {k: 'best', name: 'Strongest worlds you could have', grp: 'New worlds', cfg: 'colonization.show_best'}]},
+    {key: 'people', name: 'People', parts: [
+      {k: 'strata', name: 'Empire totals by stratum', d: 'The whole empire: count, happiness, last month\'s growth', f: 'people'},
+      {k: 'species', name: 'Species', d: 'Pops, share, happiness', cfg: 'people.show_species'},
+      {k: 'rights', name: 'Every species right', d: 'Off keeps living standard and citizenship', cfg: 'people.show_rights', needs: 'species'},
+      {k: 'ethics', name: 'Ethics and drift', d: 'Now, where drift takes them, worlds pulled away', cfg: 'people.show_ethics'},
+      {k: 'factions', name: 'Factions', d: 'Approval and what it does, ones about to form', cfg: 'people.show_factions'},
+      {k: 'demands', name: 'Why each faction approves', d: 'Demands met and not met, and modifiers', cfg: 'people.show_demands', needs: 'factions'},
+      {k: 'fixes', name: 'What to fix', d: 'What is costing approval and unity, and how to fix it', cfg: 'people.show_fixes'},
+      {k: 'levers', name: 'Pushing your ethics', d: 'Every lever toward your ethics, in use or not', cfg: 'people.show_levers'}]},
     {key: 'megastructures', name: 'Megastructures', parts: [
       {k: 'stages', name: 'Yours, stage by stage', d: 'What each stage makes, costs and pays back', cfg: 'megastructures.show_stages'},
       {k: 'next', name: 'What to build next', d: 'Best value first', cfg: 'megastructures.show_build_next'},
@@ -525,6 +534,7 @@
     s.economy = on('economy');
     s.planets = on('planets') && colsOn().length > 0;
     s.colonization = has('planets', ['nw', 'tf', 'best']);
+    s.people = on('people');
     s.megastructures = on('megastructures');
     s.fleets = has('military', ['mil', 'civ', 'stations']);
     s.starbases = has('military', ['sb']);
@@ -686,7 +696,7 @@
     /* the window's keys (not in a field); true when used */
     key(e, t) {
       const n = +e.key;
-      if (e.key >= '1' && e.key <= '8' && TREE[n]) { C.sec[TREE[n].key] = !secOn(TREE[n]); custom(); change(); return true; }
+      if (e.key >= '1' && e.key <= '9' && TREE[n]) { C.sec[TREE[n].key] = !secOn(TREE[n]); custom(); change(); return true; }
       if (e.key === 'm' || e.key === 'M') { C.fmt = 'md'; keep(); change(); return true; }
       if (e.key === 'j' || e.key === 'J') { C.fmt = 'json'; keep(); change(); return true; }
       if (e.key === 'p' || e.key === 'P') { C.pv = !C.pv; keep(); paint(); return true; }

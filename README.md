@@ -27,6 +27,7 @@ Plan megastructures, find worlds to settle, check who would fight a war, read th
 - **Live dashboard** that follows your newest save and autosave, in your empire's own flag colours, on light paper or the dark Blackout paper.
 - **Needs attention:** resources running out, unstable colonies, idle research, empty jobs and more, by the game's own thresholds.
 - **Economy and planets:** where every resource comes from and goes, each colony's state, and worlds worth settling or terraforming.
+- **People and factions:** what is costing your factions approval and unity and how to fix it, every lever that pushes your pops toward your ethics, and where drift is taking them.
 - **Megastructures:** what each one is worth, what to build next and the best place for it.
 - **Empires and war check:** every empire's fleets and designs, and who would fight on each side if you declared war.
 - **Galaxy map:** threats, chokepoints, wars and the blocs that would fight together, megastructures worth taking, space creatures and what hurts them.

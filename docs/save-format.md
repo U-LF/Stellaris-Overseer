@@ -320,6 +320,58 @@ aren't counted yet.
 
 ---
 
+### country.&lt;id&gt;.modules: species rights and factions
+
+```
+standard_species_rights_module= {
+    default= { living_standard="living_standard_normal" citizenship="citizenship_full" military_service=... slavery=... purge=... population_control=... colonization_control=... migration_control=... }
+    primary= { ... }  built_species= { ... }
+    species_rights= { { species_index=158 living_standard="living_standard_servitude" citizenship="citizenship_robot_servitude" ... } ... }
+}
+standard_pop_factions_module= {
+    pop_factions= { 60 62 74 75 }
+    last_created="2230.12.15"
+    potential={ type="progressive" } potential={ type="prosperity" } potential={ type="xenoist" }
+    total_potential_members=46860
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `species_rights[].species_index` | The SpeciesRef (`species_db` id) the rights are for. Each record also has `former_*` and `last_changed_*` fields, which are not used. |
+| `living_standard`, `citizenship`, `military_service`, `slavery`, `purge`, `population_control`, `colonization_control`, `migration_control` | The right set for that species, as a localisation key (`living_standard_normal` is "Decent Conditions", `citizenship_purge` is "Undesirables"). |
+| `default` | The rights of a species with no record of its own. |
+| `pop_factions` | Your factions' ids (`pop_factions.<id>`). |
+| `potential` (repeated) | Faction types the game lists as able to form. |
+| `last_created` | When your last faction formed. |
+| `total_potential_members` | Pops who could join some faction: the base of the 3% minimum below. |
+| `potential_count` | 42 numbers in an order that isn't known. Not used. |
+
+### pop_factions.&lt;id&gt;
+
+```
+62= {
+    country=0  type="supremacist"
+    name= { key="%ADJ%" variables= { ... } }
+    support_percent=0.09485  faction_approval=0.15
+    last_month_pops=2322  pops_change=507
+    timed_modifier= { items= { { modifier="suppressed_faction" days=... } } }
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `type` | Faction type (`common/pop_faction_types`); its `guiding_ethic` gives the ethic. |
+| `name` | Name template. Some names use `%ADJ%` with a word whose rest has an empty `$1$` slot ("$1$ of Technocratic Reform"); the word fills it: "Council of Technocratic Reform". |
+| `support_percent` | Share of your empire's political power behind it (0–1). |
+| `faction_approval` | Approval, 0–1. |
+| `last_month_pops` / `pops_change` | Members, and how many joined or left last month. |
+| `timed_modifier.items[].modifier="suppressed_faction"` | You suppress this faction. |
+| `timed_modifier.items[].modifier` | Every modifier on the faction (`suppressed_faction`, `embraced_another_faction`, ...): the faction check reads their `faction_approval` from `common/static_modifiers`. |
+| `support_power` | The political power behind it (`support_percent` is its share). Faction unity a month is split between factions by `support_power` × approval. |
+| `flags` | Faction flags (keys; `has_pop_faction_flag`). On 4 factions of a 4.6.2 save, none of them the player's. |
+| `ideology` | The faction's ideology (Willpower). Not in saves without that DLC (none of a 4.6.2 save's factions); a demand that needs one then counts as not met. |
+
 ## colony.&lt;ColonyId&gt;: colony state
 
 Key = ColonyId (from `country.owned_planets`).
@@ -361,6 +413,7 @@ Key = ColonyId (from `country.owned_planets`).
 | `species_information.<SpeciesRef>.num_pops` | Pops per species. |
 | `produces`, `upkeep`, `profits` | Planet production, upkeep, and net (produces − upkeep) as the game recorded them. |
 | `buildings_cache` | BuildingIds on the colony. |
+| `last_month_growth_data.growth_and_size` | `month_start_size` and `growth`: pops at the start of last month and the net change since. `month_start_size + growth = num_pops` on all 15 colonies of a 4.6.2 save. It is net: births, assembly, migration, purges and deaths together. The `current_month_growth_details` breakdown next to it does **not** add up to it, so the app shows only the net. |
 
 **Not in the save:** the maximum number of districts per type. The export
 prints "max: not found in save".
@@ -410,6 +463,25 @@ prints "max: not found in save".
 | `size` | Number of pops in this group. |
 | `habitability` | Habitability of this species on this planet (0–1, shown as %). |
 | `happiness` | Happiness (0–1, shown as %). Never present for pre-sapients (`category="pre_sapients"`, none of 289 groups in a 4.5.4 and ten 4.6 saves): the game gives them no political power, so their happiness never counts. Shown as "-". |
+| `ethos.ethics` / `ethos.pops` | The ethics this group's pops hold, by name, and how many pops hold each. They add up to the pops with an ethic; summed over your groups they match the country's `ethics_distribution` slot by slot (within 1%, as the country figure is cached monthly). |
+| `ethics_attraction` | One value per ethic, in the slot order below: how strongly the group is drawn to each. Values are already cut off: an ethic under `POP_ETHOS_MIN_ATTRACTION` (2.1 in 4.6.2) is stored as 0. The game rewrites it only when the group shifts, so it can be up to about a year old. |
+| `total_attraction` | The sum of `ethics_attraction` (66 of 66 groups). |
+| `wanted_factions.wanted_factions` / `.pops` | The factions this group's pops want, as `{ faction=<id> }` for one that exists or `{ type="<faction type>" }` for one that doesn't yet, with the pops wanting each. Lined up with `ethos`. |
+| `factions.objects` / `.pops` | The faction ids its pops are in now, and how many. Pops in no faction are left out. Summed over groups, each faction's pops equal its `last_month_pops`. |
+| `approval_modifier` | `faction_approval_<level>`, the happiness modifier its members get from their factions' approval. Missing when the group is in no faction. |
+| `timed_modifier.items[]` | Modifiers on the group, with `days` left. `pop_recently_conquered` (on every group of a freshly taken world, `days=3580` on five worlds of a 4.6.2 save taken about 20 days before) carries `pop_happiness` −0.2 and `pop_government_ethic_attraction` −0.25 in `common/static_modifiers`: People counts these pops and says so above the worlds drifting away. |
+
+**Slot order of the per-ethic arrays** (`ethics_attraction` here, and the
+country's `ethics_distribution`, `ethics_attraction`, `pops_ethics_change`):
+the ethics in `common/ethics/00_ethics.txt` definition order. In 4.6.2 that is
+25 slots: for each axis absolute, fanatic, regular (authoritarian,
+egalitarian, xenophobe, xenophile, militarist, pacifist, spiritualist,
+materialist), then gestalt. Checked by matching the named `ethos` sums
+against `ethics_distribution` in a 4.6.2 save. **Saves from before 4.6 have
+17 slots**: absolute ethics came with 4.6, and the order is the same without
+them (checked the same way in a 4.5.4 save: egalitarian 7,073 in the array
+against 7,085 named, materialist 5,719 against 5,726, xenophile 4,493 against
+4,498, and the rest). An array of any other length is not read.
 
 The export takes **habitability per species** from these groups. If groups of
 the same species disagree, it shows the range.
@@ -521,6 +593,11 @@ actual time depends on build-speed modifiers, which the save does not store.
 }
 ```
 
+| Field | Meaning |
+|-------|---------|
+| `sapient` | `no` for pre-sapient species (23 of a 4.6.2 save's species). Missing means sapient. |
+| `base_ref` | The species a subspecies came from. Two of your species can share a name (in a 4.6.2 save, Human 2483027970 and Human 281 with `base_ref=2483027970`); People then names the subspecies by the traits it has beyond its base, e.g. "Human (Geleboric Mutations)". |
+
 ## fleet.&lt;FleetId&gt;
 
 ```
@@ -589,6 +666,19 @@ science, constructor, ...). It is localised by its key (e.g. `corvette` →
 ```
 
 `bonus_skill_level` (when present) adds to `level` for the leader's skill.
+`ethic` is the leader's ethic (`ethic_materialist`), `species` a SpeciesRef,
+`country` the empire it belongs to, and `location.type` where it serves.
+`country.<id>.owned_leaders` lists the empire's hired leaders. The
+**recruitment pool** is the leaders whose `country` is the empire but who are
+not in `owned_leaders` (in a 4.6.2 save they also carry
+`recruitment_date="0.01.01"`); the faction check offers them as council
+candidates, at the usual unity cost to recruit.
+
+`country.<id>.government` holds the council: `council_positions` (the seat
+ids), `council_agenda` (the agenda now running, `agenda_display_of_power`),
+`council_agenda_progress` (how far along), and one
+`council_agenda_cooldowns= { council_agenda="..." start_date="..." }` per
+agenda resting after it finished.
 The council is in `council_positions.council_positions.<id>`: `type` is the
 position (`common/governments/councilors`; its `modifier` is × the skill),
 `leader` the seated leader, `country` the owner. `country.<id>.ruler` is the
@@ -1238,4 +1328,95 @@ The alerts follow the game's own thresholds:
   jobs on the same colony stay open, when it is at least 5% of the colony's
   pops.
 - Three or more colonies with the same problem become one line.
+- **Faction approval** (`POP_FACTION_APPROVAL_VERY_LOW` = 0.2, `_LOW` = 0.4,
+  and the `faction_approval_very_low` / `_low` static modifiers, −40% and
+  −10% members' happiness): serious under 20%, a warning under 40%. A faction
+  you suppress gets a note instead: suppressing is a choice, and it costs
+  −50% approval by design.
+
+## People (game files and save)
+
+The People section adds up your pop groups (strata, species, ethics) and
+reads rights and factions from the modules above. The rules come from the
+game files:
+
+- **Heading**: each group's pops drift toward the split
+  `ethics_attraction[i] ÷ total_attraction` (`common/ethics/00_README.txt`,
+  "Ethics recalculation"). The section sums it over your groups, weighted by
+  size. A group shifts on average every 360 days
+  (`POP_ETHOS_DIVERGENCE_INTERVAL` 18 days ÷ `POP_ETHOS_DIVERGENCE_RATE_MULT`
+  0.05), moving 5 to 10% of the way (`POP_ETHOS_DIVERGENCE_SIZE_CHANGE_MIN`/`_MAX`; the
+  step size is from reverse engineering of 4.5.2, with the same defines).
+  Checked on a 4.6.2 autosave that had settled for two years: heading and
+  "now" agree within 2 points for every ethic.
+- **Your government's side**: an ethic's `category` (its axis) and
+  `category_value` in `common/ethics`. Values below `ETHIC_NEUTRAL_CATEGORY`
+  (3) are one side of the axis, above it the other. An ethic on the same side
+  as one of your government's "holds it", the other side "opposes it".
+  Governing ethics never change from drift: only embracing a faction (5000
+  unity), an ideology or events shift them.
+- **Worlds pulled away**: colonies where at least 10% of the heading is
+  ethics your government opposes.
+- **Suppress and promote**: the country modifiers `suppressed_<ethic>` and
+  `promoted_<ethic>` (`common/static_modifiers`) carry
+  `pop_ethic_<ethic>_attraction_mult` (−0.75 and +1 in 4.6.2).
+- **Approval levels**: `POP_FACTION_APPROVAL_VERY_LOW` 0.2, `_LOW` 0.4,
+  `_HIGH` 0.6, `_VERY_HIGH` 0.8; the effect on members is the
+  `faction_approval_<level>` static modifier's `pop_happiness`. A value
+  exactly on a line belongs to the level above it: 511 of 512 groups'
+  `approval_modifier` in a 4.6.2 save follow that rule. Percentages are
+  rounded so they never cross a line (59.999% shows as 59%).
+- **Factions able to form**: a type needs
+  `POP_FACTION_MIN_POTENTIAL_MEMBERS` (500) pops wanting it and
+  `POP_FACTION_MIN_POTENTIAL_MEMBERS_FRACTION` (3%) of
+  `total_potential_members`, whichever is more. New factions form at most
+  every `POP_FACTION_CREATION_COOLDOWN` (180) days.
+- **Not in the save**: what makes up a pop group's attraction (the game's
+  tooltip shows it), and the ideology system's data in saves without the
+  Willpower DLC (`ideologies` is empty).
+
+### Faction approval and what to fix
+
+The save has each faction's approval but not why. People rebuilds it from the
+game files and checks the sum against the save:
+
+- **Approval** = `POP_FACTION_APPROVAL_BASE` (0.5) + the points of every
+  demand that applies + the `faction_approval` of modifiers, kept between 0
+  and 1. Demands are in `common/pop_faction_types` (most of them in
+  `common/inline_scripts/pop_faction_types/demands/<type>.txt` and
+  `global.txt`): a demand counts when its `potential` holds, giving
+  `fulfilled_effect` when its `trigger` holds and `unfulfilled_effect` when
+  not, both ÷ 100. Effects of ±0.001 are placeholders and count as 0.
+  Modifiers: the faction's own `timed_modifier`, and `faction_approval` from
+  the empire's modifiers, authority, civics, origin, perks, traditions,
+  edicts, policies, ethics and running council agenda.
+- **Triggers** are evaluated on what the save holds: the ruler and
+  councilors (their `ethic`, `species` and class), your policies, rights,
+  flags, edicts, traditions and perks, your relations (`relations_manager`,
+  including primitives and fallen empires), wars, subjects and naval use.
+  A trigger that needs something the save lacks stays undecided.
+- **Undecided demands**: every way they could go is tried (up to 8 open
+  demands). A demand is shown as met or not met ("inferred") only when every
+  way that adds up to the saved approval (within 0.6 points) agrees; the
+  rest are listed as couldn't check, with the points left over. On a 4.6.2
+  save all four factions add up; one has three such demands worth +10
+  together.
+- **Fixes**: each unmet demand that a player choice can change, with the
+  approval it adds (the faction's level and members' happiness before and
+  after) and the faction unity it adds (`pop_factions` unity in the budget
+  ÷ Σ `support_power` × approval, × that faction's share). Council fixes name
+  a leader from your leaders or the pool for a seat of their class
+  (`common/governments/councilors`, `leader_class`), in an empty seat or in
+  place of a councilor whose ethic someone else on the council still holds.
+- **Levers**: every source in the game files with
+  `pop_ethic_<ethic>_attraction(_mult)` or `pop_government_ethic_attraction`
+  for your government's ethics: colony types (`common/colony_types`, the
+  capital +100%), edicts and campaigns (`common/edicts`, with their
+  `prerequisites` techs), council agendas (`common/council_agendas`, their
+  `finish_modifier`), ascension perks, policies, traditions, civics,
+  authorities, buildings, governors (+0.5 on their world) and councilors
+  (+1 each, `count_councilors_with_ethic`), plus promoting or ending the
+  suppression of a faction (`promoted_<ethic>` / `suppressed_<ethic>`,
+  1000 unity to promote). Each is marked in use, open, not yet (with what it
+  needs) or not open to your empire, from its `potential` and `allow`.
 

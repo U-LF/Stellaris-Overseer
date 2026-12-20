@@ -7694,6 +7694,980 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
   "notes": [
     "Save was written by Corona Borealis v4.6.1 but the installed game is v4.6.2; tech data comes from the installed game."
   ],
+  "people": {
+    "attraction_choices": [],
+    "conquered": null,
+    "ethics": [
+      {
+        "ethic": {
+          "key": "ethic_militarist",
+          "name": "Militarist"
+        },
+        "heading": 0.4950381292986264,
+        "pops": 5450.0,
+        "share": 0.470151828847481,
+        "stance": "with"
+      },
+      {
+        "ethic": {
+          "key": "ethic_xenophobe",
+          "name": "Xenophobe"
+        },
+        "heading": 0.22296139970958057,
+        "pops": 2819.0,
+        "share": 0.2431849551414769,
+        "stance": "with"
+      },
+      {
+        "ethic": {
+          "key": "ethic_materialist",
+          "name": "Materialist"
+        },
+        "heading": 0.14209326057726007,
+        "pops": 1672.0,
+        "share": 0.1442374051069703,
+        "stance": "neutral"
+      },
+      {
+        "ethic": {
+          "key": "ethic_authoritarian",
+          "name": "Authoritarian"
+        },
+        "heading": 0.139907210414533,
+        "pops": 1651.0,
+        "share": 0.14242581090407178,
+        "stance": "neutral"
+      }
+    ],
+    "factions": [
+      {
+        "approval": 0.74998,
+        "band": "high",
+        "change": 18.0,
+        "ethic": {
+          "key": "ethic_militarist",
+          "name": "Militarist"
+        },
+        "id": 60,
+        "kind": {
+          "key": "imperialist",
+          "name": "Imperialist Faction"
+        },
+        "member_happiness": 0.05,
+        "members": 5179.0,
+        "name": "Vanguard of the Chosen",
+        "promoted": false,
+        "support": 0.47312,
+        "suppressed": false
+      },
+      {
+        "approval": 0.6,
+        "band": "high",
+        "change": -3.0,
+        "ethic": {
+          "key": "ethic_xenophobe",
+          "name": "Xenophobe"
+        },
+        "id": 62,
+        "kind": {
+          "key": "supremacist",
+          "name": "Supremacist Faction"
+        },
+        "member_happiness": 0.05,
+        "members": 2705.0,
+        "name": "Human Unity Party",
+        "promoted": false,
+        "support": 0.2459,
+        "suppressed": false
+      },
+      {
+        "approval": 0.55,
+        "band": "average",
+        "change": -1.0,
+        "ethic": {
+          "key": "ethic_materialist",
+          "name": "Materialist"
+        },
+        "id": 74,
+        "kind": {
+          "key": "technologist",
+          "name": "Technologist Faction"
+        },
+        "member_happiness": null,
+        "members": 1523.0,
+        "name": "Council of Technocratic Reform",
+        "promoted": false,
+        "support": 0.14139,
+        "suppressed": false
+      },
+      {
+        "approval": 0.59999,
+        "band": "average",
+        "change": -1.0,
+        "ethic": {
+          "key": "ethic_authoritarian",
+          "name": "Authoritarian"
+        },
+        "id": 75,
+        "kind": {
+          "key": "totalitarian",
+          "name": "Totalitarian Faction"
+        },
+        "member_happiness": null,
+        "members": 1502.0,
+        "name": "Loyal Citizenry Group",
+        "promoted": false,
+        "support": 0.13957,
+        "suppressed": false
+      }
+    ],
+    "forming": [],
+    "growth_last_month": 20.0,
+    "politics": {
+      "checks": [
+        {
+          "base": 50.0,
+          "computed": 0.75,
+          "id": 60,
+          "lines": [
+            {
+              "desc": "Maintaining a fleet well below our empire's capacity will significantly displease the Vanguard of the Chosen.",
+              "key": "IMPERIALIST_FLEET_USAGE_LOW",
+              "met": 0.001,
+              "state": "unmet",
+              "title": "Low Naval Capacity Usage",
+              "unmet": -10.0,
+              "value": -10.0
+            },
+            {
+              "desc": "Having a Ruler of their ethic pleases the Vanguard of the Chosen.",
+              "key": "faction_demand_HAPPY_WE_RULE",
+              "met": 15.0,
+              "state": "met",
+              "title": "Ruler of their Ethic",
+              "unmet": 0.0,
+              "value": 15.0
+            },
+            {
+              "desc": "Positioning ourselves as the Rival of at least 2 Empires will please the Vanguard of the Chosen.",
+              "key": "IMPERIALIST_RIVALS2",
+              "met": 10.0,
+              "state": "met",
+              "title": "Neighborhood Rivalries",
+              "unmet": -0.001,
+              "value": 10.0
+            },
+            {
+              "desc": "Having a Ruler or Councilor of their ethic will please the Vanguard of the Chosen.",
+              "key": "faction_demand_REPRESENTED_ON_COUNCIL",
+              "met": 5.0,
+              "state": "met",
+              "title": "Represented on Council",
+              "unmet": -20.0,
+              "value": 5.0
+            },
+            {
+              "desc": "An iron fist in an iron glove. Making sure that our subjects know their place will please the Vanguard of the Chosen.",
+              "key": "IMPERIALIST_OPPRESSIVE_SUBJUGATION_POLICY",
+              "met": 5.0,
+              "state": "met",
+              "title": "Oppressive Subjugation Policy",
+              "unmet": -0.001,
+              "value": 5.0
+            }
+          ],
+          "matches": true,
+          "mods": [],
+          "saved": true,
+          "unexplained": -0.0
+        },
+        {
+          "base": 50.0,
+          "computed": 0.6,
+          "id": 62,
+          "lines": [
+            {
+              "desc": "Having a Ruler or Councilor of their ethic will please the Human Unity Party.",
+              "key": "faction_demand_REPRESENTED_ON_COUNCIL",
+              "met": 5.0,
+              "state": "unmet",
+              "title": "Represented on Council",
+              "unmet": -20.0,
+              "value": -20.0
+            },
+            {
+              "desc": "The Human Unity Party want our Council to be homogeneous and will be angered by any non-Human on the council.",
+              "key": "SUPREMACIST_COUNCIL_SAME_SPECIES1",
+              "met": 0.001,
+              "state": "unmet",
+              "title": "Xenos on the Council",
+              "unmet": -10.0,
+              "value": -10.0
+            },
+            {
+              "desc": "The Human Unity Party demand that we have the right to take all necessary measures against unknown threats we may encounter as we travel the stars.",
+              "key": "SUPREMACIST_AGGRESSIVE_FIRST_CONTACT_POLICY",
+              "met": 10.0,
+              "state": "unmet",
+              "title": "Aggressive First Contact Protocols",
+              "unmet": -5.0,
+              "value": -5.0
+            },
+            {
+              "desc": "The Human Unity Party want our Ruler to be of their species and will be angered by any non-Human holding the position of Ruler.",
+              "key": "SUPREMACIST_RULER_SAME_SPECIES",
+              "met": 10.0,
+              "state": "met",
+              "title": "Human Ruler",
+              "unmet": -30.0,
+              "value": 10.0
+            },
+            {
+              "desc": "Allowing the Commonwealth of Man to be exploited by alien interests by joining a Federation will displease the Human Unity Party.",
+              "key": "SUPREMACIST_ISOLATIONIST_NO_FEDERATION",
+              "met": 10.0,
+              "state": "met",
+              "title": "Strong Alone",
+              "unmet": -20.0,
+              "value": 10.0
+            },
+            {
+              "desc": "Declaring war against one or more xeno Empire(s) will please the Human Unity Party for a time.",
+              "key": "SUPREMACIST_DOMINATION",
+              "met": 10.0,
+              "state": "met",
+              "title": "Asserting Dominance",
+              "unmet": -0.001,
+              "value": 10.0
+            },
+            {
+              "desc": "Our subjects are here to serve us, and they should always know it. Showing leniency towards them will upset the Human Unity Party.",
+              "key": "SUPREMACIST_OPPRESSIVE_SUBJUGATION_POLICY",
+              "met": 10.0,
+              "state": "met",
+              "title": "Oppressive Subjugation Policy",
+              "unmet": -5.0,
+              "value": 10.0
+            },
+            {
+              "desc": "Exploiting primitive xeno civilizations to maximum effect by legislating for Active or Aggressive Native Interference will please the Human Unity Party.",
+              "key": "SUPREMACIST_UNRESTRICTED_STUDY",
+              "met": 5.0,
+              "state": "met",
+              "title": "Invasive Xeno Studies",
+              "unmet": -10.0,
+              "value": 5.0
+            }
+          ],
+          "matches": true,
+          "mods": [],
+          "saved": true,
+          "unexplained": 0.0
+        },
+        {
+          "base": 50.0,
+          "computed": 0.55,
+          "id": 74,
+          "lines": [
+            {
+              "desc": "Having a Ruler or Councilor of their ethic will please the Council of Technocratic Reform.",
+              "key": "faction_demand_REPRESENTED_ON_COUNCIL",
+              "met": 5.0,
+              "state": "unmet",
+              "title": "Represented on Council",
+              "unmet": -20.0,
+              "value": -20.0
+            },
+            {
+              "desc": "Allowing the development and study of Robotics and Artificial Intelligence will please the Council of Technocratic Reform.",
+              "key": "TECHNOLOGIST_ROBOTS_ALLOWED",
+              "met": 10.0,
+              "state": "met",
+              "title": "AI Allowed",
+              "unmet": -30.0,
+              "value": 10.0
+            },
+            {
+              "desc": "Removing unnecessary restrictions on research will please the Council of Technocratic Reform.",
+              "key": "TECHNOLOGIST_NO_RESTRICTIONS",
+              "met": 5.0,
+              "state": "met",
+              "title": "No Restrictions",
+              "unmet": -0.001,
+              "value": 5.0
+            },
+            {
+              "desc": "Enact the Stately Acclaim edict to highlight the efforts of the Council of Technocratic Reform.",
+              "key": "faction_demand_STATELY_ACCLIAM",
+              "met": 20.0,
+              "state": "unknown",
+              "title": "Stately Acclaim",
+              "unmet": -10.0,
+              "value": 0.0
+            },
+            {
+              "desc": "Staying ahead of the curve and not allowing any fellow Empires to be more than equivalent in tech level will please the Council of Technocratic Reform.",
+              "key": "TECHNOLOGIST_TECH_LEAP",
+              "met": 10.0,
+              "state": "unknown",
+              "title": "Bleeding Edge",
+              "unmet": -20.0,
+              "value": 0.0
+            },
+            {
+              "desc": "Signing Research Treaties with at least 3 other Empires, being in a Research Cooperative, or providing technological enlightenment to a civilization will please the Council of Technocratic Reform.",
+              "key": "TECHNOLOGIST_RESEARCH_TREATIES",
+              "met": 10.0,
+              "state": "unknown",
+              "title": "Science Without Borders",
+              "unmet": -0.001,
+              "value": 0.0
+            }
+          ],
+          "matches": true,
+          "mods": [],
+          "saved": true,
+          "unexplained": 10.0
+        },
+        {
+          "base": 50.0,
+          "computed": 0.6,
+          "id": 75,
+          "lines": [
+            {
+              "desc": "Having a Ruler or Councilor of their ethic will please the Loyal Citizenry Group.",
+              "key": "faction_demand_REPRESENTED_ON_COUNCIL",
+              "met": 5.0,
+              "state": "unmet",
+              "title": "Represented on Council",
+              "unmet": -20.0,
+              "value": -20.0
+            },
+            {
+              "desc": "Autocratic rule - an Imperial or Dicatorial authority - will please the Loyal Citizenry Group.",
+              "key": "TOTALITARIAN_AUTOCRACY",
+              "met": 10.0,
+              "state": "met",
+              "title": "Autocracy",
+              "unmet": -0.001,
+              "value": 10.0
+            },
+            {
+              "desc": "Ensuring a stratified society - be it through a stratified economy, slavery or even purging - will please the Loyal Citizenry Group.",
+              "key": "TOTALITARIAN_STRATIFICATION",
+              "met": 10.0,
+              "state": "met",
+              "title": "Stratified Society",
+              "unmet": -20.0,
+              "value": 10.0
+            },
+            {
+              "desc": "Like offspring, our subjects need guidance if they are to learn discipline. Keeping them on a short leash will please the Loyal Citizenry Group.",
+              "key": "TOTALITARIAN_OPPRESSIVE_SUBJUGATION_POLICY",
+              "met": 10.0,
+              "state": "met",
+              "title": "Oppressive Subjugation Policy",
+              "unmet": -0.001,
+              "value": 10.0
+            }
+          ],
+          "matches": true,
+          "mods": [],
+          "saved": true,
+          "unexplained": -0.0
+        }
+      ],
+      "fixes": [
+        {
+          "approval_from": 0.6,
+          "approval_to": 0.85,
+          "attraction": null,
+          "blocked": false,
+          "cost": "recruit",
+          "faction": 62,
+          "faction_name": "Human Unity Party",
+          "happiness_from": 0.05,
+          "happiness_to": 0.1,
+          "how": [
+            "Recruit Hu Mao (Scientist, level 3) from the pool to the Head of Research seat in place of Jaroslav Dragomirov (Scientist, level 3); Militarist stays on the council through others."
+          ],
+          "kind": "council",
+          "members": 2705.0,
+          "points": 25.0,
+          "title": "Give the Xenophobes a voice on the council",
+          "unity": 2.3086932536329576,
+          "why": "No ruler or councilor holds Xenophobe, so the Human Unity Party counts as unrepresented (−20)."
+        },
+        {
+          "approval_from": 0.74998,
+          "approval_to": 0.84998,
+          "attraction": null,
+          "blocked": false,
+          "cost": "other",
+          "faction": 60,
+          "faction_name": "Vanguard of the Chosen",
+          "happiness_from": 0.05,
+          "happiness_to": 0.1,
+          "how": [
+            "Your fleets use 280 of 499 naval capacity (56%) now; the demand is met above 75%."
+          ],
+          "kind": "demand",
+          "members": 5179.0,
+          "points": 10.0,
+          "title": "Use over 75% of your naval capacity",
+          "unity": 1.7768567212034816,
+          "why": "Maintaining a fleet well below our empire's capacity will significantly displease the Vanguard of the Chosen."
+        },
+        {
+          "approval_from": 0.6,
+          "approval_to": 0.75,
+          "attraction": null,
+          "blocked": false,
+          "cost": "policy",
+          "faction": 62,
+          "faction_name": "Human Unity Party",
+          "happiness_from": 0.05,
+          "happiness_to": 0.05,
+          "how": [
+            "Policies ▸ First Contact Protocol ▸ Aggressive.",
+            "Yours now: Cautious."
+          ],
+          "kind": "policy",
+          "members": 2705.0,
+          "points": 15.0,
+          "title": "Switch First Contact Protocol to Aggressive",
+          "unity": 1.385215952179775,
+          "why": "The Human Unity Party demand that we have the right to take all necessary measures against unknown threats we may encounter as we travel the stars."
+        },
+        {
+          "approval_from": 0.55,
+          "approval_to": 0.8,
+          "attraction": null,
+          "blocked": false,
+          "cost": "recruit",
+          "faction": 74,
+          "faction_name": "Council of Technocratic Reform",
+          "happiness_from": 0.0,
+          "happiness_to": 0.1,
+          "how": [
+            "Recruit Veer Sharma (Commander, level 3) from the pool to the Minister of Defense seat in place of Gerardo Ruiz (Commander, level 3); Militarist stays on the council through others.",
+            "Or: Recruit Veer Sharma (Commander, level 3) from the pool to the Lord High Admiral seat in place of Baron Vyctor Jariden (Commander, level 4); Militarist stays on the council through others."
+          ],
+          "kind": "council",
+          "members": 1523.0,
+          "points": 25.0,
+          "title": "Give the Materialists a voice on the council",
+          "unity": 1.327592722015443,
+          "why": "No ruler or councilor holds Materialist, so the Council of Technocratic Reform counts as unrepresented (−20)."
+        },
+        {
+          "approval_from": 0.6,
+          "approval_to": 0.7,
+          "attraction": null,
+          "blocked": false,
+          "cost": "seat",
+          "faction": 62,
+          "faction_name": "Human Unity Party",
+          "happiness_from": 0.05,
+          "happiness_to": 0.05,
+          "how": [
+            "Lord High Admiral: Baron Vyctor Jariden (Commander, level 4) is another species, not Human."
+          ],
+          "kind": "council_species",
+          "members": 2705.0,
+          "points": 10.0,
+          "title": "Keep the council all Human",
+          "unity": 0.9234773014531829,
+          "why": "The Human Unity Party want our Council to be homogeneous and will be angered by any non-Human on the council."
+        },
+        {
+          "approval_from": 0.59999,
+          "approval_to": 0.84999,
+          "attraction": null,
+          "blocked": true,
+          "cost": "seat",
+          "faction": 75,
+          "faction_name": "Loyal Citizenry Group",
+          "happiness_from": 0.0,
+          "happiness_to": 0.1,
+          "how": [
+            "No leader with Authoritarian can take a seat now: none of yours or in the recruitment pool fits a free or spare seat. New candidates join the pool over time."
+          ],
+          "kind": "council",
+          "members": 1502.0,
+          "points": 25.0,
+          "title": "Give the Authoritarians a voice on the council",
+          "unity": 1.310431076003373,
+          "why": "No ruler or councilor holds Authoritarian, so the Loyal Citizenry Group counts as unrepresented (−20)."
+        }
+      ],
+      "levers": [
+        {
+          "also": [
+            "+10% while it runs",
+            "+10% Logistic Growth Mult",
+            "+3 Planet Stability Add",
+            "+2 Intel Encryption Add"
+          ],
+          "cost": "agenda",
+          "ethics": [
+            "xenophobe"
+          ],
+          "key": "agenda_strong_on_our_own",
+          "kind": "agenda",
+          "name": "Strong on Our Own",
+          "note": "Council agenda. Your council runs one at a time: Military Buildup is running now.",
+          "state": "open",
+          "value": "+40%"
+        },
+        {
+          "also": [],
+          "cost": null,
+          "ethics": [
+            "xenophobe"
+          ],
+          "key": "council:xenophobe",
+          "kind": "council",
+          "name": "Xenophobe on the council",
+          "note": "No ruler or councilor holds Xenophobe.",
+          "state": "open",
+          "value": "+1 each"
+        },
+        {
+          "also": [
+            "+10% Monthly Unity"
+          ],
+          "cost": "campaign",
+          "ethics": [
+            "xenophobe"
+          ],
+          "key": "fear_campaign",
+          "kind": "edict",
+          "name": "Fear Campaign",
+          "note": "Campaign.",
+          "state": "open",
+          "value": "+25%"
+        },
+        {
+          "also": [],
+          "cost": "1000 unity",
+          "ethics": [
+            "xenophobe"
+          ],
+          "key": "promoted_xenophobe",
+          "kind": "faction",
+          "name": "Promote the Human Unity Party",
+          "note": "Promote the Human Unity Party in the Factions view.",
+          "state": "open",
+          "value": "+100%"
+        },
+        {
+          "also": [],
+          "cost": "1000 unity",
+          "ethics": [
+            "militarist"
+          ],
+          "key": "promoted_militarist",
+          "kind": "faction",
+          "name": "Promote the Vanguard of the Chosen",
+          "note": "Promote the Vanguard of the Chosen in the Factions view.",
+          "state": "open",
+          "value": "+100%"
+        },
+        {
+          "also": [],
+          "cost": null,
+          "ethics": [
+            "xenophobe"
+          ],
+          "key": "governor:xenophobe",
+          "kind": "governor",
+          "name": "Xenophobe governors",
+          "note": "A governor with Xenophobe adds +0.5 pull on their world. None of your worlds have one; 5 have no governor.",
+          "state": "open",
+          "value": "+0.5"
+        },
+        {
+          "also": [
+            "+10% Monthly Unity",
+            "−25% Diplo Weight Mult",
+            "+100% Diplomatic Agreement Upkeep"
+          ],
+          "cost": "policy",
+          "ethics": [
+            "militarist",
+            "xenophobe"
+          ],
+          "key": "diplomatic_stance/diplo_stance_isolationist",
+          "kind": "policy",
+          "name": "Isolationist",
+          "note": "Policy: Diplomatic Stance.",
+          "state": "open",
+          "value": "+25%"
+        },
+        {
+          "also": [
+            "+10% while it runs",
+            "+1 Max Influence from Power Projection",
+            "−20% Country War Exhaustion Mult"
+          ],
+          "cost": "agenda",
+          "ethics": [
+            "militarist"
+          ],
+          "key": "agenda_display_of_power",
+          "kind": "agenda",
+          "name": "Display of Power",
+          "note": "Finished: its modifier is in force.",
+          "state": "on",
+          "value": "+40%"
+        },
+        {
+          "also": [],
+          "cost": null,
+          "ethics": [
+            "militarist",
+            "xenophobe"
+          ],
+          "key": "col_capital",
+          "kind": "capital",
+          "name": "Empire Capital",
+          "note": "Pops on this world pull harder to your ethics.",
+          "state": "on",
+          "value": "+100%"
+        },
+        {
+          "also": [],
+          "cost": null,
+          "ethics": [
+            "militarist"
+          ],
+          "key": "council:militarist",
+          "kind": "council",
+          "name": "Militarist on the council",
+          "note": "Your ruler and councilors with Militarist add +1 pull each to it, empire-wide.",
+          "state": "on",
+          "value": "+5"
+        },
+        {
+          "also": [],
+          "cost": null,
+          "ethics": [
+            "militarist"
+          ],
+          "key": "governor:militarist",
+          "kind": "governor",
+          "name": "Militarist governors",
+          "note": "A governor with Militarist adds +0.5 pull on their world. 1 world has one; 5 have no governor.",
+          "state": "on",
+          "value": "+0.5"
+        },
+        {
+          "also": [
+            "+100% Pop Ethics Shift Speed Mult"
+          ],
+          "cost": "edict",
+          "ethics": [
+            "militarist",
+            "xenophobe"
+          ],
+          "key": "hearts_and_minds",
+          "kind": "edict",
+          "name": "Decree: Hearts and Minds",
+          "note": "Needs the Ascension Theory technology.",
+          "state": "later",
+          "value": "+100%"
+        },
+        {
+          "also": [
+            "+1 Intel Encryption Add",
+            "−0.1 Pop Happiness"
+          ],
+          "cost": "edict",
+          "ethics": [
+            "militarist",
+            "xenophobe"
+          ],
+          "key": "thought_enforcement",
+          "kind": "edict",
+          "name": "Thought Enforcement",
+          "note": "Needs the Thought Enforcement technology.",
+          "state": "later",
+          "value": "+25%"
+        },
+        {
+          "also": [
+            "+10% Monthly Unity",
+            "+15% Ideological Faction Attraction"
+          ],
+          "cost": "perk",
+          "ethics": [
+            "militarist",
+            "xenophobe"
+          ],
+          "key": "ap_one_vision",
+          "kind": "perk",
+          "name": "One Vision",
+          "note": "Ascension perk: needs a free perk slot.",
+          "state": "later",
+          "value": "+50%"
+        },
+        {
+          "also": [
+            "−10 Planet Crime Add"
+          ],
+          "cost": null,
+          "ethics": [
+            "militarist",
+            "xenophobe"
+          ],
+          "key": "tr_harmony_the_greater_good",
+          "kind": "tradition",
+          "name": "The Greater Good",
+          "note": "Tradition in Harmony.",
+          "state": "later",
+          "value": "+25%"
+        },
+        {
+          "also": [
+            "+5 Planet Stability Add"
+          ],
+          "cost": "edict",
+          "ethics": [
+            "militarist",
+            "xenophobe"
+          ],
+          "key": "information_quarantine",
+          "kind": "edict",
+          "name": "Information Quarantine",
+          "note": "Needs Authoritarian ethics.",
+          "state": "no",
+          "value": "+25%"
+        }
+      ],
+      "top": {
+        "faction": 62,
+        "fixes": 3,
+        "from": 0.6,
+        "name": "Human Unity Party",
+        "to": 1.0
+      },
+      "unity_after": 31.730978649031655,
+      "unity_now": 24.93262
+    },
+    "pops": 15761.0,
+    "pulled_away": [],
+    "rules": {
+      "approval_high": 0.6,
+      "approval_low": 0.4,
+      "approval_very_high": 0.8,
+      "approval_very_low": 0.2,
+      "cooldown_days": 180.0,
+      "last_created": "2230.12.15",
+      "min_members": 500.0,
+      "min_members_share": 347.76,
+      "potential_members": 11592.0
+    },
+    "species": [
+      {
+        "happiness": 0.8480243849206349,
+        "id": 2483027970,
+        "name": "Human",
+        "own_rights": true,
+        "pops": 11592.0,
+        "rights": [
+          {
+            "kind": "living_standard",
+            "value": {
+              "key": "living_standard_normal",
+              "name": "Decent Conditions"
+            }
+          },
+          {
+            "kind": "citizenship",
+            "value": {
+              "key": "citizenship_full",
+              "name": "Full Citizenship"
+            }
+          },
+          {
+            "kind": "military_service",
+            "value": {
+              "key": "military_service_full",
+              "name": "Full Military Service"
+            }
+          },
+          {
+            "kind": "slavery",
+            "value": {
+              "key": "slavery_indentured",
+              "name": "Indentured Servitude"
+            }
+          },
+          {
+            "kind": "purge",
+            "value": {
+              "key": "purge_displacement",
+              "name": "Displacement"
+            }
+          },
+          {
+            "kind": "population_control",
+            "value": {
+              "key": "population_control_no",
+              "name": "No Population Controls"
+            }
+          },
+          {
+            "kind": "colonization_control",
+            "value": {
+              "key": "colonization_control_no",
+              "name": "Colonization Allowed"
+            }
+          },
+          {
+            "kind": "migration_control",
+            "value": {
+              "key": "migration_control_no",
+              "name": "No Migration Controls"
+            }
+          }
+        ],
+        "share": 0.7354863270097075,
+        "strata": [
+          [
+            {
+              "key": "specialist",
+              "name": "Specialist"
+            },
+            7217.0
+          ],
+          [
+            {
+              "key": "worker",
+              "name": "Worker"
+            },
+            3575.0
+          ],
+          [
+            {
+              "key": "ruler",
+              "name": "Elite"
+            },
+            800.0
+          ]
+        ]
+      },
+      {
+        "happiness": 0.5,
+        "id": 158,
+        "name": "Robot",
+        "own_rights": true,
+        "pops": 4169.0,
+        "rights": [
+          {
+            "kind": "living_standard",
+            "value": {
+              "key": "living_standard_servitude",
+              "name": "Servitude"
+            }
+          },
+          {
+            "kind": "citizenship",
+            "value": {
+              "key": "citizenship_robot_servitude",
+              "name": "Servitude"
+            }
+          },
+          {
+            "kind": "military_service",
+            "value": {
+              "key": "military_service_none",
+              "name": "Exempt"
+            }
+          },
+          {
+            "kind": "slavery",
+            "value": {
+              "key": "slavery_indentured",
+              "name": "Indentured Servitude"
+            }
+          },
+          {
+            "kind": "purge",
+            "value": {
+              "key": "purge_normal",
+              "name": "Extermination"
+            }
+          },
+          {
+            "kind": "population_control",
+            "value": {
+              "key": "population_control_no",
+              "name": "No Population Controls"
+            }
+          },
+          {
+            "kind": "colonization_control",
+            "value": {
+              "key": "colonization_control_yes",
+              "name": "Colonization Forbidden"
+            }
+          },
+          {
+            "kind": "migration_control",
+            "value": {
+              "key": "migration_control_no",
+              "name": "No Migration Controls"
+            }
+          }
+        ],
+        "share": 0.2645136729902925,
+        "strata": [
+          [
+            {
+              "key": "specialist",
+              "name": "Specialist"
+            },
+            3498.0
+          ],
+          [
+            {
+              "key": "worker",
+              "name": "Worker"
+            },
+            671.0
+          ]
+        ]
+      }
+    ],
+    "strata": [
+      {
+        "happiness": 0.7332912571161923,
+        "pops": 10715.0,
+        "stratum": {
+          "key": "specialist",
+          "name": "Specialist"
+        }
+      },
+      {
+        "happiness": 0.7926017074894018,
+        "pops": 4246.0,
+        "stratum": {
+          "key": "worker",
+          "name": "Worker"
+        }
+      },
+      {
+        "happiness": 0.8652449999999999,
+        "pops": 800.0,
+        "stratum": {
+          "key": "ruler",
+          "name": "Elite"
+        }
+      }
+    ]
+  },
   "planets": [
     {
       "amenities": 11348.66,

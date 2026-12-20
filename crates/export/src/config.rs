@@ -17,6 +17,7 @@ pub struct ExportConfig {
     pub megastructures: MegaOpts,
     pub colonization: ColonizationOpts,
     pub empires: EmpireOpts,
+    pub people: PeopleOpts,
     pub format: FormatOpts,
 }
 
@@ -38,6 +39,7 @@ pub struct Sections {
     pub starbases: bool,
     /// Other empires, federations, wars, and who would fight a war you declare.
     pub empires: bool,
+    pub people: bool,
     pub notes: bool,
 }
 
@@ -55,7 +57,37 @@ impl Default for Sections {
             fleets: true,
             starbases: true,
             empires: true,
+            people: true,
             notes: true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct PeopleOpts {
+    pub show_species: bool,
+    pub show_rights: bool,
+    pub show_ethics: bool,
+    pub show_factions: bool,
+    /// Each faction's demands, met and unmet, behind its approval.
+    pub show_demands: bool,
+    /// What is costing your factions approval and unity, biggest payoff first.
+    pub show_fixes: bool,
+    /// Every lever that pushes pops toward your government's ethics.
+    pub show_levers: bool,
+}
+
+impl Default for PeopleOpts {
+    fn default() -> Self {
+        Self {
+            show_species: true,
+            show_rights: true,
+            show_ethics: true,
+            show_factions: true,
+            show_demands: true,
+            show_fixes: true,
+            show_levers: true,
         }
     }
 }
@@ -284,8 +316,8 @@ impl ExportConfig {
     }
 
     /// Restricts sections to a comma-separated list of economy, research (with
-    /// traditions), planets, colonization, megastructures, fleets, starbases and
-    /// empires. `all` anywhere in the list keeps every section. The header, game
+    /// traditions), planets, colonization, megastructures, fleets, starbases,
+    /// empires and people. `all` anywhere in the list keeps every section. The header, game
     /// setup and notes stay as configured.
     pub fn only_sections(mut self, list: &str) -> Result<Self> {
         let names: Vec<&str> = list
@@ -305,6 +337,7 @@ impl ExportConfig {
                     | "fleets"
                     | "starbases"
                     | "empires"
+                    | "people"
             )
         }) {
             return Err(OverseerError::Config(format!(
@@ -332,6 +365,7 @@ impl ExportConfig {
             fleets: false,
             starbases: false,
             empires: false,
+            people: false,
             notes: true,
         };
         for n in names {
@@ -343,6 +377,7 @@ impl ExportConfig {
                 "colonization" => s.colonization = true,
                 "megastructures" => s.megastructures = true,
                 "empires" => s.empires = true,
+                "people" => s.people = true,
                 "research" => {
                     s.research = true;
                     s.traditions = true;
@@ -355,7 +390,7 @@ impl ExportConfig {
 }
 
 const SECTION_NAMES: &str =
-    "all, economy, research, planets, colonization, megastructures, fleets, starbases, empires";
+    "all, economy, research, planets, colonization, megastructures, fleets, starbases, empires, people";
 
 pub const DEFAULT_EXPORT_TOML: &str = include_str!("../../../export.toml");
 

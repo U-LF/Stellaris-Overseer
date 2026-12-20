@@ -39,12 +39,13 @@ pub struct Sizes {
 }
 
 /// The options' groups, and the section switches each one needs on.
-const GROUPS: [(&str, &[&str]); 9] = [
+const GROUPS: [(&str, &[&str]); 10] = [
     ("game_setup", &["game_setup"]),
     ("economy", &["economy"]),
     ("research", &["research", "traditions"]),
     ("planets", &["planets"]),
     ("colonization", &["colonization"]),
+    ("people", &["people"]),
     ("megastructures", &["megastructures"]),
     ("fleets", &["fleets"]),
     ("starbases", &["starbases"]),

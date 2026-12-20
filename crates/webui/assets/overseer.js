@@ -154,6 +154,26 @@
     }
 
     sec++;
+    // ---- factions: the game's approval levels, and what they do to members' happiness
+    const pp = r.people;
+    if (pp) {
+      const R = pp.rules || {}, lines = [R.approval_very_low, R.approval_low, R.approval_high, R.approval_very_high].filter(x => x != null);
+      // a whole percent that never contradicts its level: 59.99% sits below 60%
+      const ap = a => { const r1 = Math.round(a * 100); return (lines.some(l => (a < l) !== (r1 / 100 < l)) ? Math.floor(a * 100) : r1) + '%'; };
+      const WORD = {very_low: 'very low', low: 'low'};
+      for (const f of pp.factions || []) {
+        if (f.approval == null || !WORD[f.band]) continue;
+        const under = f.band === 'very_low' ? R.approval_very_low : R.approval_low;
+        const hap = f.member_happiness != null ? `${f.member_happiness > 0 ? '+' : '−'}${Math.round(Math.abs(f.member_happiness) * 100)}% happiness` : 'less happiness';
+        const who = f.members != null ? `its ${short(f.members)} members get ${hap}` : `its members get ${hap}`;
+        const why = `${WORD[f.band][0].toUpperCase() + WORD[f.band].slice(1)} approval (under ${Math.round(under * 100)}%): ${who}, which lowers stability where they live`;
+        // suppressing a faction is a choice: a note, not a warning
+        if (f.suppressed) push('info', `You suppress the ${f.name}: approval ${ap(f.approval)}`, why, 'people', f.approval);
+        else push(f.band === 'very_low' ? 'serious' : 'warning', `${f.name}: approval ${ap(f.approval)}`, why, 'people', f.approval);
+      }
+    }
+
+    sec++;
     // the version note repeats the warning at the top
     const notes = (r.notes || []).concat(st.next.notes || []).filter((x, i, a) => a.indexOf(x) === i)
       .filter(x => !(r.header.version_mismatch && x.startsWith('Save was written by ')));
@@ -167,6 +187,7 @@
     if (kind === 'planet') return {view: 'planets', planet: +arg};
     if (kind === 'res') return {view: 'economy', resource: arg};
     if (kind === 'view') return {view: arg};
+    if (kind === 'people') return {view: 'planets', ptab: 'people'};
     if (kind === 'tech') return {view: 'techtree', tech: arg};
     return null;
   }

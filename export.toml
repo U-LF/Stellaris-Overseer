@@ -11,6 +11,7 @@ economy = true         # stockpiles, income/expenses by source, colony output, p
 research = true        # current research with your real cost and time left, options offered
 traditions = true      # tradition trees, picks, ascension perks
 planets = true         # one subsection per colony
+people = true          # pops by stratum and species, species rights, ethics and drift, factions
 colonization = true    # worlds in your borders to settle or terraform, and the best you could have
 megastructures = true  # what yours make and are worth per stage, and what to build next
 fleets = true          # military and civilian fleets
@@ -40,6 +41,15 @@ show_pop_groups = true
 show_jobs = true
 show_empty_unlimited_jobs = false  # civilian/servant/... rows with nobody in them
 show_production = true             # planet produces / upkeep / net
+
+[people]
+show_species = true      # each species: pops, share, happiness
+show_rights = true       # every species right; off keeps living standard and citizenship
+show_ethics = true       # ethics now and where drift is taking them, worlds pulled away
+show_factions = true     # factions with approval and what it does, factions about to form
+show_demands = true      # each faction's demands, met and unmet, behind its approval
+show_fixes = true        # what is costing your factions approval and unity, biggest payoff first
+show_levers = true       # every lever that pushes pops toward your government's ethics
 
 [fleets]
 show_military = true

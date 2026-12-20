@@ -177,6 +177,13 @@ impl Localisation {
                     Some(raw) => self.render(raw, &[], depth + 1),
                     None => v1.key.clone(),
                 };
+                // The rest places the word itself when it has an empty $1$ slot:
+                // Council + "$1$ of Technocratic Reform" -> "Council of Technocratic Reform".
+                if let Some(r) = v1.var("1").filter(|r| !r.literal && r.var("1").is_none()) {
+                    if let Some(raw) = self.entries.get(&r.key).filter(|raw| raw.contains("$1$")) {
+                        return self.render(raw, &[("1".to_string(), word)], depth + 2);
+                    }
+                }
                 let rest = v1
                     .var("1")
                     .map(|r| self.resolve_name(r, depth + 2))
@@ -477,6 +484,36 @@ mod tests {
             )],
         };
         assert_eq!(l.name(&adj), "Great Uva-Xavani Coalition");
+    }
+
+    #[test]
+    fn adj_word_fills_the_rest() {
+        // A faction name as recorded in the 2303 save (pop_factions.74): the rest
+        // has an empty $1$ slot, which the word fills, as in the game.
+        let l = Localisation::from_text(
+            "l_english:\n of_Technocratic_Reform:1 \"$1$ of Technocratic Reform\"\n Group:0 \"Group\"\n",
+        );
+        let name = |word: &str, rest: &str| NameTemplate {
+            key: "%ADJ%".into(),
+            literal: false,
+            variables: vec![(
+                "1".into(),
+                NameTemplate {
+                    key: word.into(),
+                    literal: false,
+                    variables: vec![("1".into(), NameTemplate::key(rest))],
+                },
+            )],
+        };
+        assert_eq!(
+            l.name(&name("Council", "of_Technocratic_Reform")),
+            "Council of Technocratic Reform"
+        );
+        // a rest without the slot still follows the word
+        assert_eq!(
+            l.name(&name("Loyal_Citizenry", "Group")),
+            "Loyal_Citizenry Group"
+        );
     }
 
     #[test]

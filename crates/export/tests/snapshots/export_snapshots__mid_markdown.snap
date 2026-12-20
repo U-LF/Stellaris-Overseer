@@ -516,6 +516,96 @@ None.
 | Nemozi IV | Nemozi | Continental World | 19 | 90% | Terraform from Toxic World to Continental World (not yet possible) |
 | Hoeddim II | Hoeddim | Continental World | 19 | 90% | Terraform from Toxic World to Continental World (not yet possible) |
 
+## People
+
+- Pops on your colonies: 15761 (last month: +20)
+
+| Stratum | Pops | Happiness |
+|---|---:|---:|
+| Specialist | 10715 | 73% |
+| Worker | 4246 | 79% |
+| Elite | 800 | 87% |
+
+### Species
+
+| Species | Pops | Share | Happiness | Living standard | Citizenship | Military service | Slavery type | Purge type | Population control | Colonization | Migration |
+|---|---:|---:|---:|---|---|---|---|---|---|---|---|
+| Human | 11592 | 74% | 85% | Decent Conditions | Full Citizenship | Full Military Service | Indentured Servitude | Displacement | No Population Controls | Colonization Allowed | No Migration Controls |
+| Robot | 4169 | 26% | 50% | Servitude | Servitude | Exempt | Indentured Servitude | Extermination | No Population Controls | Colonization Forbidden | No Migration Controls |
+
+### Ethics
+
+_Now: the ethics your pops hold. Heading: the split their ethics attraction points to, as of each pop group's last shift. A group shifts about once a year, moving 5–10% of the way there. Your government's ethics never change from this on their own; that takes embracing a faction._
+
+| Ethic | Your government | Pops | Now | Heading |
+|---|---|---:|---:|---:|
+| Militarist | holds it | 5450 | 47% | 50% |
+| Xenophobe | holds it | 2819 | 24% | 22% |
+| Materialist | – | 1672 | 14% | 14% |
+| Authoritarian | – | 1651 | 14% | 14% |
+
+### Factions
+
+| Faction | Type | Ethic | Support | Approval | Members' happiness | Members | Last month |
+|---|---|---|---:|---:|---:|---:|---:|
+| Vanguard of the Chosen | Imperialist Faction | Militarist | 47% | 75% (high) | +5% | 5179 | +18 |
+| Human Unity Party | Supremacist Faction | Xenophobe | 25% | 60% (high) | +5% | 2705 | -3 |
+| Council of Technocratic Reform | Technologist Faction | Materialist | 14% | 55% (average) | – | 1523 | -1 |
+| Loyal Citizenry Group | Totalitarian Faction | Authoritarian | 14% | 59% (average) | – | 1502 | -1 |
+
+_Approval bands (game defines): very low under 20%, low under 40%, high from 60%, very high from 80%._
+
+#### Why each faction approves
+
+_Approval = 50 base + the points of each demand (met or not) + faction modifiers, read from the game files and checked against the saved approval. "Inferred": the save doesn't say, but the saved approval only adds up this way._
+
+- Vanguard of the Chosen (75%): 50 base; not met: Low Naval Capacity Usage -10; met: Ruler of their Ethic +15, Neighborhood Rivalries +10, Represented on Council +5, Oppressive Subjugation Policy +5.
+- Human Unity Party (60%): 50 base; not met: Represented on Council -20, Xenos on the Council -10, Aggressive First Contact Protocols -5; met: Human Ruler +10, Strong Alone +10, Asserting Dominance +10, Oppressive Subjugation Policy +10, Invasive Xeno Studies +5.
+- Council of Technocratic Reform (55%): 50 base; not met: Represented on Council -20; met: AI Allowed +10, No Restrictions +5; couldn't check: Stately Acclaim, Bleeding Edge, Science Without Borders (together +10).
+- Loyal Citizenry Group (59%): 50 base; not met: Represented on Council -20; met: Autocracy +10, Stratified Society +10, Oppressive Subjugation Policy +10.
+
+### What to fix
+
+_Biggest payoff first. Faction unity 24.9 a month now, 31.7 with every fix below that has a candidate. Human Unity Party: 60% → 100% with its 3 fixes._
+
+1. Give the Xenophobes a voice on the council (recruit a leader), for the Human Unity Party: +25 approval, 60% → 85%, members +5% → +10% happiness, +2.3 unity a month. No ruler or councilor holds Xenophobe, so the Human Unity Party counts as unrepresented (−20).
+   - Recruit Hu Mao (Scientist, level 3) from the pool to the Head of Research seat in place of Jaroslav Dragomirov (Scientist, level 3); Militarist stays on the council through others.
+2. Use over 75% of your naval capacity, for the Vanguard of the Chosen: +10 approval, 75% → 85%, members +5% → +10% happiness, +1.8 unity a month. Maintaining a fleet well below our empire's capacity will significantly displease the Vanguard of the Chosen.
+   - Your fleets use 280 of 499 naval capacity (56%) now; the demand is met above 75%.
+3. Switch First Contact Protocol to Aggressive (a policy change), for the Human Unity Party: +15 approval, 60% → 75%, +1.4 unity a month. The Human Unity Party demand that we have the right to take all necessary measures against unknown threats we may encounter as we travel the stars.
+   - Policies ▸ First Contact Protocol ▸ Aggressive.
+   - Yours now: Cautious.
+4. Give the Materialists a voice on the council (recruit a leader), for the Council of Technocratic Reform: +25 approval, 55% → 80%, members 0% → +10% happiness, +1.3 unity a month. No ruler or councilor holds Materialist, so the Council of Technocratic Reform counts as unrepresented (−20).
+   - Recruit Veer Sharma (Commander, level 3) from the pool to the Minister of Defense seat in place of Gerardo Ruiz (Commander, level 3); Militarist stays on the council through others.
+   - Or: Recruit Veer Sharma (Commander, level 3) from the pool to the Lord High Admiral seat in place of Baron Vyctor Jariden (Commander, level 4); Militarist stays on the council through others.
+5. Keep the council all Human (a council seat), for the Human Unity Party: +10 approval, 60% → 70%, +0.9 unity a month. The Human Unity Party want our Council to be homogeneous and will be angered by any non-Human on the council.
+   - Lord High Admiral: Baron Vyctor Jariden (Commander, level 4) is another species, not Human.
+6. Give the Authoritarians a voice on the council (a council seat), for the Loyal Citizenry Group: +25 approval, 59% → 85%, members 0% → +10% happiness, +1.3 unity a month. No ruler or councilor holds Authoritarian, so the Loyal Citizenry Group counts as unrepresented (−20). No candidate for it right now.
+   - No leader with Authoritarian can take a seat now: none of yours or in the recruitment pool fits a free or spare seat. New candidates join the pool over time.
+
+### Pushing your ethics
+
+_Every source in the game files that raises your pops' attraction to your government's ethics. Effect: on that ethic's attraction (a % multiplies it, a number adds to it)._
+
+| Lever | Pushes | Effect | State | Cost | Note |
+|---|---|---:|---|---|---|
+| Strong on Our Own | Xenophobe | +40% | open to you | agenda | Council agenda. Your council runs one at a time: Military Buildup is running now. |
+| Xenophobe on the council | Xenophobe | +1 each | open to you | – | No ruler or councilor holds Xenophobe. |
+| Fear Campaign | Xenophobe | +25% | open to you | campaign | Campaign. |
+| Promote the Human Unity Party | Xenophobe | +100% | open to you | 1000 unity | Promote the Human Unity Party in the Factions view. |
+| Promote the Vanguard of the Chosen | Militarist | +100% | open to you | 1000 unity | Promote the Vanguard of the Chosen in the Factions view. |
+| Xenophobe governors | Xenophobe | +0.5 | open to you | – | A governor with Xenophobe adds +0.5 pull on their world. None of your worlds have one; 5 have no governor. |
+| Isolationist | Militarist, Xenophobe | +25% | open to you | policy | Policy: Diplomatic Stance. |
+| Display of Power | Militarist | +40% | in use | agenda | Finished: its modifier is in force. |
+| Empire Capital | Militarist, Xenophobe | +100% | in use | – | Pops on this world pull harder to your ethics. |
+| Militarist on the council | Militarist | +5 | in use | – | Your ruler and councilors with Militarist add +1 pull each to it, empire-wide. |
+| Militarist governors | Militarist | +0.5 | in use | – | A governor with Militarist adds +0.5 pull on their world. 1 world has one; 5 have no governor. |
+| Decree: Hearts and Minds | Militarist, Xenophobe | +100% | not yet | edict | Needs the Ascension Theory technology. |
+| Thought Enforcement | Militarist, Xenophobe | +25% | not yet | edict | Needs the Thought Enforcement technology. |
+| One Vision | Militarist, Xenophobe | +50% | not yet | perk | Ascension perk: needs a free perk slot. |
+| The Greater Good | Militarist, Xenophobe | +25% | not yet | – | Tradition in Harmony. |
+| Information Quarantine | Militarist, Xenophobe | +25% | not for you | edict | Needs Authoritarian ethics. |
+
 ## Fleets
 
 ### Military fleets (3, total fleet power 7852.9)

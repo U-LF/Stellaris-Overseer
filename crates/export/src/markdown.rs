@@ -361,6 +361,10 @@ pub fn render(r: &Report, cfg: &ExportConfig) -> String {
         crate::markdown_world::colonization(&mut o, c, cfg, &r.res_names);
     }
 
+    if let Some(p) = &r.people {
+        crate::people::markdown(&mut o, p, cfg);
+    }
+
     if let Some(fl) = &r.fleets {
         let _ = writeln!(o, "## Fleets");
         let _ = writeln!(o);

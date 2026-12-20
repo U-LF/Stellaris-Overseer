@@ -230,6 +230,32 @@ Current research options:
 
 None.
 
+## People
+
+- Pops on your colonies: 4800 (last month: 0)
+
+| Stratum | Pops | Happiness |
+|---|---:|---:|
+| Civilian | 1900 | not found in save |
+| Worker | 1400 | not found in save |
+| Specialist | 1300 | not found in save |
+| Elite | 200 | not found in save |
+
+### Species
+
+| Species | Pops | Share | Happiness | Living standard | Citizenship | Military service | Slavery type | Purge type | Population control | Colonization | Migration |
+|---|---:|---:|---:|---|---|---|---|---|---|---|---|
+| Human | 4800 | 100% | not found in save | Decent Conditions | Full Citizenship | Full Military Service | Indentured Servitude | Displacement | No Population Controls | Colonization Allowed | No Migration Controls |
+
+### Ethics
+
+_Now: the ethics your pops hold. Heading: the split their ethics attraction points to, as of each pop group's last shift. A group shifts about once a year, moving 5–10% of the way there. Your government's ethics never change from this on their own; that takes embracing a faction._
+
+| Ethic | Your government | Pops | Now | Heading |
+|---|---|---:|---:|---:|
+| Militarist | holds it | 2780 | 58% | 61% |
+| Xenophobe | holds it | 2020 | 42% | 39% |
+
 ## Fleets
 
 ### Military fleets (1, total fleet power 209)

@@ -82,6 +82,22 @@ fn planet(ctx: &Ctx, colony_id: ColonyId, col: &Block) -> Result<Planet> {
                 size: g.f64("size").unwrap_or(0.0),
                 happiness: g.f64("happiness"),
                 habitability: g.f64("habitability"),
+                ethics: pop_ethos(&g),
+                attraction: g
+                    .block("ethics_attraction")
+                    .map(|b| b.items_f64())
+                    .unwrap_or_default(),
+                total_attraction: g.f64("total_attraction"),
+                wanted_new: wanted_new_factions(&g),
+                modifiers: g
+                    .path_block(&["timed_modifier", "items"])
+                    .map(|items| {
+                        items
+                            .item_blocks()
+                            .filter_map(|m| m.string("modifier").map(|k| (k, m.f64("days"))))
+                            .collect()
+                    })
+                    .unwrap_or_default(),
             });
         }
     }
@@ -258,6 +274,12 @@ fn planet(ctx: &Ctx, colony_id: ColonyId, col: &Block) -> Result<Planet> {
         housing_usage: col.f64("housing_usage"),
         free_housing: col.f64("free_housing"),
         num_pops: colony_pops(ctx, col),
+        month_start_pops: col
+            .path_block(&["last_month_growth_data", "growth_and_size"])
+            .and_then(|b| b.f64("month_start_size")),
+        growth_last_month: col
+            .path_block(&["last_month_growth_data", "growth_and_size"])
+            .and_then(|b| b.f64("growth")),
         species,
         pop_groups,
         jobs,
@@ -273,6 +295,37 @@ fn planet(ctx: &Ctx, colony_id: ColonyId, col: &Block) -> Result<Planet> {
         profits: col.block("profits").map(resource_map),
         governor: col.u64("governor").map(LeaderId).and_then(LeaderId::some),
     })
+}
+
+/// `ethos = { ethics = { "ethic_x" ... } pops = { n ... } }`: pops per ethic.
+fn pop_ethos(g: &Block) -> Vec<(String, f64)> {
+    let (Some(names), Some(pops)) = (
+        g.path_block(&["ethos", "ethics"]),
+        g.path_block(&["ethos", "pops"]),
+    ) else {
+        return Vec::new();
+    };
+    names
+        .items_str()
+        .into_iter()
+        .map(String::from)
+        .zip(pops.items_f64())
+        .collect()
+}
+
+/// `wanted_factions = { wanted_factions = { { type="x" } { faction=60 } ... } pops = { n ... } }`:
+/// the pops wanting a faction type the empire doesn't have yet (the `type` entries).
+fn wanted_new_factions(g: &Block) -> Vec<(String, f64)> {
+    let (Some(list), Some(pops)) = (
+        g.path_block(&["wanted_factions", "wanted_factions"]),
+        g.path_block(&["wanted_factions", "pops"]),
+    ) else {
+        return Vec::new();
+    };
+    list.item_blocks()
+        .zip(pops.items_f64())
+        .filter_map(|(w, n)| w.string("type").map(|t| (t, n)))
+        .collect()
 }
 
 /// A colony's pops: `num_pops`. Saves from before 4.6 have no `num_pops` on

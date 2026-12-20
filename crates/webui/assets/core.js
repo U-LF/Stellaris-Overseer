@@ -20,7 +20,7 @@
   MF.VIEWS = VIEWS;
   const S = MF.S = {
     view: null, st: null, status: A.status(),
-    res: LS.res || 'energy', planet: null, overlay: null, ptab: LS.ptab === 'new' ? 'new' : 'colonies',
+    res: LS.res || 'energy', planet: null, overlay: null, ptab: LS.ptab === 'new' || LS.ptab === 'people' ? LS.ptab : 'colonies',
     stale: new Set(VIEWS.map(v => v[0]))
   };
 
@@ -145,7 +145,7 @@
     if (S.overlay === 'copy' || S.overlay === 'galaxy' || S.overlay === 'naval') h = S.overlay;
     else if (S.view === 'economy') h = 'economy/' + S.res;
     else if (S.view === 'planets' && S.planet != null) h = 'planets/' + S.planet;
-    else if (S.view === 'planets' && S.ptab === 'new') h = 'planets/new';
+    else if (S.view === 'planets' && (S.ptab === 'new' || S.ptab === 'people')) h = 'planets/' + S.ptab;
     else if (S.view === 'techtree') h = MF.treeHash ? MF.treeHash() : 'techtree';
     else if (S.view === 'empires') h = MF.empHash ? MF.empHash() : 'empires';
     else h = S.view || 'overview';
@@ -164,7 +164,7 @@
     if (a === 'economy') { if (b && resList().some(r => r.key === b)) { S.res = b; LS.res = b; saveLS(); S.stale.add('economy'); } go('economy'); return; }
     if (a === 'planets') {
       go('planets', {noHash: true});
-      if (b === 'new' || (b === '' && S.ptab === 'new')) { closePlanet(true); MF.setPtab('new', true); writeHash(); }
+      if (b === 'new' || b === 'people' || (b === '' && (S.ptab === 'new' || S.ptab === 'people'))) { closePlanet(true); MF.setPtab(b || S.ptab, true); writeHash(); }
       else if (b !== '' && !isNaN(+b) && (S.st.report.planets || [])[+b]) { MF.setPtab('colonies', true); openPlanet(+b); }
       else { closePlanet(true); MF.setPtab('colonies', true); writeHash(); }
       return;
@@ -197,6 +197,7 @@
     else if (k === 'tech') MF.openTech && MF.openTech(a);
     else if (k === 'overlay') openOverlay(a);
     else if (k === 'fleet') showFleet(a);
+    else if (k === 'people') { closePlanet(true); MF.setPtab('people', true); go('planets'); }
   };
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-act]');

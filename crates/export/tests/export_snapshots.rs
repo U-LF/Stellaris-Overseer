@@ -141,6 +141,33 @@ fn toggles_from_export_toml_are_respected() {
 }
 
 #[test]
+fn people_switches_take_their_parts_out() {
+    let parts = [
+        "#### Why each faction approves",
+        "### What to fix",
+        "### Pushing your ethics",
+    ];
+    let Some(md) = render(MID, &ExportConfig::default(), Format::Markdown) else {
+        return;
+    };
+    for p in parts {
+        assert!(md.contains(p), "{p} is in the usual brief");
+    }
+    let mut cfg = ExportConfig::default();
+    cfg.people.show_demands = false;
+    cfg.people.show_fixes = false;
+    cfg.people.show_levers = false;
+    let md = render(MID, &cfg, Format::Markdown).expect("game found above");
+    for p in parts {
+        assert!(!md.contains(p), "{p} is gone when switched off");
+    }
+    let json = render(MID, &cfg, Format::Json).expect("game found above");
+    assert!(json.contains("\"politics\":null"), "the JSON drops it too");
+    // the factions table stays
+    assert!(md.contains("| Faction | Type | Ethic |"));
+}
+
+#[test]
 fn values_match_the_save() {
     let Some(g) = game() else { return };
     let r = stellaris_export::build(&snap(MID), g, &ExportConfig::default());
@@ -517,6 +544,7 @@ fn sizes_add_up_to_the_brief() {
         "research",
         "planets",
         "colonization",
+        "people",
         "megastructures",
         "fleets",
         "starbases",

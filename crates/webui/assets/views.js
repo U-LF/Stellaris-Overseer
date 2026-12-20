@@ -91,7 +91,7 @@
     const al = A.alerts(st);
     const cnt = {critical: 0, serious: 0, warning: 0, info: 0};
     al.forEach(a => cnt[a.lv]++);
-    const tgt = a => !a.target ? '' : a.target.view === 'planets' ? 'PLANET ▸' : a.target.view === 'economy' ? 'ECONOMY ▸' : up(a.target.view) + ' ▸';
+    const tgt = a => !a.target ? '' : a.target.view === 'planets' ? (a.target.ptab === 'people' ? 'PEOPLE ▸' : 'PLANET ▸') : a.target.view === 'economy' ? 'ECONOMY ▸' : up(a.target.view) + ' ▸';
     const sum = `<span class="sum">${['critical', 'serious', 'warning', 'info'].map(l => `<span class="${l}${cnt[l] ? ' has' : ''}" title="${cnt[l]} × ${H.LVG[l].toLowerCase()}">${H.lv(l)}<b>${cnt[l]}</b></span>`).join('')}</span>`;
     out.push(`<section class="box dbl att">${H.ttl('Needs attention', sum)}<div class="alist">${al.length ? al.map(a =>
       `<div class="al ${a.lv}"${a.act ? ` data-act="${esc(a.act)}" tabindex="0" role="button"` : ''} title="${esc(a.text + (a.why ? '\n' + a.why : '') + (a.more ? '\n\n' + a.more : ''))}">${H.lv(a.lv)}<span class="tx">${esc(a.text)}${a.why ? `<small>${esc(a.why)}</small>` : ''}</span><span class="to">${tgt(a)}</span></div>`).join('')
@@ -261,7 +261,12 @@
     if (total == null || used == null) return `<div class="mtr"><span>${H.na()}</span></div>`;
     return `<div class="mtr ${bad ? 'bad' : ''}" title="${esc(title || '')}">${H.bar(total ? used / total : 0, bad ? 'hot' : '', bad ? '▓' : '█')}<span>${A.short(used)} / ${A.short(total)}</span></div>`;
   }
-  // Planets has two pages: your colonies, and new worlds inside your borders
+  // People only has something to say with factions or ethics: not for a gestalt consciousness
+  const hasPeople = st => {
+    const P = st.report.people;
+    return !!(P && MF.people && (P.factions.length || P.forming.length || P.ethics.length || P.politics));
+  };
+  // Planets has three pages: your colonies, new worlds inside your borders, and your people
   MF.setPtab = (t, quiet) => {
     if (S.ptab === t) return;
     S.ptab = t; MF.LS.ptab = t; MF.saveLS();
@@ -270,15 +275,19 @@
   function ptabs(st) {
     const c = st.report.colonization, n = c ? c.best.length : 0;
     return `<div class="seg ptabs" role="tablist" aria-label="Planets page">
-      <button role="tab" data-pt="colonies" class="${S.ptab !== 'new' ? 'on' : ''}" aria-selected="${S.ptab !== 'new'}">YOUR COLONIES <b>${(st.report.planets || []).length}</b></button>
-      <button role="tab" data-pt="new" class="${S.ptab === 'new' ? 'on' : ''}" aria-selected="${S.ptab === 'new'}" title="Planets inside your borders you can settle or terraform">NEW WORLDS <b>${n}</b></button></div>`;
+      <button role="tab" data-pt="colonies" class="${S.ptab === 'colonies' ? 'on' : ''}" aria-selected="${S.ptab === 'colonies'}">YOUR COLONIES <b>${(st.report.planets || []).length}</b></button>
+      <button role="tab" data-pt="new" class="${S.ptab === 'new' ? 'on' : ''}" aria-selected="${S.ptab === 'new'}" title="Planets inside your borders you can settle or terraform">NEW WORLDS <b>${n}</b></button>
+      ${hasPeople(st) ? `<button role="tab" data-pt="people" class="${S.ptab === 'people' ? 'on' : ''}" aria-selected="${S.ptab === 'people'}" title="Your factions: what is costing you approval and unity, and how to push your ethics">PEOPLE <b>${A.short(st.report.people.pops || 0)}</b></button>` : ''}</div>`;
   }
   function wirePtabs(el) {
     const t = $('.ptabs', el);
     if (t) t.addEventListener('click', e => { const b = e.target.closest('button[data-pt]'); if (b) MF.setPtab(b.dataset.pt); });
   }
   function planets(el, st) {
+    // a save without pop data, a gestalt empire (or an old page script) has no People page
+    if (S.ptab === 'people' && !hasPeople(st)) S.ptab = 'colonies';
     if (S.ptab === 'new') { el.innerHTML = `<div class="ptool">${ptabs(st)}</div>${MF.newWorlds(st)}`; wirePtabs(el); return; }
+    if (S.ptab === 'people') { el.innerHTML = `<div class="ptool">${ptabs(st)}</div>${MF.people(st)}`; wirePtabs(el); MF.bindPeople(el); return; }
     const pl = sortedPlanets(st);
     if (!pl.length) { el.innerHTML = `<div class="ptool">${ptabs(st)}</div><div class="temp">NO COLONIES IN THIS SAVE.</div>`; wirePtabs(el); return; }
     const rows = pl.map(([p, i]) => {

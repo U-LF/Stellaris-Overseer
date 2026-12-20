@@ -33,6 +33,19 @@ pub struct ModifierDefs {
     pub civics: BTreeMap<String, Fields>,
     /// `common/ethics`: `country_modifier`.
     pub ethics: BTreeMap<String, Fields>,
+    /// `common/ethics`: ethic keys in the order the game defines them. The
+    /// save's per-ethic number lists (a pop group's `ethics_attraction`, a
+    /// country's `ethics_distribution`) follow this order.
+    #[serde(default)]
+    pub ethics_order: Vec<String>,
+    /// `common/ethics`: an ethic's `category` (its axis, e.g. `xen`) and
+    /// `category_value`. Values below the neutral point (`ETHIC_NEUTRAL_CATEGORY`
+    /// in the defines) sit on one side of the axis, values above it on the other.
+    #[serde(default)]
+    pub ethic_axes: BTreeMap<String, (String, f64)>,
+    /// `common/pop_faction_types`: each faction type's `guiding_ethic`.
+    #[serde(default)]
+    pub faction_ethics: BTreeMap<String, String>,
     /// `common/governments/authorities`: `country_modifier`.
     pub authorities: BTreeMap<String, Fields>,
     /// `common/policies`: `policy/option` → the option's `modifier`.
@@ -129,6 +142,26 @@ impl ModifierDefs {
             &mut cond,
             |k| k.starts_with("ethic_"),
         );
+        for (_, doc) in load_dir(&common.join("ethics"), warnings) {
+            for (key, b) in definitions(&doc) {
+                if !key.starts_with("ethic_") {
+                    continue;
+                }
+                if !m.ethics_order.iter().any(|k| k == key) {
+                    m.ethics_order.push(key.to_string());
+                }
+                if let (Some(c), Some(v)) = (b.string("category"), b.f64("category_value")) {
+                    m.ethic_axes.insert(key.to_string(), (c, v));
+                }
+            }
+        }
+        for (_, doc) in load_dir(&common.join("pop_faction_types"), warnings) {
+            for (key, b) in definitions(&doc) {
+                if let Some(e) = b.string("guiding_ethic") {
+                    m.faction_ethics.insert(key.to_string(), e);
+                }
+            }
+        }
         read(
             &common.join("governments/authorities"),
             vars,

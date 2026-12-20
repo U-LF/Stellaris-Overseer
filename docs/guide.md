@@ -20,11 +20,20 @@ The dashboard follows your newest save and autosave and refreshes within seconds
 
 Every resource's income and spending by source, which colonies make or use it, and your policies and edicts. Pick a resource to see where it comes from and goes.
 
-## Planets and new worlds
+## Planets, new worlds and people
 
 ![New worlds](screenshots/new-worlds.png)
 
 Each colony's stability, housing, amenities, jobs, pops and districts. **New worlds** lists the worlds in your borders to settle now, those to terraform first and into what, and the strongest worlds you could have.
+
+**People** adds up what the game's faction screens leave you to work out yourself:
+
+- **The chamber** seats your factions by support, coloured by their ethic or by approval, with each faction's approval and what it does to its members.
+- **What to fix** lists what is costing your factions approval, across all of them and biggest payoff first: the approval and unity each fix adds, and how to do it (which leader to put in which council seat, which policy to switch).
+- **Push your ethics** shows every lever that draws pops toward your government's ethics: in use, open to you, not yet, or not for your empire.
+- **Where your people are heading**: the ethics your pops hold now and where drift is taking them, the worlds pulling away, and recently conquered pops.
+
+Each faction's demands, your species and their rights are on the game's own screens, and in the brief. An alert about a faction's approval opens this page. Hive minds and machine intelligences have no factions or ethics to push, so they don't get this page.
 
 ## Megastructures
 
@@ -116,6 +125,7 @@ Its foot shows your version and how updates arrive.
 | **Needs attention** | The overview's alerts: critical and serious only, plus warnings, or plus notes as well. |
 | **Economy** | Resources are always in. Empire size and capacity, budget by source, megastructure upkeep, colony output, policies and edicts. |
 | **Planets** | Which colonies to include. For each one: habitability, districts, buildings, construction, pops by species, jobs, empty unlimited jobs, production. Worlds to settle, worlds to terraform first, the strongest worlds you could have. |
+| **People** | Empire totals by stratum are always in. Species, every species right, ethics and drift, factions, why each faction approves, what to fix, the levers that push your ethics. The brief keeps the parts the People page leaves to the game's screens, for an AI that can't see them. |
 | **Megastructures** | Yours stage by stage, what to build next, what's locked, best places. |
 | **Military** | Military fleets, civilian fleets, their orders, station count. Your starbases, outposts as rows, starbase construction. |
 | **Empires** | Everyone you've met is always in. War check, federations, wars, species; their economies, their ship designs and empires you haven't met are off unless you switch them on. |
