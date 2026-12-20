@@ -212,6 +212,45 @@ fn check(name: &str) {
         })
         .collect();
     assert!(bad.is_empty(), "{name}: raw keys in texts: {bad:?}");
+
+    // marauders are empires (they have diplomacy), so they are never listed as monsters
+    let list = |k: &str| d[k].as_array().cloned().unwrap_or_default();
+    for c in list("creatures") {
+        assert_ne!(
+            c["type"], "dormant_marauders",
+            "{name}: marauder clan among monsters"
+        );
+    }
+    for c in list("marauders") {
+        assert_eq!(
+            c["type"], "dormant_marauders",
+            "{name}: {} among clans",
+            c["name"]
+        );
+    }
+    // fleet power is warships only, as the game counts it: starbases and platforms apart
+    for c in list("creatures").iter().chain(&list("marauders")) {
+        let sum = |station: bool| -> f64 {
+            c["fleets"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|f| f["station"].as_bool().unwrap_or(false) == station)
+                .map(|f| f["power"].as_f64().unwrap())
+                .sum()
+        };
+        let near = |a: f64, b: f64| (a - b).abs() <= 0.01 * a.abs().max(1.0);
+        assert!(
+            near(c["power"].as_f64().unwrap(), sum(false)),
+            "{name}: {} power",
+            c["name"]
+        );
+        assert!(
+            near(c["stations"].as_f64().unwrap_or(0.0), sum(true)),
+            "{name}: {} stations",
+            c["name"]
+        );
+    }
 }
 
 #[test]

@@ -996,7 +996,7 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
             (
                 "watch",
                 format!(
-                    "{} vassal: it can't declare wars of its own",
+                    "{} vassal: it can only declare war on its overlord",
                     poss(&cx.ename(a.overlord))
                 ),
             )
@@ -2513,7 +2513,11 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
         if let Some(t) = &a.truce {
             facts.push(format!("Truce with you until {}", month_text_long(t)));
         }
-        if let Some(o) = a.overlord {
+        // said once: when being a vassal is the reason for the rating, the reason already says it
+        if let Some(o) = a
+            .overlord
+            .filter(|_| !a.reason.ends_with("only declare war on its overlord"))
+        {
             facts.push(format!(
                 "Vassal of {}: vassals can only declare war on their overlord",
                 cx.ename(Some(o))

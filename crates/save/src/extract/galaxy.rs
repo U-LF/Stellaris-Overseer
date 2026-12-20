@@ -643,11 +643,12 @@ fn read(gs: &Gamestate, ctx: &Ctx, player: u64) -> Result<Galaxy> {
         }
     }
 
-    // ---- creature ships and their designs
+    // ---- creature ships and their designs, and the marauder clans': the map shows what
+    // their fleets are made of and what hurts them the same way
     let creature_owner: std::collections::BTreeSet<u64> = g
         .countries
         .values()
-        .filter(|c| !EMPIRE_TYPES.contains(&c.kind.as_str()))
+        .filter(|c| !EMPIRE_TYPES.contains(&c.kind.as_str()) || c.kind == "dormant_marauders")
         .map(|c| c.id)
         .collect();
     let design_db = gs.optional_database(&["ship_design"])?;

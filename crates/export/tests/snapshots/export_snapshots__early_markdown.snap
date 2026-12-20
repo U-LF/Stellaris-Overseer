@@ -38,9 +38,9 @@ _Values are as recorded in the save, rounded to 1 decimal(s), unless a line says
 | Influence | 100 | 3.2 | 0 | +3.2 |
 | Unity | 50 | 29.5 | 13 | +16.5 |
 | Trade | 200 | 58.7 | 39.1 | +19.6 |
-| Physics Research | not found in save | 15.6 | 0 | +15.6 |
-| Society Research | not found in save | 12.6 | 0 | +12.6 |
-| Engineering Research | not found in save | 12.6 | 0 | +12.6 |
+| Physics Research | - | 15.6 | 0 | +15.6 |
+| Society Research | - | 12.6 | 0 | +12.6 |
+| Engineering Research | - | 12.6 | 0 | +12.6 |
 
 - Empire size: 50 | Colonies: 1 | Pops: not found in save (sum over colonies: 4800)
 - Naval capacity used/max: 15 / 59 (max worked out from the game files)
@@ -49,67 +49,27 @@ _Values are as recorded in the save, rounded to 1 decimal(s), unless a line says
 
 ### Income by source (per month)
 
-| Source | Energy Credits | Minerals | Food | Consumer Goods | Alloys | Influence | Unity | Trade | Physics Research | Society Research | Engineering Research |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Base | 20 | 20 | 20 | 15 | 5 | 3 | 10 |  | 10 | 10 | 10 |
-| Station Modules | 6 |  |  |  |  |  |  |  |  |  |  |
-| Mining Deposits | 10 | 10 |  |  |  |  |  |  |  |  |  |
-| Research Deposits |  |  |  |  |  |  |  |  | 3 |  |  |
-| Power Projection |  |  |  |  |  | 0.2 |  |  |  |  |  |
-| Trade Policy | 19.6 |  |  |  |  |  |  | 19.6 |  |  |  |
-| Farming Jobs |  |  | 52.4 |  |  |  |  |  |  |  |  |
-| Mining Jobs |  | 23.3 |  |  |  |  |  |  |  |  |  |
-| Technician Jobs | 34.9 |  |  |  |  |  |  |  |  |  |  |
-| Politician Jobs |  |  |  |  |  |  | 14.3 |  |  |  |  |
-| Bureaucrat Jobs |  |  |  |  |  |  | 5.2 |  |  |  |  |
-| Metallurgist Jobs |  |  |  |  | 6.6 |  |  |  |  |  |  |
-| Artisan Jobs |  |  |  | 30.6 |  |  |  |  |  |  |  |
-| Civilian Jobs |  |  |  |  |  |  |  | 27.2 |  |  |  |
-| Physicist Jobs |  |  |  |  |  |  |  |  | 2.6 |  |  |
-| Biologist Jobs |  |  |  |  |  |  |  |  |  | 2.6 |  |
-| Engineer Jobs |  |  |  |  |  |  |  |  |  |  | 2.6 |
-| Worker Living Standards |  |  |  |  |  |  |  | 2.8 |  |  |  |
-| Specialist Living Standards |  |  |  |  |  |  |  | 4.3 |  |  |  |
-| Elite Living Standards |  |  |  |  |  |  |  | 1 |  |  |  |
-| Civilian Living Standards |  |  |  |  |  |  |  | 3.8 |  |  |  |
-| **Total** | 90.5 | 53.3 | 72.4 | 45.6 | 11.6 | 3.2 | 29.5 | 58.7 | 15.6 | 12.6 | 12.6 |
+- Energy Credits 90.5: Technician Jobs 34.9, Base 20, Trade Policy 19.6, Mining Deposits 10, Station Modules 6
+- Minerals 53.3: Mining Jobs 23.3, Base 20, Mining Deposits 10
+- Food 72.4: Farming Jobs 52.4, Base 20
+- Consumer Goods 45.6: Artisan Jobs 30.6, Base 15
+- Alloys 11.6: Metallurgist Jobs 6.6, Base 5
+- Influence 3.2: Base 3, Power Projection 0.2
+- Unity 29.5: Politician Jobs 14.3, Base 10, Bureaucrat Jobs 5.2
+- Trade 58.7: Civilian Jobs 27.2, Trade Policy 19.6, Specialist Living Standards 4.3, Civilian Living Standards 3.8, Worker Living Standards 2.8, Elite Living Standards 1
+- Physics Research 15.6: Base 10, Research Deposits 3, Physicist Jobs 2.6
+- Society Research 12.6: Base 10, Biologist Jobs 2.6
+- Engineering Research 12.6: Base 10, Engineer Jobs 2.6
 
 ### Expenses by source (per month)
 
-| Source | Energy Credits | Minerals | Food | Consumer Goods | Alloys | Unity | Trade |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Ships | 3.5 |  |  |  | 1.1 |  |  |
-| Components | 1.2 |  |  |  | 0.2 |  |  |
-| Mining Stations | 4 |  |  |  |  |  |  |
-| Research Stations | 1 |  |  |  |  |  |  |
-| Starbases | 2 |  |  |  |  |  |  |
-| Station Buildings | 0.9 |  |  |  |  |  |  |
-| Station Modules | 0.9 |  |  |  |  |  |  |
-| Buildings | 9 |  |  |  |  |  |  |
-| Fortresses | 1 |  |  |  |  |  |  |
-| Agriculture District | 3 |  |  |  |  |  |  |
-| Mining District | 2 |  |  |  |  |  |  |
-| Generator District | 2 |  |  |  |  |  |  |
-| City Districts | 6 |  |  |  |  |  |  |
-| Commanders |  |  |  |  |  | 9 |  |
-| Scientists |  |  |  |  |  | 2 |  |
-| Officials |  |  |  |  |  | 2 |  |
-| Trade Policy |  |  |  |  |  |  | 39.1 |
-| Politician Jobs |  |  |  | 6.6 |  |  |  |
-| Bureaucrat Jobs |  |  |  | 2.6 |  |  |  |
-| Metallurgist Jobs |  | 9.9 |  |  |  |  |  |
-| Soldier Jobs |  |  |  |  | 2.2 |  |  |
-| Healthcare Jobs |  |  |  | 2.2 |  |  |  |
-| Artisan Jobs |  | 23.1 |  |  |  |  |  |
-| Physicist Jobs |  |  |  | 1 |  |  |  |
-| Biologist Jobs |  |  |  | 1 |  |  |  |
-| Engineer Jobs |  |  |  | 1 |  |  |  |
-| Pops |  |  | 48 |  |  |  |  |
-| Worker Living Standards |  |  |  | 3.9 |  |  |  |
-| Specialist Living Standards |  |  |  | 7.2 |  |  |  |
-| Elite Living Standards |  |  |  | 2.2 |  |  |  |
-| Civilian Living Standards |  |  |  | 5.2 |  |  |  |
-| **Total** | 36.6 | 33 | 48 | 32.8 | 3.5 | 13 | 39.1 |
+- Energy Credits 36.6: Buildings 9, City Districts 6, Mining Stations 4, Ships 3.5, Agriculture District 3, Starbases 2, Mining District 2, Generator District 2, Components 1.2, Research Stations 1, Fortresses 1, Station Buildings 0.9, Station Modules 0.9
+- Minerals 33: Artisan Jobs 23.1, Metallurgist Jobs 9.9
+- Food 48: Pops 48
+- Consumer Goods 32.8: Specialist Living Standards 7.2, Politician Jobs 6.6, Civilian Living Standards 5.2, Worker Living Standards 3.9, Bureaucrat Jobs 2.6, Healthcare Jobs 2.2, Elite Living Standards 2.2, Physicist Jobs 1, Biologist Jobs 1, Engineer Jobs 1
+- Alloys 3.5: Soldier Jobs 2.2, Ships 1.1, Components 0.2
+- Unity 13: Commanders 9, Scientists 2, Officials 2
+- Trade 39.1: Trade Policy 39.1
 
 ### Colony production (net per month, as recorded)
 
@@ -178,6 +138,8 @@ Current research options:
 
 ## Planets (1)
 
+_Each colony's output, net a month, is in Economy › Colony production._
+
 ### Unity (Continental World, size 20): Empire Capital
 
 - System: Deneb | Pops: 4800 | Stability: 75.5 | Crime: 0
@@ -186,13 +148,11 @@ Current research options:
 - Governor: Enrico De Rosa (lvl 1)
 - Habitability: Human 100% (4800 pops)
 - Civilians: 1900 | Unemployed: 0
-- Districts (max per type: not found in save):
+- Districts:
   - City District level 3: zones 3/3 slots; Government Zone [Planetary Administration, Stronghold, Medical Center]; Archives; Mixed Industry [Civilian Industries]
   - Generator District level 2: zones 0/1 slots; no zones
   - Mining District level 2: zones 0/1 slots; no zones
   - Agriculture District level 3: zones 0/1 slots; no zones
-- Buildings (4): Planetary Administration, Stronghold, Medical Center, Civilian Industries
-- Construction queue: empty
 
 | Species | Stratum | Pops | Happiness |
 |---|---|---:|---:|
@@ -217,8 +177,6 @@ Current research options:
 | Physicist | 60 | 60 |
 | Biologist | 60 | 60 |
 | Engineer | 60 | 60 |
-
-- Planet production/upkeep: not found in save
 
 ## New worlds in your borders
 
@@ -270,8 +228,6 @@ _Now: the ethics your pops hold. Heading: the split their ethics attraction poin
 |---|---|---|---|---|---|
 | CNS Nomad | Science Ship | Deneb | 1 Science Ship | Aaron Patterson (lvl 1) | none |
 | CNS Accommodator | Construction Ship | Deneb | 1 Construction Ship | none | none |
-
-Stations (not fleets): Mining Station x4, Research Station x1, Starbase x1
 
 ## Starbases (1 upgraded, 0 outposts)
 

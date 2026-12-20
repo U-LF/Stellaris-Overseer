@@ -134,7 +134,7 @@
   MF.newWorlds = newWorlds;
 
   // ======================================================================== MEGASTRUCTURES
-  const VRANK = {'Best value': 0, 'Good value': 1, 'Strong': 1, 'Strong, slow': 1, 'Strong for war': 2, 'Slow payback': 3, 'Situational': 3, 'Niche': 4, 'Low value': 5, 'Mobility only': 6};
+  const VRANK = {'Best value': 0, 'Good value': 1, 'Strong': 1, 'Strong, slow': 1, 'Strong for war': 2, 'Slow payback': 3, 'Situational': 3, 'Niche': 4, 'Low value': 5, 'Mobility only': 6, 'Costs more than it gives': 7};
   const VCLS = {best: 'red', good: 'ink', ok: '', waste: 'waste', utility: 'dim', unfinished: 'dim'};
   const ret = x => x == null ? '' : `${x >= 10 ? Math.round(x) : x.toFixed(1)}×`;
   const vcls = v => VRANK[v] === 0 ? 'red' : VRANK[v] <= 2 ? 'ink' : '';

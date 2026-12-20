@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use crate::config::ExportConfig;
-use crate::empires::{EmpireCard, EmpiresSection, Joiner};
+use crate::empires::{EmpireCard, EmpiresSection, Joiner, WarPreview};
 use crate::world::{Colonization, GalaxySettings, MegaSite, Megastructures, StageRow};
 
 /// Rounds for reading: whole numbers from 100, one decimal below.
@@ -340,16 +340,26 @@ pub(crate) fn megastructures(
             for x in m
                 .owned
                 .iter()
-                .filter(|x| x.ladder.len() > 1 && x.ladder.iter().any(|s| !s.makes.is_empty()))
+                .filter(|x| x.ladder.iter().any(|s| !s.makes.is_empty()))
             {
+                // built stages are history, and the current one is in the table above
+                let next: Vec<StageRow> = x
+                    .ladder
+                    .iter()
+                    .filter(|s| s.stage > x.stage)
+                    .cloned()
+                    .collect();
+                if next.is_empty() {
+                    continue;
+                }
                 let _ = writeln!(
                     o,
-                    "#### {} in {}, stage by stage",
+                    "#### {} in {}, stages still to build",
                     x.family_name,
                     x.system.as_deref().unwrap_or("-")
                 );
                 let _ = writeln!(o);
-                stage_table(o, &x.ladder, Some(x.stage), &res);
+                stage_table(o, &next, Some(x.stage), &res);
                 let _ = writeln!(o);
             }
         }
@@ -633,11 +643,18 @@ pub(crate) fn colonization(
         let _ = writeln!(o);
         let _ = writeln!(
             o,
-            "| World | System | Now | Can become | Habitability then | Cost | Status |"
+            "| World | System | Now | Best to become | Habitability then | Cost | Status | Also possible |"
         );
-        let _ = writeln!(o, "|---|---|---|---|---|---|---|");
+        let _ = writeln!(o, "|---|---|---|---|---|---|---|---|");
         for t in c.terraform.iter().take(max) {
-            for op in t.options.iter().take(2) {
+            let also: Vec<String> = t
+                .options
+                .iter()
+                .skip(1)
+                .take(2)
+                .map(|op| format!("{} {}", op.to.name, pct(op.habitability)))
+                .collect();
+            for op in t.options.iter().take(1) {
                 let status = match op.status.as_str() {
                     "ready" => "ready".to_string(),
                     _ => {
@@ -656,7 +673,7 @@ pub(crate) fn colonization(
                 };
                 let _ = writeln!(
                     o,
-                    "| {} | {} | {} | {} | {} | {}{} | {} |",
+                    "| {} | {} | {} | {} | {} | {}{} | {} | {} |",
                     cell(&t.name),
                     cell(t.system.as_deref().unwrap_or("-")),
                     cell(&t.class.name),
@@ -666,7 +683,12 @@ pub(crate) fn colonization(
                     op.days
                         .map(|d| format!(", {} days", num(d)))
                         .unwrap_or_default(),
-                    cell(&status)
+                    cell(&status),
+                    if also.is_empty() {
+                        "-".to_string()
+                    } else {
+                        cell(&also.join(", "))
+                    }
                 );
             }
         }
@@ -676,7 +698,34 @@ pub(crate) fn colonization(
         let _ = writeln!(o);
     }
 
-    if cfg.colonization.show_best && !c.best.is_empty() {
+    if cfg.colonization.show_best
+        && !c.best.is_empty()
+        && cfg.colonization.show_settle
+        && cfg.colonization.show_terraform
+    {
+        let _ = writeln!(
+            o,
+            "### Strongest worlds you could have (district slots × habitability)"
+        );
+        let _ = writeln!(o);
+        let ranked: Vec<String> = c
+            .best
+            .iter()
+            .take(max)
+            .map(|b| {
+                format!(
+                    "{} as {} ({} slots × {}{})",
+                    b.name,
+                    b.class.name,
+                    b.district_slots,
+                    pct(b.habitability),
+                    if b.ready { "" } else { ", not yet possible" }
+                )
+            })
+            .collect();
+        let _ = writeln!(o, "Strongest first: {}.", ranked.join("; "));
+        let _ = writeln!(o);
+    } else if cfg.colonization.show_best && !c.best.is_empty() {
         let _ = writeln!(
             o,
             "### Strongest worlds you could have (district slots × habitability)"
@@ -944,15 +993,84 @@ pub(crate) fn empires(o: &mut String, e: &EmpiresSection, cfg: &ExportConfig) {
         let _ = writeln!(o);
         let _ = writeln!(o, "_Who would fight follows the game's own call-to-arms rules: federation members, defensive pacts, guarantees, overlords and subjects whose agreements say they join. Federation associates stay out. Your side: you and subjects bound to join your wars._");
         let _ = writeln!(o);
+        // one line per side: declaring on any member of a bloc brings the same defenders
+        type Side = (Vec<u64>, Vec<u64>, Vec<u64>, Vec<String>);
+        let side_of = |w: &WarPreview| -> Side {
+            let ids = |v: &[Joiner]| {
+                let mut i: Vec<u64> = v.iter().map(|j| j.id).collect();
+                i.sort_unstable();
+                i
+            };
+            (
+                ids(&w.enemies),
+                ids(&w.allies),
+                ids(&w.stays_out),
+                w.notes.clone(),
+            )
+        };
+        let mut groups: Vec<(Side, Vec<&EmpireCard>)> = Vec::new();
         for c in &all {
             let Some(w) = &c.war else { continue };
-            let mut t = format!("- **{}**: ", c.name);
-            if !w.blocked.is_empty() {
-                t.push_str(&format!("CAN'T DECLARE NOW ({}). ", w.blocked.join("; ")));
+            let k = side_of(w);
+            match groups.iter_mut().find(|g| g.0 == k) {
+                Some(g) => g.1.push(c),
+                None => groups.push((k, vec![c])),
             }
+        }
+        for (_, cards) in &groups {
+            let c = cards[0];
+            let Some(w) = &c.war else { continue };
+            let mut t = if cards.len() == 1 {
+                format!("- **{}**: ", c.name)
+            } else {
+                let names: Vec<&str> = cards.iter().map(|x| x.name.as_str()).collect();
+                format!(
+                    "- **{}** (the same side, whichever of them you declare on): ",
+                    names.join(", ")
+                )
+            };
+            // the reasons you can't declare now, each with the empires it holds back
+            let mut blocks: Vec<(String, Vec<&str>)> = Vec::new();
+            for x in cards {
+                let Some(xw) = &x.war else { continue };
+                if xw.blocked.is_empty() {
+                    continue;
+                }
+                let why = xw.blocked.join("; ");
+                match blocks.iter_mut().find(|b| b.0 == why) {
+                    Some(b) => b.1.push(&x.name),
+                    None => blocks.push((why, vec![&x.name])),
+                }
+            }
+            for (why, who) in &blocks {
+                if cards.len() == 1 {
+                    t.push_str(&format!("CAN'T DECLARE NOW ({why}). "));
+                } else {
+                    t.push_str(&format!(
+                        "CAN'T DECLARE NOW on {} ({why}). ",
+                        who.join(", ")
+                    ));
+                }
+            }
+            // in a merged line nobody is "the target": each joiner's tie is still true
+            let enemies = if cards.len() == 1 {
+                joiners(&w.enemies)
+            } else {
+                w.enemies
+                    .iter()
+                    .map(|j| {
+                        if j.reason == "Target" {
+                            format!("{} ({})", j.name, power_or(j.power, &j.word))
+                        } else {
+                            format!("{} ({}, {})", j.name, power_or(j.power, &j.word), j.reason)
+                        }
+                    })
+                    .collect::<Vec<_>>()
+                    .join("; ")
+            };
             t.push_str(&format!(
                 "They fight {} (total {}). ",
-                joiners(&w.enemies),
+                enemies,
                 power_or(w.enemy_power, &w.enemy_word)
             ));
             if !w.stays_out.is_empty() {

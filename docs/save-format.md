@@ -623,7 +623,7 @@ actual time depends on build-speed modifiers, which the save does not store.
 | `properties.civilian` / `.station` | Fleet type: `station=yes` = station/starbase/platform; `civilian=yes` = civilian; otherwise military. |
 | `movement_manager.coordinate.origin` | **SystemId** of the fleet's current location; 4294967295 while it is between systems. |
 | `movement_manager.target_coordinate.origin` | **SystemId** it is moving to. Read only while the fleet is between systems, and shown as "in transit to". It is the last system of `movement_manager.path` (checked on every such fleet in a 4.5.4 and a 4.6.2 save). |
-| `military_power` | Fleet power as shown in game. |
+| `military_power` | Fleet power as shown in game. The game's own fleet power for an empire counts only `shipclass_military` fleets: a marauder clan's defence platforms (`shipclass_military_station`) and starbases (`shipclass_starbase`) carry `military_power` too, and are counted apart as stations (checked on the Kazam Freebooters in a 4.6.2 save: 99,462 from seven warfleets, matching the Empires view, and 163k with their platforms and starbases). |
 | `current_order` | The order block: the first key names the order (e.g. `build_megastructure_fleet_order`, `automate_fleet_order` with a `sub_order`). Missing = no current order. |
 
 ## ships.&lt;ShipId&gt;
@@ -997,7 +997,8 @@ cannot see treat it as equal to theirs, so nobody is written off unseen.
 | `archaeological_sites.sites.<id>` | `type` and `location.id` (the planet). A site with `last_excavator_country` and no `index` is finished. |
 | `galactic_community.members` | Members of the Galactic Community. |
 
-Creature ships (fleets of countries that are not empires) also read
+Creature ships (fleets of countries that are not empires), and the ships of
+marauder clans (`dormant_marauders`, which are empires but are fought the same way), also read
 `ships.<id>.max_hitpoints`, `max_armor_hitpoints`, `max_shield_hitpoints` and
 `ship_design_implementation.design` → `ship_design.<id>`: the hull
 (`ship_size`, in `growth_stages[0]` for creatures that grow) and the parts

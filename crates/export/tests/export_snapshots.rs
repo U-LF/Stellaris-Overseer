@@ -553,11 +553,14 @@ fn sizes_add_up_to_the_brief() {
     .iter()
     .map(|k| z.sections[*k])
     .sum();
+    // Each section is measured alone, so Planets alone still has each colony's output table,
+    // which the whole brief leaves to Economy's colony table: take that part out of the sum.
     // (within 1%: a few notes depend on which sections are in)
-    let d = (z.base + sum).abs_diff(full.len());
+    let said_once = z.parts["planets.show_production"];
+    let d = (z.base + sum - said_once).abs_diff(full.len());
     assert!(
         d * 100 < full.len(),
-        "sections {} vs brief {}",
+        "sections {} (less {said_once} said once) vs brief {}",
         z.base + sum,
         full.len()
     );

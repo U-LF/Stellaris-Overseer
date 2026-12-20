@@ -2648,6 +2648,9 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
             Some(m) if m <= 120.0 => "Best value".to_string(),
             Some(m) if m <= 300.0 => "Good value".to_string(),
             Some(_) => "Slow payback".to_string(),
+            // it makes something, but at today's prices less than its upkeep: it never pays back,
+            // whatever its family is usually good for
+            None if pot_value > 0.0 && cost_value > 0.0 => "Costs more than it gives".to_string(),
             None => verdict,
         };
         if let Some(m) = payback_months {
@@ -2763,6 +2766,7 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
         "Situational" => 6,
         "Mobility only" => 7,
         "Niche" => 8,
+        "Costs more than it gives" => 10,
         _ => 9,
     };
     catalog.sort_by(|a, b| {

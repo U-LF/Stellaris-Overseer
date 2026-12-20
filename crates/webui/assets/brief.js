@@ -12,7 +12,8 @@
 
   // ================================================================== the galaxy map, written out
   /* mapText(d, o, fmt, view): d = galaxy data for that "Other empires" view (GAL.loadView),
-   * o = {area: 'yours'|'near'|'galaxy', jumps, lanes, gates, res, bases, threats, moves, coming, defence, politics, megas, monsters},
+   * o = {area: 'yours'|'near'|'galaxy', jumps, lanes, gates, res, bases, threats, moves, coming, defence, politics, megas, monsters, clans,
+   *   srv: {bases, wars, megas}: what the server's sections already say, so the map says it only once},
    * fmt = 'md' | 'json'. Each part also comes back alone in .parts, for the size beside its switch. */
   const k = v => v == null ? '?' : Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : Math.abs(v) >= 1000 ? (v / 1000).toFixed(Math.abs(v) >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(Math.round(v));
   const pct = v => Math.round(v * 100) + '%';
@@ -28,6 +29,7 @@
 
   function brief(d, o, fmt, view) {
     o = Object.assign({area: 'near', jumps: 3}, o || {});
+    const srv = o.srv || {};
     const me = X.ME, mode = view || 'all';
     const sname = i => { const s = d.sys.get(+i); return s ? s.n : `System ${i}`; };
     const ename = id => id == null ? 'unclaimed' : X.isMe(id) ? 'you' : ((d.empires[String(id)] || {}).name || 'an unknown empire');
@@ -39,6 +41,7 @@
     const tName = t => t === 'khan' ? 'the Great Khan' : t === 'worms' ? 'the Voidworm plague' : d.evBy.has(t) ? d.evBy.get(t).title : boardName(t);
 
     const P = {};   // part -> {md, json}
+    const said = new Set();   // long facts already written by an earlier part, not to be repeated
 
     // ---- hyperlanes and borders: one line per system in the area, grouped by owner
     if (o.lanes) {
@@ -110,9 +113,11 @@
       }
       ups.sort((a, b) => (X.isMe(b[1].o) - X.isMe(a[1].o)) || (jumpsOf(a[0].id) || 0) - (jumpsOf(b[0].id) || 0));
       const cnt = v => { const m = new Map(); for (const [, n] of v) m.set(n, (m.get(n) || 0) + 1); return [...m].map(([n, c]) => c > 1 ? `${c}× ${n}` : n).join(', '); };
-      let md = '### Starbases\n\n_Upgraded starbases in the area, yours first. Role: what its modules make it (a bastion holds a chokepoint; a shipyard builds; an anchorage raises naval capacity)._\n\n';
+      let md = `### Starbases\n\n_Upgraded starbases in the area, yours first${srv.bases ? ' (their modules and buildings are under Starbases above)' : ''}. Role: what its modules make it (a bastion holds a chokepoint; a shipyard builds; an anchorage raises naval capacity)._\n\n`;
       for (const [s, sb] of ups) {
-        md += `- ${s.n} [${ename(sb.o)}${X.isMe(sb.o) ? '' : ', ' + away(s.id)}]: ${sb.unseen ? 'level and modules beyond your intel' : `${sb.lvl}, ${sb.role.name}${sb.role.mix ? ' (' + sb.role.mix + ')' : ''}, defence ${k(sb.def)}${sb.plat ? `, ${sb.plat} defence platforms` : ''}${sb.mods.length ? '; modules ' + cnt(sb.mods) : ''}${sb.blds.length ? '; buildings ' + cnt(sb.blds) : ''}`}\n`;
+        // yours: the Starbases section already lists modules, buildings and platforms
+        const brief1 = srv.bases && X.isMe(sb.o);
+        md += `- ${s.n} [${ename(sb.o)}${X.isMe(sb.o) ? '' : ', ' + away(s.id)}]: ${sb.unseen ? 'level and modules beyond your intel' : `${sb.lvl}, ${sb.role.name}${sb.role.mix ? ' (' + sb.role.mix + ')' : ''}, defence ${k(sb.def)}${brief1 ? '' : `${sb.plat ? `, ${sb.plat} defence platforms` : ''}${sb.mods.length ? '; modules ' + cnt(sb.mods) : ''}${sb.blds.length ? '; buildings ' + cnt(sb.blds) : ''}`}`}\n`;
       }
       if (outs.size) md += `- Outposts: ${[...outs].sort((a, b) => X.isMe(b[0]) - X.isMe(a[0]) || b[1] - a[1]).map(([o2, n]) => `${ename(o2)} ${n}`).join(', ')}\n`;
       P.bases = {md: md + '\n', json: {starbases: ups.map(([s, sb]) => ({system: s.n, owner: ename(sb.o), level: sb.unseen ? null : sb.lvl, role: sb.unseen ? null : sb.role.name, defence: sb.unseen ? null : sb.def, platforms: sb.plat, modules: sb.mods.map(m => m[1]), buildings: sb.blds.map(b => b[1])})), outposts: Object.fromEntries([...outs].map(([o2, n]) => [ename(o2), n]))}};
@@ -120,8 +125,8 @@
 
     // ---- who to fortify against, watch or ignore
     if (o.threats) {
-      const facts = b => { const seen = new Set([String(b.why).replace(/\.$/, '')]); return (b.facts || []).map(f => String(f).replace(/\.$/, '')).filter(f => !seen.has(f) && seen.add(f) && !/^Their side's fleet/.test(f)); };
-      const card = b => { const f = facts(b); return `- **${b.label || b.name}**${b.kind === 'fallen' ? ' (fallen empire)' : b.kind === 'marauder' ? ' (marauders)' : ''}${b.jumps != null ? `, ${plural(b.jumps, 'jump')} away` : ''}: ${String(b.why).replace(/\.$/, '')}.${f.length ? ' ' + f.join('. ') + '.' : ''}${b.pw && !f.some(x => /^Fleet/.test(x)) ? ` Fleet ${b.pw.toLowerCase()} next to yours.` : ''}${b.act ? ` What to do: ${String(b.act).replace(/\.$/, '')}.` : ''}\n`; };
+      const facts = b => { const seen = new Set(String(b.why).replace(/\.$/, '').split(/\.\s+|,\s+/)); return (b.facts || []).map(f => String(f).replace(/\.$/, '')).filter(f => !seen.has(f) && seen.add(f) && !/^Their side's fleet/.test(f)); };
+      const card = b => { const f = facts(b); return `- **${b.label || b.name}**${b.kind === 'fallen' ? ' (fallen empire)' : b.kind === 'marauders' ? ' (marauders)' : ''}${b.jumps != null ? `, ${plural(b.jumps, 'jump')} away` : ''}: ${String(b.why).replace(/\.$/, '')}.${f.length ? ' ' + f.join('. ') + '.' : ''}${b.pw && !f.some(x => /^Fleet/.test(x)) ? ` Fleet ${b.pw.toLowerCase()} next to yours.` : ''}${b.act && !(o.moves && d.moves.some(m => m.title === String(b.act).replace(/\.$/, ''))) ? ` What to do: ${String(b.act).replace(/\.$/, '')}.` : ''}\n`; };
       let md = `### Who to fortify against, watch or ignore\n\n_Your fleet: ${k(d.you.power)}. Fortify: could and might attack you. Watch: strong or unpredictable, not a danger yet. Ignore: can't or won't reach you._\n\n`;
       for (const [lv, title] of [['fortify', 'Fortify against'], ['watch', 'Watch']]) {
         const l = d.levels[lv]; if (!l.length) continue;
@@ -129,6 +134,8 @@
       }
       const ig = d.levels.ignore;
       if (ig.length) md += `#### Ignore (${ig.length})\n\n${ig.map(b => `- ${b.label || b.name}: ${b.why}`).join('\n')}\n\n`;
+      for (const b of d.levels.fortify.concat(d.levels.watch)) for (const f of [b.why].concat(b.facts || [])) said.add(String(f).replace(/\.$/, ''));
+      for (const b of ig) said.add(String(b.why).replace(/\.$/, ''));
       P.threats = {md, json: d.board.map(b => ({name: b.label || b.name, level: b.level, kind: b.kind, power: b.pw ? null : (b.side || b.power), power_word: b.pw || null, jumps: b.jumps, why: b.why, facts: b.facts, todo: b.act || null}))};
     }
 
@@ -147,7 +154,8 @@
     // ---- coming: events that can strike, and the timeline
     if (o.coming) {
       let md = '### Coming: events and timeline\n\n';
-      for (const e of d.events) {
+      for (const e0 of d.events) {
+        const e = Object.assign({}, e0, {facts: (e0.facts || []).filter(f => !(String(f).length >= 40 && said.has(String(f).replace(/\.$/, ''))))});
         md += `- **${e.title}** (${e.level}, ${e.when}${e.jumps != null ? `, ${plural(e.jumps, 'jump')} from you` : ''}${e.power ? `, fleet ${e.pw ? e.pw.toLowerCase() : k(e.power)}` : ''}): ${e.odds ? e.odds + '. ' : ''}${(e.facts || []).join('. ')}${e.facts && e.facts.length ? '.' : ''}${e.do && e.do.length ? ' What to do: ' + e.do.join('; ') + '.' : ''}\n`;
       }
       if (d.timeline.length) md += `\nTimeline:\n${d.timeline.map(t => `- ${t.date}: ${t.title}${t.note ? ' (' + t.note + ')' : ''}`).join('\n')}\n`;
@@ -178,15 +186,17 @@
       const p = d.pol, side = v => v.map(x => `${x.name} ${x.w ? x.w.toLowerCase() : k(x.power)}${x.call && x.call !== 'Main party' ? ' (' + x.call + ')' : ''}`).join(', ');
       const pair = ([a, b]) => `${ename(a)} – ${ename(b)}`;
       let md = '### Politics\n\n';
-      if (p.wars.length) md += `Wars:\n${p.wars.map(w => `- ${w.name}${w.you ? ' (YOU ARE IN IT)' : ''}: ${w.goal}, since ${w.since}. Attackers ${side(w.a)} vs defenders ${side(w.d)}. War exhaustion ${w.ex[0]}% / ${w.ex[1]}%.`).join('\n')}\n\n`;
+      if (p.wars.length && srv.wars) md += `Wars: ${plural(p.wars.length, 'war')}, listed under Empires › Wars now.\n\n`;
+      else if (p.wars.length) md += `Wars:\n${p.wars.map(w => `- ${w.name}${w.you ? ' (YOU ARE IN IT)' : ''}: ${w.goal}, since ${w.since}. Attackers ${side(w.a)} vs defenders ${side(w.d)}. War exhaustion ${w.ex[0]}% / ${w.ex[1]}%.`).join('\n')}\n\n`;
       if (p.plans.length) md += `Wars being planned:\n${p.plans.map(x => `- ${ename(x.a)} plans war on ${ename(x.b)} for ${x.date}${x.note ? '. ' + x.note : ''}`).join('\n')}\n\n`;
-      if (p.feds.length) md += `Federations:\n${p.feds.map(f => `- ${f.name}: ${f.members.map(ename).join(', ')}${f.assoc.length ? '; associates ' + f.assoc.map(ename).join(', ') : ''}; fleet ${f.w ? f.w.toLowerCase() : k(f.power)}`).join('\n')}\n\n`;
+      const fedOf = name => p.feds.find(f => f.name === name);
+      if (p.feds.length && !(p.blocs && p.blocs.length)) md += `Federations:\n${p.feds.map(f => `- ${f.name}: ${f.members.map(ename).join(', ')}${f.assoc.length ? '; associates ' + f.assoc.map(ename).join(', ') : ''}; fleet ${f.w ? f.w.toLowerCase() : k(f.power)}`).join('\n')}\n\n`;
       if (p.pacts.length) md += `Defensive pacts: ${p.pacts.map(pair).join('; ')}\n`;
       if (p.alliances.length) md += `Alliances: ${p.alliances.map(pair).join('; ')}\n`;
       if (p.subjects.length) md += `Overlord – subject: ${p.subjects.map(pair).join('; ')}\n`;
       const myRiv = p.rivals.filter(([a, b]) => X.isMe(a) || X.isMe(b));
       if (p.rivals.length) md += `Rivalries: ${p.rivals.map(pair).join('; ')}\n`;
-      if (p.blocs && p.blocs.length) md += `\nBlocs (empires bound to fight together, by war check's rules):\n${p.blocs.map(b => `- ${b.fed || ename(b.lead) + "'s bloc"} (${b.ties.join(', ')}): ${b.members.map(ename).join(', ')}; fleet ${b.w ? b.w.toLowerCase() : k(b.power)}`).join('\n')}\n`;
+      if (p.blocs && p.blocs.length) md += `\nBlocs (empires bound to fight together, by war check's rules):\n${p.blocs.map(b => { const f = b.fed && fedOf(b.fed); return `- ${b.fed || ename(b.lead) + "'s bloc"} (${b.ties.join(', ')}): ${b.members.map(ename).join(', ')}; fleet ${b.w ? b.w.toLowerCase() : k(b.power)}${f && f.assoc.length ? `; associates ${f.assoc.map(ename).join(', ')} (non-aggression only: they don't fight)` : ''}`; }).join('\n')}\n`;
       const mine = p.defends && p.defends[me];
       if (mine) md += `\nBound to defend you: ${mine.side.filter(x => !X.isMe(x.id)).map(x => `${ename(x.id)} (${x.why})`).join(', ') || 'nobody'}.\n`;
       P.politics = {md: md + '\n', json: {wars: p.wars, plans: p.plans.map(x => ({attacker: ename(x.a), target: ename(x.b), date: x.date, note: x.note})), federations: p.feds.map(f => ({name: f.name, members: f.members.map(ename), associates: f.assoc.map(ename), power: f.power})),
@@ -197,23 +207,27 @@
     // ---- megastructures in the area, with the map's verdict
     if (o.megas) {
       const V = {good: 'Worth it', ok: 'Pays its way', waste: 'Costs more than it makes', ruined: 'Ruined', utility: 'No output'};
-      const l = d.megas.filter(m => inArea(m.sys)).sort((a, b) => (X.isMe(b.o) - X.isMe(a.o)) || ['good', 'ok', 'waste', 'utility', 'ruined'].indexOf(a.verdict) - ['good', 'ok', 'waste', 'utility', 'ruined'].indexOf(b.verdict));
-      let md = '### Megastructures on the map\n\n';
+      const l = d.megas.filter(m => inArea(m.sys) && !(srv.megas && X.isMe(m.o))).sort((a, b) => (X.isMe(b.o) - X.isMe(a.o)) || ['good', 'ok', 'waste', 'utility', 'ruined'].indexOf(a.verdict) - ['good', 'ok', 'waste', 'utility', 'ruined'].indexOf(b.verdict));
+      let md = `### Megastructures on the map\n\n${srv.megas ? '_Other empires\' and unclaimed ones; yours are under Megastructures above._\n\n' : ''}`;
       md += l.map(m => `- ${m.name} at ${sname(m.sys)} [${ename(m.o)}${X.isMe(m.o) ? '' : ', ' + away(m.sys)}]${m.building != null ? ' (being built)' : ''}: ${V[m.verdict] || m.verdict}. ${m.why}${m.net != null ? ` Output minus upkeep: ${m.net >= 0 ? '+' : ''}${k(m.net)} a month.` : ''}`).join('\n') || '- None in the area';
       P.megas = {md: md + '\n\n', json: l.map(m => ({name: m.name, system: sname(m.sys), owner: ename(m.o), verdict: m.verdict, why: m.why, net: m.net}))};
     }
 
-    // ---- monsters: strength, what hurts them, and what your empire can do about them
-    if (o.monsters) {
-      const ST = {open: 'You can', later: 'Not yet', used: 'Done', closed: 'Not for you'};
-      const l = d.creatures.filter(c => c.fleets.some(f => inArea(f.sys))).sort((a, b) => b.hostile - a.hostile || b.power - a.power);
-      let md = '### Monsters\n\n';
+    // ---- monsters, and marauder clans (empires in the game, not monsters, but fought and dealt with the same way):
+    // strength, what hurts them, and what your empire can do about them
+    const ST = {open: 'You can', later: 'Not yet', used: 'Done', closed: 'Not for you'};
+    const beasts = (list, title, none) => {
+      const l = list.filter(c => c.fleets.some(f => inArea(f.sys))).sort((a, b) => b.hostile - a.hostile || b.power - a.power);
+      let md = `### ${title}\n\n`;
       const json = [];
       for (const c of l) {
         const all = [...new Set(c.fleets.map(f => f.sys))].filter(s => d.sys.has(s));
         const where = all.filter(inArea).sort((a, b) => (jumpsOf(a) ?? 99) - (jumpsOf(b) ?? 99)), rest = c.fleets.filter(f => !inArea(f.sys)).length;
         const L = (d.lore || {})[c.type] || {};
-        let t = `- **${c.name}** (${c.hostile ? 'hostile' : 'not hostile'}${c.moves ? ', roams' : ', stays put'}): fleet ${k(c.power)} in ${plural(c.fleets.length, 'group')} at ${where.slice(0, 5).map(s => `${sname(s)} (${away(s)})`).join(', ')}${where.length > 5 ? ` and ${where.length - 5} more systems` : ''}${rest ? `; ${plural(rest, 'more group')} elsewhere` : ''}.`;
+        // fleet power counts warships only, as the game does; stations sit still and are said apart
+        const moving = c.fleets.filter(f => !f.station).length, fixed = c.fleets.length - moving;
+        const strength = [moving ? `fleet ${k(c.power)} in ${plural(moving, 'group')}` : '', fixed ? `${plural(fixed, 'station')} that ${fixed === 1 ? "doesn't" : "don't"} move (${k(c.stations || 0)})` : ''].filter(Boolean).join(', plus ');
+        let t = `- **${c.name}** (${c.hostile ? 'hostile' : 'not hostile'}${c.moves ? ', roams' : ', stays put'}): ${strength || 'no fleet'} at ${where.slice(0, 5).map(s => `${sname(s)} (${away(s)})`).join(', ')}${where.length > 5 ? ` and ${where.length - 5} more systems` : ''}${rest ? `; ${plural(rest, 'more group')} elsewhere` : ''}.`;
         const P2 = c.pools, tot = P2 ? P2.hull + P2.armor + P2.shield : 0;
         if (c.hostile && tot > 0) {
           t += ` Made of ${pct(P2.shield / tot)} shields, ${pct(P2.armor / tot)} armour, ${pct(P2.hull / tot)} hull (${k(tot)} in all)${P2.evasion >= 20 ? `, dodges ${Math.round(P2.evasion)}% of shots` : ''}.`;
@@ -231,23 +245,33 @@
         const opts = [];
         if (L.options && L.options.length && X.optCheck) {
           if (X.creBody) X.creBody(c);   // sets the creature the checks look at
+          const shut = [], passed = new Map();
           for (const op of L.options) {
             const e = X.optCheck(op, c.type);
             opts.push({name: op.name, state: ST[e.st] || e.st, why: e.why, gives: op.gives});
+            // what your empire can never do is named once, not explained
+            if (e.st === 'closed') { shut.push(op.name); continue; }
+            // and so is a road you closed with an earlier choice ("You chose Study them instead")
+            const instead = (e.why || []).map(w => /^You chose (.+) instead$/.exec(w)).find(Boolean);
+            if (instead) { passed.set(instead[1], [...(passed.get(instead[1]) || []), op.name]); continue; }
             t += `\n  - ${op.name} [${ST[e.st] || e.st}${e.why && e.why.length ? ': ' + e.why.join('; ') : ''}]: ${op.gives}`;
           }
+          for (const [chose, ops] of passed) t += `\n  - Closed when you chose ${chose}: ${ops.join(', ')}`;
+          if (shut.length) t += `\n  - Not for your empire: ${shut.join(', ')}`;
         }
         if (L.kill && L.kill.gives) t += `\n  - If you kill it: ${L.kill.gives}${L.kill.risk && !/^none/i.test(L.kill.risk) ? ' Watch out: ' + L.kill.risk : ''}`;
         md += t + '\n';
-        json.push({name: c.name, hostile: c.hostile, roams: c.moves, power: c.power, where: where.map(sname), pools: c.pools, weapons: (c.hit_with || []).map(h => ({weapon: h.label, damage: h.value, you_have: h.have ? h.part : null})), options: opts, kill: L.kill || null});
+        json.push({name: c.name, hostile: c.hostile, roams: c.moves, power: c.power, stations: c.stations || 0, where: where.map(sname), pools: c.pools, weapons: (c.hit_with || []).map(h => ({weapon: h.label, damage: h.value, you_have: h.have ? h.part : null})), options: opts, kill: L.kill || null});
       }
-      if (!l.length) md += '- None in the area\n';
-      P.monsters = {md: md + '\n', json};
-    }
+      if (!l.length) md += `- ${none}\n`;
+      return {md: md + '\n', json};
+    };
+    if (o.monsters) P.monsters = beasts(d.creatures, 'Monsters', 'None in the area');
+    if (o.clans) P.clans = beasts(d.marauders || [], 'Marauder clans', 'No marauder clan in the area');
 
     const scope = o.area === 'galaxy' ? `the whole galaxy (${plural(d.systems.length, 'system')})` : o.area === 'yours' ? `your space (${plural(area.length, 'system')})` : `your space and everything within ${plural(o.jumps, 'jump')} of it (${plural(area.length, 'system')})`;
     const head = `## Galaxy map\n\n_As the map view shows it on ${d.date}${mode === 'intel' ? ', as far as your intel reaches' : mode === 'off' ? ', with other empires hidden' : ''}. Area: ${scope}. Jumps count hyperlanes from your nearest system, ignoring borders._\n\n`;
-    const ORDER = ['threats', 'moves', 'coming', 'defence', 'politics', 'lanes', 'gates', 'bases', 'res', 'megas', 'monsters'];
+    const ORDER = ['threats', 'moves', 'coming', 'defence', 'politics', 'lanes', 'gates', 'bases', 'res', 'megas', 'monsters', 'clans'];
     const on = ORDER.filter(p => P[p]);
     if (fmt === 'json') {
       const j = {area: o.area === 'galaxy' ? 'galaxy' : o.area === 'yours' ? 'your space' : `within ${o.jumps} jumps of your space`, view: mode};
@@ -296,7 +320,7 @@
       {k: 'fixes', name: 'What to fix', d: 'What is costing approval and unity, and how to fix it', cfg: 'people.show_fixes'},
       {k: 'levers', name: 'Pushing your ethics', d: 'Every lever toward your ethics, in use or not', cfg: 'people.show_levers'}]},
     {key: 'megastructures', name: 'Megastructures', parts: [
-      {k: 'stages', name: 'Yours, stage by stage', d: 'What each stage makes, costs and pays back', cfg: 'megastructures.show_stages'},
+      {k: 'stages', name: 'Yours, stages still to build', d: 'What each next stage makes, costs and pays back', cfg: 'megastructures.show_stages'},
       {k: 'next', name: 'What to build next', d: 'Best value first', cfg: 'megastructures.show_build_next'},
       {k: 'locked', name: 'Not available yet', d: 'And what unlocks each', cfg: 'megastructures.show_locked'},
       {k: 'places', name: 'Best places', d: 'For the ones that need a particular spot', cfg: 'megastructures.show_places'}]},
@@ -326,7 +350,7 @@
       {k: 'done', name: 'Every tech researched', d: 'Long', cfg: 'research.show_researched_list'}]},
     {key: 'map', name: 'Galaxy map', parts: [
       {k: 'area', area: 1, name: 'Area'},
-      {k: 'lanes', name: 'Hyperlanes and borders', grp: 'The galaxy'},
+      {k: 'lanes', name: 'Hyperlanes and borders', d: 'Every lane in the area, for route questions', off: 1, grp: 'The galaxy'},
       {k: 'gates', name: 'Wormholes, gates, relays', grp: 'The galaxy'},
       {k: 'bases', name: 'Starbases', d: 'Everyone\'s, with their role', grp: 'The galaxy'},
       {k: 'res', name: 'Resources by system', d: 'What each makes, untapped deposits, worlds', off: 1, grp: 'The galaxy'},
@@ -336,7 +360,8 @@
       {k: 'defence', name: 'Defence plan', d: 'Where forts go, the ones you have', grp: 'Verdicts'},
       {k: 'politics', name: 'Politics and blocs', d: 'Wars, plans, pacts, federations', grp: 'Verdicts'},
       {k: 'megas', name: 'Megastructures', d: 'Worth taking or not', grp: 'Verdicts'},
-      {k: 'monsters', name: 'Monsters', d: 'Strength, what hurts them, what you can do', grp: 'Verdicts'}]}
+      {k: 'monsters', name: 'Monsters', d: 'Strength, what hurts them, what you can do', grp: 'Verdicts'},
+      {k: 'clans', name: 'Marauder clans', d: 'Their fleets, raids, mercenaries, what you can do', grp: 'Verdicts'}]}
   ];
   const SEC = new Map(TREE.map(s => [s.key, s]));
   const part = id => { const [s, p] = id.split('.'); const S = SEC.get(s); return S && S.parts.find(q => q.k === p); };
@@ -380,7 +405,7 @@
     const only = (secs, parts) => { for (const s of TREE) if (!s.always) sec[s.key] = secs.includes(s.key); Object.assign(prt, parts || {}); };
     const mapOnly = on => Object.fromEntries(SEC.get('map').parts.filter(p => !p.area).map(p => ['map.' + p.k, on.includes(p.k)]));
     if (id === 'econ') only(['overview', 'economy', 'planets', 'megastructures', 'research']);
-    if (id === 'war') only(['overview', 'military', 'empires', 'map'], mapOnly(['lanes', 'gates', 'bases', 'threats', 'moves', 'coming', 'defence', 'politics', 'monsters']));
+    if (id === 'war') only(['overview', 'military', 'empires', 'map'], mapOnly(['lanes', 'gates', 'bases', 'threats', 'moves', 'coming', 'defence', 'politics', 'monsters', 'clans']));
     if (id === 'grow') only(['overview', 'planets', 'megastructures', 'map'], Object.assign(
       Object.fromEntries(['hab', 'dist', 'bld', 'cons', 'popg', 'jobs', 'ejobs', 'prod'].map(x => ['planets.' + x, false])),
       mapOnly(['lanes', 'res', 'megas', 'moves'])));
@@ -507,6 +532,8 @@
     const d = mapD(); if (!d) return null;
     const o = {area: C.area, jumps: C.jumps};
     for (const p of SEC.get('map').parts) if (!p.area) o[p.k] = chosen ? isOn(p) : true;
+    // what the server's sections already say: the map then says it once (sizes count the map alone)
+    if (chosen) o.srv = {bases: secOn(SEC.get('military')) && isOn(part('military.sb')), wars: secOn(SEC.get('empires')) && isOn(part('empires.wars')), megas: secOn(SEC.get('megastructures'))};
     const key = JSON.stringify([gen, viewNow(), C.fmt, o]);
     if (!mapOut.c || mapOut.c.k !== key) {
       if (!mapOut.all) mapOut.all = {};

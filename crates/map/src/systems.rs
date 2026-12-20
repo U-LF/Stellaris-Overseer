@@ -288,12 +288,12 @@ fn station_kind(class: &str) -> Option<&'static str> {
     }
 }
 
-/// Is this a country of space creatures (not an empire or its stand-in)?
+/// Is this a country of space creatures (not an empire or its stand-in)? Marauder clans are
+/// empires in the game (they have diplomacy of their own), so they don't count.
 pub fn is_creature(cx: &Ctx, c: u64) -> bool {
-    // marauders count too: their fleets sit in space like creatures and have their own lore
     cx.g.countries
         .get(&c)
-        .is_some_and(|x| !EMPIRE_TYPES.contains(&x.kind.as_str()) || x.kind == "dormant_marauders")
+        .is_some_and(|x| !EMPIRE_TYPES.contains(&x.kind.as_str()))
 }
 
 /// Whether a creature attacks on sight: the player's relation says so when it is

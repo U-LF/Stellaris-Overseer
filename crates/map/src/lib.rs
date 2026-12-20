@@ -53,6 +53,8 @@ pub struct MapBrief {
     pub techname: BTreeMap<String, String>,
     pub gates: politics::Gates,
     pub creatures: Vec<creatures::Creature>,
+    /// Marauder clans: their fleets, what hurts them and what you can do with them.
+    pub marauders: Vec<creatures::Creature>,
     pub res: Vec<ResName>,
     /// What one unit of each resource is worth today, in energy (research priced as energy):
     /// the map sorts a system's output by it.
@@ -603,7 +605,7 @@ fn build_from(
         .collect();
     let gates = politics::gates(&cx, &sx, &megas);
     let (can, techname) = politics::mega_techs(&cx);
-    let (creatures, lore, mefacts, names) = creatures::creatures(&cx);
+    let (creatures, marauders, lore, mefacts, names) = creatures::creatures(&cx);
 
     let econ = report.economy.as_ref();
     let influence = econ
@@ -695,6 +697,7 @@ fn build_from(
         techname,
         gates,
         creatures,
+        marauders,
         res,
         prices,
         lore,

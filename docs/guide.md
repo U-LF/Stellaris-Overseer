@@ -39,7 +39,7 @@ Each faction's demands, your species and their rights are on the game's own scre
 
 ![Megastructures](screenshots/megastructures.png)
 
-Yours, stage by stage, with output, upkeep, value and payback. What to build next, ranked by value, with the best sites in your borders, your neighbours' and the rest of the galaxy, plus what's still locked and what unlocks it.
+Yours, with the stages still to build: output, upkeep, value and payback. What to build next, ranked by value, with the best sites in your borders, your neighbours' and the rest of the galaxy, plus what's still locked and what unlocks it.
 
 ## Military
 
@@ -67,7 +67,7 @@ The whole galaxy from your save, in layers for what you're using it for:
 - **Defence:** where your forts stand, which are defence ports, shipyards or anchorages, and the chokepoints and backups worth holding.
 - **Politics:** wars and who is getting ready for one, with each side marked.
 - **Resources** and **Megastructures** (worth taking or not).
-- **Monsters:** strength, what hurts them, and what your empire can do with them.
+- **Monsters:** strength, what hurts them, and what your empire can do with them. Marauders are empires, not monsters: their fleets, raids and what you can do with them are on their empire's card in the Threats layer.
 - **Gates:** wormholes, L-Gates, gateways and Hyper Relays. Both ends of a wormhole carry the same number; point at one to see where it leads. Relays next to each other are joined by teal relay lanes.
 
 | | |
@@ -124,13 +124,13 @@ Its foot shows your version and how updates arrive.
 | **Empire summary** | Always in: empire, government, ethics, civics, origin. Game setup is optional. |
 | **Needs attention** | The overview's alerts: critical and serious only, plus warnings, or plus notes as well. |
 | **Economy** | Resources are always in. Empire size and capacity, budget by source, megastructure upkeep, colony output, policies and edicts. |
-| **Planets** | Which colonies to include. For each one: habitability, districts, buildings, construction, pops by species, jobs, empty unlimited jobs, production. Worlds to settle, worlds to terraform first, the strongest worlds you could have. |
+| **Planets** | Which colonies to include. For each one: habitability, districts, buildings, construction, pops by species, jobs, empty unlimited jobs, production. Worlds to settle, worlds to terraform first, the strongest worlds you could have. Each colony's output is left to Economy's colony table when that's in the brief, and buildings already named in a district's zones aren't listed again. |
 | **People** | Empire totals by stratum are always in. Species, every species right, ethics and drift, factions, why each faction approves, what to fix, the levers that push your ethics. The brief keeps the parts the People page leaves to the game's screens, for an AI that can't see them. |
-| **Megastructures** | Yours stage by stage, what to build next, what's locked, best places. |
+| **Megastructures** | Yours with their stages still to build, what to build next, what's locked, best places. |
 | **Military** | Military fleets, civilian fleets, their orders, station count. Your starbases, outposts as rows, starbase construction. |
 | **Empires** | Everyone you've met is always in. War check, federations, wars, species; their economies, their ship designs and empires you haven't met are off unless you switch them on. |
 | **Research** | Each area is always in. Options on offer, the queue, stored points, traditions, every tech researched. |
-| **Galaxy map** | The area: your space, near you (1, 2, 3 or 5 jumps) or the whole galaxy. Then the parts: hyperlanes and borders, wormholes and gates, starbases, resources by system, and each verdict the map gives (who to fortify against, moves, what's coming, the defence plan, politics and blocs, megastructures, monsters). |
+| **Galaxy map** | The area: your space, near you (1, 2, 3 or 5 jumps) or the whole galaxy. Then the parts: hyperlanes and borders (off unless you switch it on), wormholes and gates, starbases, resources by system, and each verdict the map gives (who to fortify against, moves, what's coming, the defence plan, politics and blocs, megastructures, monsters, marauder clans). Anything another section already gives, such as your starbases' modules, your megastructures or the list of wars, is pointed to there rather than written twice. |
 
 **Other empires** in the footer works like the same switch in wire control, and starts from it each time you open the window:
 

@@ -23,7 +23,11 @@ pub struct Creature {
     pub hostile: bool,
     pub moves: bool,
     pub relation: Option<Relation>,
+    /// Warships only, as the game's own fleet power counts it (`shipclass_military`).
     pub power: f64,
+    /// Their stations: starbases and the defence platforms around them, which don't move.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub stations: f64,
     pub fleets: Vec<CFleet>,
     pub pools: Pools,
     pub hit_with: Vec<HitWith>,
@@ -45,6 +49,13 @@ pub struct CFleet {
     pub sys: u64,
     pub power: f64,
     pub ships: usize,
+    /// A starbase or defence platform, not a fleet that moves.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub station: bool,
+}
+
+fn is_zero(v: &f64) -> bool {
+    *v == 0.0
 }
 
 #[derive(Debug, Serialize, Clone, Copy, Default)]
@@ -213,9 +224,15 @@ fn score(s: &CombatStats, p: &Pools) -> (f64, f64, f64) {
     (r2(mult), r2(hit), r2(mult * hit))
 }
 
+/// Space creatures, then the marauder clans: marauders are empires, not monsters, but their
+/// fleets are fought the same way and their lore lists what you can do with them.
+/// The country type of a marauder clan that hasn't risen as the Great Khan.
+pub const MARAUDERS: &str = "dormant_marauders";
+
 pub fn creatures(
     cx: &Ctx,
 ) -> (
+    Vec<Creature>,
     Vec<Creature>,
     serde_json::Value,
     MeFacts,
@@ -229,7 +246,7 @@ pub fn creatures(
         .collect();
     let mut out = Vec::new();
     for (&id, c) in &g.countries {
-        if !is_creature(cx, id) || c.fleets.is_empty() {
+        if !(is_creature(cx, id) || c.kind == MARAUDERS) || c.fleets.is_empty() {
             continue;
         }
         let mut fleets = Vec::new();
@@ -279,6 +296,10 @@ pub fn creatures(
                     sys,
                     power: f.power.round(),
                     ships: f.ships.len(),
+                    station: matches!(
+                        f.ship_class.as_deref(),
+                        Some("shipclass_starbase" | "shipclass_military_station")
+                    ),
                 });
             }
         }
@@ -383,7 +404,18 @@ pub fn creatures(
             hostile: creature_hostile(cx, id),
             moves: w.country_types.get(&c.kind).map(|t| t.ai).unwrap_or(false),
             relation: rel,
-            power: fleets.iter().map(|f| f.power).sum::<f64>().round(),
+            power: fleets
+                .iter()
+                .filter(|f| !f.station)
+                .map(|f| f.power)
+                .sum::<f64>()
+                .round(),
+            stations: fleets
+                .iter()
+                .filter(|f| f.station)
+                .map(|f| f.power)
+                .sum::<f64>()
+                .round(),
             fleets,
             big_guns: p.evasion <= 10.0,
             fast: p.evasion >= 40.0,
@@ -518,5 +550,7 @@ pub fn creatures(
             .entry(p.clone())
             .or_insert_with(|| cx.game.loc.display(p));
     }
-    (out, lore, me, names)
+    let (clans, out): (Vec<Creature>, Vec<Creature>) =
+        out.into_iter().partition(|c| c.kind == MARAUDERS);
+    (out, clans, lore, me, names)
 }

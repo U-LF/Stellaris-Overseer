@@ -1,5 +1,6 @@
 //! Markdown rendering of a [`Report`], compact and LLM-friendly.
 
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use stellaris_core::NOT_FOUND;
@@ -352,8 +353,16 @@ pub fn render(r: &Report, cfg: &ExportConfig) -> String {
     if let Some(planets) = &r.planets {
         let _ = writeln!(o, "## Planets ({})", planets.len());
         let _ = writeln!(o);
+        let colony_table = r.economy.is_some() && cfg.economy.show_colony_production;
+        if colony_table && cfg.planets.show_production {
+            let _ = writeln!(
+                o,
+                "_Each colony's output, net a month, is in Economy › Colony production._"
+            );
+            let _ = writeln!(o);
+        }
         for p in planets {
-            render_planet(&mut o, p, cfg, &f);
+            render_planet(&mut o, p, cfg, &f, colony_table);
         }
     }
 
@@ -464,12 +473,24 @@ pub fn render(r: &Report, cfg: &ExportConfig) -> String {
             }
             let _ = writeln!(o);
         }
-        if cfg.fleets.show_stations_summary && !fl.stations.is_empty() {
-            let parts: Vec<String> = fl
-                .stations
-                .iter()
-                .map(|(k, c)| format!("{} x{c}", k.name))
-                .collect();
+        // said once: Economy lists the orbital stations, the Starbases section counts the starbases
+        let in_economy = cfg.economy.show_empire_stats
+            && r.economy
+                .as_ref()
+                .is_some_and(|e| !e.orbital_stations.is_empty());
+        let parts: Vec<String> = fl
+            .stations
+            .iter()
+            .filter(|(k, _)| {
+                if k.key == "starbase" || k.key.contains("starbase") {
+                    r.starbases.is_none()
+                } else {
+                    !in_economy
+                }
+            })
+            .map(|(k, c)| format!("{} x{c}", k.name))
+            .collect();
+        if cfg.fleets.show_stations_summary && !parts.is_empty() {
             let _ = writeln!(o, "Stations (not fleets): {}", parts.join(", "));
             let _ = writeln!(o);
         }
@@ -550,7 +571,14 @@ pub fn render(r: &Report, cfg: &ExportConfig) -> String {
     o.trim_end().to_string() + "\n"
 }
 
-fn render_planet(o: &mut String, p: &PlanetSection, cfg: &ExportConfig, f: &Fmt) {
+/// One colony. `colony_table`: Economy's colony table is in the brief and already gives its output.
+fn render_planet(
+    o: &mut String,
+    p: &PlanetSection,
+    cfg: &ExportConfig,
+    f: &Fmt,
+    colony_table: bool,
+) {
     let class = p
         .class
         .as_ref()
@@ -617,19 +645,21 @@ fn render_planet(o: &mut String, p: &PlanetSection, cfg: &ExportConfig, f: &Fmt)
             }
         );
     }
-    let _ = writeln!(
-        o,
-        "- Civilians: {} | Unemployed: {}{}",
-        f.n(p.civilians),
-        f.n(p.unemployed),
-        if p.purging > 0.0 {
-            format!(" | Being purged: {}", f.n(p.purging))
-        } else {
-            String::new()
-        }
-    );
+    if p.civilians > 0.0 || p.unemployed > 0.0 || p.purging > 0.0 {
+        let _ = writeln!(
+            o,
+            "- Civilians: {} | Unemployed: {}{}",
+            f.n(p.civilians),
+            f.n(p.unemployed),
+            if p.purging > 0.0 {
+                format!(" | Being purged: {}", f.n(p.purging))
+            } else {
+                String::new()
+            }
+        );
+    }
     if cfg.planets.show_districts {
-        let _ = writeln!(o, "- Districts (max per type: {NOT_FOUND}):");
+        let _ = writeln!(o, "- Districts:");
         if p.districts.is_empty() {
             let _ = writeln!(o, "  - none");
         }
@@ -667,16 +697,47 @@ fn render_planet(o: &mut String, p: &PlanetSection, cfg: &ExportConfig, f: &Fmt)
         }
     }
     if cfg.planets.show_buildings {
-        let _ = writeln!(
-            o,
-            "- Buildings ({}): {}",
-            p.buildings.len(),
-            names(&p.buildings)
-        );
+        // the zones above already name the buildings in them: list only the rest
+        let mut in_zones: BTreeMap<&str, usize> = BTreeMap::new();
+        if cfg.planets.show_districts {
+            for z in p
+                .districts
+                .iter()
+                .flat_map(|d| &d.zones)
+                .filter(|z| z.zone.is_some())
+            {
+                for b in &z.buildings {
+                    *in_zones.entry(b.key.as_str()).or_default() += 1;
+                }
+            }
+        }
+        let shown = in_zones.values().sum::<usize>() > 0;
+        let rest: Vec<Named> = p
+            .buildings
+            .iter()
+            .filter(|b| match in_zones.get_mut(b.key.as_str()) {
+                Some(n) if *n > 0 => {
+                    *n -= 1;
+                    false
+                }
+                _ => true,
+            })
+            .cloned()
+            .collect();
+        if !shown {
+            let _ = writeln!(
+                o,
+                "- Buildings ({}): {}",
+                p.buildings.len(),
+                names(&p.buildings)
+            );
+        } else if !rest.is_empty() {
+            let _ = writeln!(o, "- Other buildings ({}): {}", rest.len(), names(&rest));
+        }
     }
     if cfg.planets.show_construction {
         if p.construction.is_empty() {
-            let _ = writeln!(o, "- Construction queue: empty");
+            // nothing queued: nothing to say
         } else {
             let sim = p
                 .construction_simultaneous
@@ -745,7 +806,7 @@ fn render_planet(o: &mut String, p: &PlanetSection, cfg: &ExportConfig, f: &Fmt)
         }
         let _ = writeln!(o);
     }
-    if cfg.planets.show_production {
+    if cfg.planets.show_production && !colony_table {
         if let Some(rows) = &p.production {
             let _ = writeln!(o, "| Resource | Produces | Upkeep | Net |");
             let _ = writeln!(o, "|---|---:|---:|---:|");
@@ -836,7 +897,11 @@ fn render_economy(
             o,
             "| {} | {} | {} | {} | {} |{lm}",
             cell(&row.name),
-            f.opt(row.stockpile),
+            // research is spent as it comes in: the game keeps no stockpile of it
+            match row.stockpile {
+                None if row.key.ends_with("_research") => "-".to_string(),
+                v => f.opt(v),
+            },
             f.opt(row.income),
             f.opt(row.expense),
             f.signed(row.net)
@@ -898,46 +963,33 @@ fn render_economy(
             let _ = writeln!(o);
             continue;
         }
-        let cols = ordered_keys(lines.iter().map(|l| &l.amounts));
-        let cols: Vec<String> = cols
-            .into_iter()
-            .filter(|k| {
-                lines
-                    .iter()
-                    .any(|l| l.amounts.get(k).is_some_and(|v| *v != 0.0))
-            })
-            .collect();
-        let _ = writeln!(
-            o,
-            "| Source | {} |",
-            cols.iter()
-                .map(|k| res_name(k))
-                .collect::<Vec<_>>()
-                .join(" | ")
-        );
-        let _ = writeln!(o, "|---|{}", "---:|".repeat(cols.len()));
-        let num = |v: Option<&f64>| -> String {
-            match v {
-                Some(x) if *x != 0.0 => f.n(*x),
-                _ => String::new(),
+        for k in ordered_keys(lines.iter().map(|l| &l.amounts)) {
+            let mut by: Vec<(&str, f64)> = lines
+                .iter()
+                .filter_map(|l| {
+                    // what rounds to nothing is left out, as the old table's empty cells did
+                    l.amounts
+                        .get(&k)
+                        .filter(|v| f.n(**v).trim_start_matches('-') != "0")
+                        .map(|v| (l.name.as_str(), *v))
+                })
+                .collect();
+            if by.is_empty() {
+                continue;
             }
-        };
-        for l in lines {
+            by.sort_by(|a, b| b.1.abs().total_cmp(&a.1.abs()));
+            let total: f64 = by.iter().map(|x| x.1).sum();
             let _ = writeln!(
                 o,
-                "| {} | {} |",
-                cell(&l.name),
-                cols.iter()
-                    .map(|k| num(l.amounts.get(k)))
+                "- {} {}: {}",
+                res_name(&k),
+                f.n(total),
+                by.iter()
+                    .map(|(n, v)| format!("{n} {}", f.n(*v)))
                     .collect::<Vec<_>>()
-                    .join(" | ")
+                    .join(", ")
             );
         }
-        let totals: Vec<String> = cols
-            .iter()
-            .map(|k| f.n(lines.iter().filter_map(|l| l.amounts.get(k)).sum()))
-            .collect();
-        let _ = writeln!(o, "| **Total** | {} |", totals.join(" | "));
         let _ = writeln!(o);
     }
 

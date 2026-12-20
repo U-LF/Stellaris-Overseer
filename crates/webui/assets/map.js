@@ -143,6 +143,9 @@
     if (t) h += `<button class="g-link" data-def="${t.id}">Where to put the forts →</button>`;
     if (b.move && d.moveBy.has(b.move)) { const m = d.moveBy.get(b.move); h += `<button class="g-link" data-move="${m.id}">${m.verdict === 'skip' ? 'Why not attack them' : 'The move'}: ${esc(m.title)} →</button>`; }
     if (b.event && d.evBy.has(b.event)) h += `<button class="g-link" data-ev="${b.event}">${esc(d.evBy.get(b.event).title)} →</button>`;
+    // a marauder clan is an empire, not a monster: its fleets, what hurts them and what you can do with it live here
+    const clan = b.kind === 'marauders' && (d.marauders || []).find(c => String(c.id) === String(b.id));
+    if (clan) h += X.creBody(clan);
     return h;
   };
   /* -------- one move: now with exact targets and the way there */

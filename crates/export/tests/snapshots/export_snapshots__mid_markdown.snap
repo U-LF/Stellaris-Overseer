@@ -50,79 +50,27 @@ _Values are as recorded in the save, rounded to 1 decimal(s), unless a line says
 
 ### Income by source (per month)
 
-| Source | Energy Credits | Minerals | Food | Consumer Goods | Alloys | Influence | Unity | Trade | Physics Research | Society Research | Engineering Research |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Uncategorised |  |  |  |  |  |  |  |  |  | 8 |  |
-| Base | 20 | 20 | 20 | 15 | 5 | 3 | 10.2 |  | 10 | 10 | 10 |
-| Observation Missions |  |  |  |  |  |  |  |  |  | 6.2 |  |
-| Station Buildings |  |  | 30 |  |  |  |  |  |  |  |  |
-| Mining Deposits | 227.7 | 259.4 |  |  | 5.8 |  |  | 40.6 |  |  |  |
-| Research Deposits |  |  |  |  |  |  |  |  | 27.6 | 30.4 | 27.6 |
-| Power Projection |  |  |  |  |  | 5 |  |  |  |  |  |
-| Factions |  |  |  |  |  |  | 24.9 |  |  |  |  |
-| Rivalries |  |  |  |  |  | 1 |  |  |  |  |  |
-| Trade Policy | 11.3 |  |  |  |  |  |  | 11.3 |  |  |  |
-| Jobs |  |  | 3.1 |  |  |  |  |  |  |  |  |
-| Farming Jobs |  |  | 34.8 |  | 5.5 |  |  |  |  |  |  |
-| Mining Jobs |  | 67.1 |  |  |  |  |  |  |  |  |  |
-| Technician Jobs | 282.5 |  |  |  |  |  |  |  |  |  |  |
-| Politician Jobs |  |  |  |  |  |  | 51.4 |  |  |  |  |
-| Bureaucrat Jobs |  |  |  |  |  |  | 24.9 |  |  |  |  |
-| Metallurgist Jobs |  |  |  |  | 150 |  |  |  |  |  |  |
-| Culture Worker Jobs |  |  |  |  |  |  | 14.4 |  |  |  |  |
-| Entertainer Jobs |  |  |  |  |  |  | 3.3 |  |  |  |  |
-| Trader Jobs |  |  |  |  |  |  |  | 194 |  |  |  |
-| Artisan Jobs |  |  |  | 94.2 |  |  |  |  |  |  |  |
-| Civilian Jobs |  |  |  |  |  |  |  | 0 |  |  |  |
-| Physicist Jobs |  |  |  |  |  |  |  |  | 26.4 |  |  |
-| Biologist Jobs |  |  |  |  |  |  |  |  |  | 26.4 |  |
-| Engineer Jobs |  |  |  |  |  |  |  |  |  |  | 26.4 |
-| Worker Living Standards |  |  |  |  |  |  |  | 7.2 |  |  |  |
-| Specialist Living Standards |  |  |  |  |  |  |  | 23.8 |  |  |  |
-| Elite Living Standards |  |  |  |  |  |  |  | 4 |  |  |  |
-| **Total** | 541.4 | 346.5 | 88 | 109.2 | 166.4 | 9 | 129.2 | 280.9 | 63.9 | 81.1 | 63.9 |
+- Energy Credits 541.4: Technician Jobs 282.5, Mining Deposits 227.7, Base 20, Trade Policy 11.3
+- Minerals 346.5: Mining Deposits 259.4, Mining Jobs 67.1, Base 20
+- Food 88: Farming Jobs 34.8, Station Buildings 30, Base 20, Jobs 3.1
+- Consumer Goods 109.2: Artisan Jobs 94.2, Base 15
+- Alloys 166.4: Metallurgist Jobs 150, Mining Deposits 5.8, Farming Jobs 5.5, Base 5
+- Influence 9: Power Projection 5, Base 3, Rivalries 1
+- Unity 129.2: Politician Jobs 51.4, Factions 24.9, Bureaucrat Jobs 24.9, Culture Worker Jobs 14.4, Base 10.2, Entertainer Jobs 3.3
+- Trade 280.8: Trader Jobs 194, Mining Deposits 40.6, Specialist Living Standards 23.8, Trade Policy 11.3, Worker Living Standards 7.2, Elite Living Standards 4
+- Physics Research 63.9: Research Deposits 27.6, Physicist Jobs 26.4, Base 10
+- Society Research 81.1: Research Deposits 30.4, Biologist Jobs 26.4, Base 10, Uncategorised 8, Observation Missions 6.2
+- Engineering Research 63.9: Research Deposits 27.6, Engineer Jobs 26.4, Base 10
 
 ### Expenses by source (per month)
 
-| Source | Energy Credits | Minerals | Food | Consumer Goods | Alloys | Unity | Trade |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Megastructures | 20 |  |  |  |  |  |  |
-| Ships | 38.6 |  |  |  | 17.6 |  |  |
-| Components | 42.2 |  |  |  | 7.9 |  |  |
-| Mining Stations | 130 |  |  |  |  |  |  |
-| Research Stations | 22 |  |  |  |  |  |  |
-| Observation Stations | 1 |  |  |  |  |  |  |
-| Starbases | 50 |  |  |  |  |  |  |
-| Station Buildings | 22.6 |  |  |  |  |  |  |
-| Station Modules | 28.2 |  |  |  |  |  | 124.1 |
-| Buildings | 104.4 |  |  |  |  |  |  |
-| Clone Vats | 3.6 |  | 27 |  |  |  |  |
-| Agriculture District | 3.6 |  |  |  |  |  |  |
-| Mining District | 4.5 |  |  |  |  |  |  |
-| Generator District | 7.2 |  |  |  |  |  |  |
-| City Districts | 48.6 |  |  |  |  |  |  |
-| Commanders |  |  |  |  |  | 10.5 |  |
-| Scientists |  |  |  |  |  | 17 |  |
-| Officials |  |  |  |  |  | 4 |  |
-| Planetary Deficits |  |  |  |  |  |  | 103.6 |
-| Trade Policy |  |  |  |  |  |  | 22.6 |
-| Pop Assemblers |  |  |  |  | 11 |  |  |
-| Politician Jobs |  |  |  | 22.7 |  |  |  |
-| Bureaucrat Jobs |  |  |  | 10.9 |  |  |  |
-| Metallurgist Jobs |  | 194.8 |  |  |  |  |  |
-| Culture Worker Jobs |  |  |  | 9.4 |  |  |  |
-| Entertainer Jobs |  |  |  | 5.2 |  |  |  |
-| Trader Jobs |  |  |  | 16.7 |  |  |  |
-| Healthcare Jobs |  |  |  | 2.1 |  |  |  |
-| Artisan Jobs |  | 93.4 |  |  |  |  |  |
-| Physicist Jobs |  |  |  | 9.6 |  |  | 6.4 |
-| Biologist Jobs |  |  |  | 9.6 |  |  | 6.4 |
-| Engineer Jobs |  |  |  | 9.6 |  |  | 6.4 |
-| Pops | 53 |  | 119.6 |  |  |  |  |
-| Worker Living Standards |  |  |  | 9.9 |  |  |  |
-| Specialist Living Standards |  |  |  | 41 |  |  |  |
-| Elite Living Standards |  |  |  | 9.5 |  |  |  |
-| **Total** | 579.5 | 288.2 | 146.6 | 156.3 | 36.5 | 31.5 | 269.5 |
+- Energy Credits 579.5: Mining Stations 130, Buildings 104.4, Pops 53, Starbases 50, City Districts 48.6, Components 42.2, Ships 38.6, Station Modules 28.2, Station Buildings 22.6, Research Stations 22, Megastructures 20, Generator District 7.2, Mining District 4.5, Clone Vats 3.6, Agriculture District 3.6, Observation Stations 1
+- Minerals 288.2: Metallurgist Jobs 194.8, Artisan Jobs 93.4
+- Food 146.6: Pops 119.6, Clone Vats 27
+- Consumer Goods 156.3: Specialist Living Standards 41, Politician Jobs 22.7, Trader Jobs 16.7, Bureaucrat Jobs 10.9, Worker Living Standards 9.9, Physicist Jobs 9.6, Biologist Jobs 9.6, Engineer Jobs 9.6, Elite Living Standards 9.5, Culture Worker Jobs 9.4, Entertainer Jobs 5.2, Healthcare Jobs 2.1
+- Alloys 36.5: Ships 17.6, Pop Assemblers 11, Components 7.9
+- Unity 31.5: Scientists 17, Commanders 10.5, Officials 4
+- Trade 269.5: Station Modules 124.1, Planetary Deficits 103.6, Trade Policy 22.6, Physicist Jobs 6.4, Biologist Jobs 6.4, Engineer Jobs 6.4
 
 ### Megastructure upkeep and construction
 
@@ -162,11 +110,10 @@ _Monthly amounts from the game files for your empire; you have no megastructure 
 - **Disabled Gateway** (Angetenar): It makes no resources; you keep it for what it does.
 - **Disabled Gateway** (Ijax): It makes no resources; you keep it for what it does.
 
-#### Arc Furnace in Meredith, stage by stage
+#### Arc Furnace in Meredith, stages still to build
 
 | Stage | Makes / month | Upkeep / month | Worth / month | Build cost | Pays back |
 |---|---|---|---:|---|---|
-| 1. Arc Furnace: Equatorial Band (built, current) | 36.1 Minerals | 20 Energy Credits | 16 | 500 Alloys, 500 Unity (360 days) | done |
 | 2. Arc Furnace: Borehole Pumps | 81.6 Minerals | 40 Energy Credits | 41.6 | 1000 Alloys, 1000 Unity (1080 days) | 13 years |
 | 3. Arc Furnace: Mohole Extractors [Alloy Forging] | 83.6 Alloys, 11.3 Minerals | 100 Energy Credits | 246 | 2000 Unity, 1500 Alloys (1080 days) | 2 years |
 | 4. Arc Furnace [Alloy Forging] | 140 Alloys, 15 Minerals | 125 Energy Credits | 449 | 4000 Unity, 2000 Alloys (1080 days) | 3 years |
@@ -249,6 +196,8 @@ Current research options:
 
 ## Planets (6)
 
+_Each colony's output, net a month, is in Economy › Colony production._
+
 ### Unity (Continental World, size 20): Empire Capital
 
 - System: Deneb | Pops: 7928 | Stability: 79.6 | Crime: 0
@@ -256,13 +205,10 @@ Current research options:
 - Housing: 7735 used of 10500 (2765 free)
 - Governor: Ben Cody (lvl 2)
 - Habitability: Human 100% (7542 pops), Robot 85% (386 pops)
-- Civilians: 0 | Unemployed: 0
-- Districts (max per type: not found in save):
+- Districts:
   - City District level 8: zones 3/3 slots; Government Zone [Planetary Capital, Commercial Zones, Medical Center, Administrative Offices, Ministry of Culture, Robot Assembly Plants]; Archives [Research Labs, Research Labs, Research Labs]; Commercial Nexus [Commercial Zones, Commercial Zones, Commercial Zones]
   - Generator District level 8: zones 1/1 slots; Energy Generation [Energy Grid, Voltaic Production Yard, Conductive Works Complex]
   - Mining District level 4: zones 1/1 slots; Mineral Extraction
-- Buildings (15): Planetary Capital, Commercial Zones, Medical Center, Administrative Offices, Ministry of Culture, Robot Assembly Plants, Research Labs, Research Labs, Research Labs, Commercial Zones, Commercial Zones, Commercial Zones, Energy Grid, Voltaic Production Yard, Conductive Works Complex
-- Construction queue: empty
 
 | Species | Stratum | Pops | Happiness |
 |---|---|---:|---:|
@@ -286,19 +232,6 @@ Current research options:
 | Medical Worker | 200 | 200 |
 | Roboticist | 100 | 100 |
 
-| Resource | Produces | Upkeep | Net |
-|---|---:|---:|---:|
-| Energy Credits | 282.5 | 64.8 | +217.6 |
-| Minerals | 67.1 | 0 | +67.1 |
-| Food | 0 | 75.4 | -75.4 |
-| Consumer Goods | 0 | 102.9 | -102.9 |
-| Alloys | 0 | 2.1 | -2.1 |
-| Unity | 63.3 | 0 | +63.3 |
-| Trade | 215.2 | 13.4 | +201.8 |
-| Physics Research | 18.5 | 0 | +18.5 |
-| Society Research | 18.5 | 0 | +18.5 |
-| Engineering Research | 18.5 | 0 | +18.5 |
-
 ### Unity I (Continental World, size 24): Forge World
 
 - System: Yval | Pops: 3996 | Stability: 64.6 | Crime: 0
@@ -306,11 +239,8 @@ Current research options:
 - Housing: 3314.5 used of 8500 (5185.5 free)
 - Governor: none
 - Habitability: Human 90% (2633 pops), Robot 75% (1363 pops)
-- Civilians: 0 | Unemployed: 0
-- Districts (max per type: not found in save):
+- Districts:
   - City District level 10: zones 3/3 slots; Government Zone [Planetary Capital, Robot Assembly Plants, Holo-Theatres]; Heavy Industry [Alloy Foundries, Alloy Foundries, Alloy Foundries]; Heavy Industry [Alloy Foundries, Alloy Foundries, Alloy Foundries]
-- Buildings (9): Planetary Capital, Robot Assembly Plants, Holo-Theatres, Alloy Foundries, Alloy Foundries, Alloy Foundries, Alloy Foundries, Alloy Foundries, Alloy Foundries
-- Construction queue: empty
 
 | Species | Stratum | Pops | Happiness |
 |---|---|---:|---:|
@@ -326,16 +256,6 @@ Current research options:
 | Enforcer | 200 | 200 |
 | Roboticist | 100 | 100 |
 
-| Resource | Produces | Upkeep | Net |
-|---|---:|---:|---:|
-| Energy Credits | 0 | 59.5 | -59.5 |
-| Minerals | 0 | 194.8 | -194.8 |
-| Food | 0 | 28.9 | -28.9 |
-| Consumer Goods | 0 | 27.5 | -27.5 |
-| Alloys | 144.3 | 1.8 | +142.5 |
-| Unity | 17.7 | 0 | +17.7 |
-| Trade | 9.2 | 0 | +9.2 |
-
 ### Unity II (Gaia World, size 22): Tech-World
 
 - System: Sethelbak | Pops: 652 | Stability: 84.2 | Crime: 0
@@ -343,11 +263,8 @@ Current research options:
 - Housing: 547.5 used of 1200 (652.5 free)
 - Governor: none
 - Habitability: Human 100% (443 pops), Robot 100% (209 pops)
-- Civilians: 0 | Unemployed: 0
-- Districts (max per type: not found in save):
+- Districts:
   - City District level 1: zones 2/3 slots; Government Zone [Reassembled Ship Shelter, Robot Assembly Plants]; Research Enclave [Research Labs, Research Labs]
-- Buildings (4): Reassembled Ship Shelter, Robot Assembly Plants, Research Labs, Research Labs
-- Construction queue: empty
 
 | Species | Stratum | Pops | Happiness |
 |---|---|---:|---:|
@@ -364,17 +281,6 @@ Current research options:
 | Roboticist | 100 | 100 |
 | Colonist | 84 | 200 |
 
-| Resource | Produces | Upkeep | Net |
-|---|---:|---:|---:|
-| Energy Credits | 0 | 13 | -13 |
-| Food | 1.5 | 4.4 | -3 |
-| Consumer Goods | 0 | 11.1 | -11.1 |
-| Alloys | 0 | 1.9 | -1.9 |
-| Trade | 1.4 | 5.8 | -4.5 |
-| Physics Research | 7.9 | 0 | +7.9 |
-| Society Research | 7.9 | 0 | +7.9 |
-| Engineering Research | 7.9 | 0 | +7.9 |
-
 ### Unity III (Continental World, size 17): Mining World
 
 - System: Estreon | Pops: 325 | Stability: 70 | Crime: 1.8
@@ -382,12 +288,9 @@ Current research options:
 - Housing: 324 used of 1600 (1276 free)
 - Governor: none
 - Habitability: Human 90% (323 pops), Robot 75% (2 pops)
-- Civilians: 0 | Unemployed: 0
-- Districts (max per type: not found in save):
+- Districts:
   - City District level 1: zones 1/3 slots; Government Zone [Reassembled Ship Shelter, Robot Assembly Plants]
   - Mining District level 1: zones 0/1 slots; no zones
-- Buildings (2): Reassembled Ship Shelter, Robot Assembly Plants
-- Construction queue: empty
 
 | Species | Stratum | Pops | Happiness |
 |---|---|---:|---:|
@@ -402,14 +305,6 @@ Current research options:
 | Odd Factory Worker | 100 | 100 |
 | Miner | 0 | 200 (limited to 0) |
 
-| Resource | Produces | Upkeep | Net |
-|---|---:|---:|---:|
-| Energy Credits | 0 | 8.1 | -8.1 |
-| Food | 1.7 | 3.6 | -1.9 |
-| Consumer Goods | 0 | 1.3 | -1.3 |
-| Alloys | 5.8 | 1.8 | +4 |
-| Trade | 0.8 | 0 | +0.8 |
-
 ### Unity IV (Continental World, size 16): Agri-World
 
 - System: Siabaulia | Pops: 645 | Stability: 74.9 | Crime: 0.7
@@ -417,12 +312,9 @@ Current research options:
 - Housing: 525 used of 2200 (1675 free)
 - Governor: none
 - Habitability: Human 90% (405 pops), Robot 75% (240 pops)
-- Civilians: 0 | Unemployed: 0
-- Districts (max per type: not found in save):
+- Districts:
   - City District level 1: zones 1/3 slots; Government Zone [Reassembled Ship Shelter, Robot Assembly Plants, Holo-Theatres, Clone Vats]
   - Agriculture District level 4: zones 1/1 slots; Agricultural Focus [Food Processing Facilities, Hydroponics Farms, Crop Development Hub]
-- Buildings (7): Reassembled Ship Shelter, Robot Assembly Plants, Holo-Theatres, Clone Vats, Food Processing Facilities, Hydroponics Farms, Crop Development Hub
-- Construction queue: empty
 
 | Species | Stratum | Pops | Happiness |
 |---|---|---:|---:|
@@ -437,16 +329,6 @@ Current research options:
 | Roboticist | 100 | 100 |
 | Colonist | 0 | 200 (limited to 0) |
 
-| Resource | Produces | Upkeep | Net |
-|---|---:|---:|---:|
-| Energy Credits | 0 | 22.8 | -22.8 |
-| Food | 34.8 | 17.9 | +16.9 |
-| Consumer Goods | 0 | 3.9 | -3.9 |
-| Alloys | 5.5 | 1.8 | +3.7 |
-| Unity | 1.2 | 0 | +1.2 |
-| Trade | 1.2 | 0 | +1.2 |
-| Society Research | 8 | 0 | +8 |
-
 ### Unity V (Continental World, size 13): Factory World
 
 - System: Nikomet | Pops: 2215 | Stability: 72.7 | Crime: 0.6
@@ -454,10 +336,8 @@ Current research options:
 - Housing: 1230.5 used of 5200 (3969.5 free)
 - Governor: none
 - Habitability: Robot 65% (1969 pops), Human 80% (246 pops)
-- Civilians: 0 | Unemployed: 0
-- Districts (max per type: not found in save):
+- Districts:
   - City District level 6: zones 3/3 slots; Government Zone [Planetary Administration, Robot Assembly Plants, Holo-Theatres, Clone Vats]; Civilian Industry [Civilian Industries, Civilian Industries, Civilian Industries]; Civilian Industry [Civilian Industries]
-- Buildings (8): Planetary Administration, Robot Assembly Plants, Holo-Theatres, Clone Vats, Civilian Industries, Civilian Industries, Civilian Industries, Civilian Industries
 - Construction queue, 1 at a time:
   1. Civilian Industries (planet building): 231.2 / 360 done, 128.8 base days left
   2. Civilian Industries (planet building): 0 / 360 done, 360 base days left
@@ -478,16 +358,6 @@ Current research options:
 | Roboticist | 100 | 100 |
 | Enforcer | 0 | 100 |
 
-| Resource | Produces | Upkeep | Net |
-|---|---:|---:|---:|
-| Energy Credits | 0 | 56.7 | -56.7 |
-| Minerals | 0 | 93.4 | -93.4 |
-| Food | 0 | 16.4 | -16.4 |
-| Consumer Goods | 94.2 | 9.6 | +84.6 |
-| Alloys | 0 | 1.6 | -1.6 |
-| Unity | 11.9 | 0 | +11.9 |
-| Trade | 1.1 | 0 | +1.1 |
-
 ## New worlds in your borders
 
 - Main species: Human (Continental Preference, ideal world: Continental World)
@@ -502,19 +372,14 @@ None.
 
 ### Terraform first (2)
 
-| World | System | Now | Can become | Habitability then | Cost | Status |
-|---|---|---|---|---|---|---|
-| Nemozi IV | Nemozi | Toxic World | Continental World | 90% | 10000 Energy Credits, 7200 days | needs Detox, Climate Restoration |
-| Nemozi IV | Nemozi | Toxic World | Tropical World | 70% | 10000 Energy Credits, 7200 days | needs Detox, Climate Restoration |
-| Hoeddim II | Hoeddim | Toxic World | Continental World | 90% | 10000 Energy Credits, 7200 days | needs Detox, Climate Restoration |
-| Hoeddim II | Hoeddim | Toxic World | Tropical World | 70% | 10000 Energy Credits, 7200 days | needs Detox, Climate Restoration |
+| World | System | Now | Best to become | Habitability then | Cost | Status | Also possible |
+|---|---|---|---|---|---|---|---|
+| Nemozi IV | Nemozi | Toxic World | Continental World | 90% | 10000 Energy Credits, 7200 days | needs Detox, Climate Restoration | Tropical World 70%, Ocean World 70% |
+| Hoeddim II | Hoeddim | Toxic World | Continental World | 90% | 10000 Energy Credits, 7200 days | needs Detox, Climate Restoration | Tropical World 70%, Ocean World 70% |
 
 ### Strongest worlds you could have (district slots × habitability)
 
-| World | System | As | District slots | Habitability | How |
-|---|---|---|---:|---|---|
-| Nemozi IV | Nemozi | Continental World | 19 | 90% | Terraform from Toxic World to Continental World (not yet possible) |
-| Hoeddim II | Hoeddim | Continental World | 19 | 90% | Terraform from Toxic World to Continental World (not yet possible) |
+Strongest first: Nemozi IV as Continental World (19 slots × 90%, not yet possible); Hoeddim II as Continental World (19 slots × 90%, not yet possible).
 
 ## People
 
@@ -625,8 +490,6 @@ _Every source in the game files that raises your pops' attraction to your govern
 | CNS Gobannus | Construction Ship | Vrittaka | 1 Construction Ship | none | automate: build orbital station |
 | CNS Pilgrim | Science Ship | Vrittaka | 1 Science Ship | Sophie Pelletier (lvl 3) | automate: excavate archaeological site |
 
-Stations (not fleets): Mining Station x130, Observation Post x1, Research Station x22, Starbase x35
-
 ## Starbases (8 upgraded, 27 outposts)
 
 | System | Level | Modules | Buildings | Defense platforms |
@@ -682,13 +545,10 @@ Outposts (27): Yval, Durbatur, Nemozi, Laback, Sethelbak, Epsilon Cygni, Arbatra
 
 _Who would fight follows the game's own call-to-arms rules: federation members, defensive pacts, guarantees, overlords and subjects whose agreements say they join. Federation associates stay out. Your side: you and subjects bound to join your wars._
 
-- **Rukkari Consciousness**: They fight Rukkari Consciousness (5671, Target); United Nations of Earth (3660, Overlord of Rukkari Consciousness); Great Uva-Xavani Coalition (3321, Defensive Pact with United Nations of Earth); Vhelnid Commonwealth (728, Vassal under United Nations of Earth); Xanid Suzerainty (2347, Vassal under United Nations of Earth); Tortoka Foundation (3660, Defensive Pact with Great Uva-Xavani Coalition) (total 19387). Your side: Commonwealth of Man (7853, You) (total 7853), they outgun you 2.5×.
-- **United Nations of Earth**: They fight United Nations of Earth (3660, Target); Great Uva-Xavani Coalition (3321, Defensive Pact with United Nations of Earth); Vhelnid Commonwealth (728, Vassal under United Nations of Earth); Rukkari Consciousness (5671, Vassal under United Nations of Earth); Xanid Suzerainty (2347, Vassal under United Nations of Earth); Tortoka Foundation (3660, Defensive Pact with Great Uva-Xavani Coalition) (total 19387). Your side: Commonwealth of Man (7853, You) (total 7853), they outgun you 2.5×.
+- **Rukkari Consciousness, United Nations of Earth, Xanid Suzerainty, Vhelnid Commonwealth** (the same side, whichever of them you declare on): They fight Rukkari Consciousness (5671); United Nations of Earth (3660, Overlord of Rukkari Consciousness); Great Uva-Xavani Coalition (3321, Defensive Pact with United Nations of Earth); Vhelnid Commonwealth (728, Vassal under United Nations of Earth); Xanid Suzerainty (2347, Vassal under United Nations of Earth); Tortoka Foundation (3660, Defensive Pact with Great Uva-Xavani Coalition) (total 19387). Your side: Commonwealth of Man (7853, You) (total 7853), they outgun you 2.5×.
 - **United Mireesh Hegemony**: They fight United Mireesh Hegemony (3118, Target) (total 3118). Your side: Commonwealth of Man (7853, You) (total 7853), you outgun them 2.5×.
 - **Saiiban Accord**: They fight Saiiban Accord (3072, Target) (total 3072). Your side: Commonwealth of Man (7853, You) (total 7853), you outgun them 2.6×.
 - **Republican Diri Planets**: They fight Republican Diri Planets (2415, Target) (total 2415). Your side: Commonwealth of Man (7853, You) (total 7853), you outgun them 3.3×.
-- **Xanid Suzerainty**: They fight Xanid Suzerainty (2347, Target); United Nations of Earth (3660, Overlord of Xanid Suzerainty); Great Uva-Xavani Coalition (3321, Defensive Pact with United Nations of Earth); Vhelnid Commonwealth (728, Vassal under United Nations of Earth); Rukkari Consciousness (5671, Vassal under United Nations of Earth); Tortoka Foundation (3660, Defensive Pact with Great Uva-Xavani Coalition) (total 19387). Your side: Commonwealth of Man (7853, You) (total 7853), they outgun you 2.5×.
-- **Vhelnid Commonwealth**: They fight Vhelnid Commonwealth (728, Target); United Nations of Earth (3660, Overlord of Vhelnid Commonwealth); Great Uva-Xavani Coalition (3321, Defensive Pact with United Nations of Earth); Rukkari Consciousness (5671, Vassal under United Nations of Earth); Xanid Suzerainty (2347, Vassal under United Nations of Earth); Tortoka Foundation (3660, Defensive Pact with Great Uva-Xavani Coalition) (total 19387). Your side: Commonwealth of Man (7853, You) (total 7853), they outgun you 2.5×.
 - **Sathweer Vestige**: They fight Sathweer Vestige (327094, Target) (total 327094). Your side: Commonwealth of Man (7853, You) (total 7853), they outgun you 41.7×.
 
 ### Species and climate preference

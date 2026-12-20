@@ -305,7 +305,7 @@
   // in the brief's own order (the game setup always comes with the empire summary)
   const SECTIONS = [
     {key: 'economy', name: 'Economy', desc: 'Resources, budget, colony output, policies'},
-    {key: 'megastructures', name: 'Megastructures', desc: 'Yours stage by stage, what to build next'},
+    {key: 'megastructures', name: 'Megastructures', desc: 'Yours and their next stages, what to build next'},
     {key: 'research', name: 'Research', desc: 'Your real cost and time left, options, traditions'},
     {key: 'planets', name: 'Planets', desc: 'Pops, jobs, districts, production'},
     {key: 'colonization', name: 'New worlds', desc: 'Worlds to settle or terraform'},
