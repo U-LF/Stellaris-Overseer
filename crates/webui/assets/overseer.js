@@ -314,7 +314,6 @@
     on(ev, cb) { subs[ev].add(cb); return () => subs[ev].delete(cb); },
     saves: () => getJSON('/api/saves'),
     selectSave, selectEmpire, exportText, copyText, SECTIONS, updateStatus, updateAct,
-    exportNote: 'The empire summary is always included. Fields follow export.toml.',
     start: poll,
     // helpers
     num, short, signed, clamp, pct, esc, named, NOT_FOUND,

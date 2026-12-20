@@ -2,6 +2,8 @@
 
 pub mod config;
 pub mod empires;
+pub mod intel;
+pub mod sizes;
 pub use stellaris_techtree::mods;
 pub mod markdown;
 mod markdown_world;
@@ -48,14 +50,41 @@ pub(crate) fn years_months(total_months: i64) -> String {
 
 /// Renders the export in the requested format.
 pub fn render(snap: &Snapshot, game: &GameData, cfg: &ExportConfig, format: Format) -> String {
-    let mut report = build(snap, game, cfg);
-    match format {
-        Format::Markdown => markdown::render(&report, cfg),
+    render_report(build(snap, game, cfg), cfg, format, &Brief::default())
+}
+
+/// What a brief asks for beyond `export.toml`'s options: which other empires it tells
+/// about, and which of your colonies it lists.
+#[derive(Debug, Clone, Default)]
+pub struct Brief {
+    pub others: intel::Others,
+    /// Colony ids to list (`None`: every colony).
+    pub colonies: Option<Vec<u64>>,
+}
+
+/// Renders a report built with `cfg` (see [`build`]) as a brief.
+pub fn render_report(mut report: Report, cfg: &ExportConfig, format: Format, b: &Brief) -> String {
+    if let (Some(ids), Some(pl)) = (&b.colonies, report.planets.as_mut()) {
+        pl.retain(|p| ids.contains(&p.colony_id));
+    }
+    let mut cfg = cfg.clone();
+    if b.others != intel::Others::All {
+        // the game shows no empire you haven't met
+        cfg.empires.include_unmet = false;
+    }
+    let (hidden, with) = intel::limit(&mut report, b.others);
+    let text = match format {
+        Format::Markdown => markdown::render(&report, &cfg),
         Format::Json => {
-            trim_for_brief(&mut report, cfg);
+            trim_for_brief(&mut report, &cfg);
             // compact: the brief is pasted into chats, and indentation doubles its size
             serde_json::to_string(&report).expect("report serialises") + "\n"
         }
+    };
+    if hidden.is_empty() {
+        text
+    } else {
+        intel::scrub(&text, &hidden, with)
     }
 }
 
@@ -146,11 +175,86 @@ fn trim_for_brief(r: &mut Report, cfg: &ExportConfig) {
             }
         }
     }
+    // the rest of the brief's switches, as the Markdown honours them (each only takes
+    // something out when it is off, so the defaults change nothing)
+    if let Some(e) = &mut r.economy {
+        if !cfg.economy.show_budget_breakdown {
+            e.income_sources = None;
+            e.expense_sources = None;
+        }
+    }
+    if let Some(rs) = &mut r.research {
+        for a in &mut rs.areas {
+            if !cfg.research.show_options {
+                a.options.clear();
+            }
+            if !cfg.research.show_queue {
+                a.queued_after.clear();
+            }
+        }
+        if !cfg.research.show_stored_points {
+            rs.stored_points.clear();
+        }
+    }
+    if let Some(pl) = &mut r.planets {
+        let po = &cfg.planets;
+        for p in pl {
+            if !po.show_habitability {
+                p.species.clear();
+            }
+            if !po.show_districts {
+                p.districts.clear();
+            }
+            if !po.show_buildings {
+                p.buildings.clear();
+            }
+            if !po.show_construction {
+                p.construction.clear();
+            }
+            if !po.show_pop_groups {
+                p.pop_groups.clear();
+            }
+            if !po.show_jobs {
+                p.jobs.clear();
+            }
+            if !po.show_production {
+                p.production = None;
+            }
+        }
+    }
+    if let Some(fl) = &mut r.fleets {
+        let fo = &cfg.fleets;
+        if !fo.show_military {
+            fl.military.clear();
+        }
+        if !fo.show_civilian {
+            fl.civilian.clear();
+        }
+        if !fo.show_orders {
+            for f in fl.military.iter_mut().chain(fl.civilian.iter_mut()) {
+                f.order = None;
+                f.order_raw = None;
+            }
+        }
+        if !fo.show_stations_summary {
+            fl.stations.clear();
+        }
+    }
+    if let Some(sb) = &mut r.starbases {
+        if !cfg.starbases.show_construction {
+            for s in &mut sb.starbases {
+                s.construction.clear();
+            }
+        }
+    }
     if let Some(c) = &mut r.colonization {
         let max = cfg.colonization.max_rows.max(1);
         c.targets.truncate(max);
         c.terraform.truncate(max);
         c.best.truncate(max);
+        if !cfg.colonization.show_settle {
+            c.targets.clear();
+        }
         if !cfg.colonization.show_terraform {
             c.terraform.clear();
         }

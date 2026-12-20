@@ -567,64 +567,66 @@ pub(crate) fn colonization(
     let _ = writeln!(o, "- Habitability is your species' value there as the game works it out: traits, world type, the planet's own modifiers and your empire's bonuses{bonus}. It matches what the game records on your colonies.");
     let _ = writeln!(o);
 
-    let open: Vec<_> = c.targets.iter().filter(|t| !t.pre_ftl).collect();
-    let natives: Vec<_> = c.targets.iter().filter(|t| t.pre_ftl).collect();
-    let _ = writeln!(o, "### You can settle now ({})", open.len());
-    let _ = writeln!(o);
-    if open.is_empty() {
-        let _ = writeln!(o, "None.");
-    } else {
-        let _ = writeln!(o, "| World | System | Type | Size | District slots | Habitability | Blockers and modifiers | Features |");
-        let _ = writeln!(o, "|---|---|---|---:|---:|---|---|---|");
-        for t in open.iter().take(max) {
-            let hab = pct(t.habitability);
-            let mut bm: Vec<String> = t
-                .blockers
+    if cfg.colonization.show_settle {
+        let open: Vec<_> = c.targets.iter().filter(|t| !t.pre_ftl).collect();
+        let natives: Vec<_> = c.targets.iter().filter(|t| t.pre_ftl).collect();
+        let _ = writeln!(o, "### You can settle now ({})", open.len());
+        let _ = writeln!(o);
+        if open.is_empty() {
+            let _ = writeln!(o, "None.");
+        } else {
+            let _ = writeln!(o, "| World | System | Type | Size | District slots | Habitability | Blockers and modifiers | Features |");
+            let _ = writeln!(o, "|---|---|---|---:|---:|---|---|---|");
+            for t in open.iter().take(max) {
+                let hab = pct(t.habitability);
+                let mut bm: Vec<String> = t
+                    .blockers
+                    .iter()
+                    .map(|x| format!("blocker: {}", x.name))
+                    .collect();
+                bm.extend(t.modifiers.iter().map(|x| x.name.clone()));
+                let _ = writeln!(
+                    o,
+                    "| {} | {} | {} | {} | {} | {} | {} | {} |",
+                    cell(&t.name),
+                    cell(t.system.as_deref().unwrap_or("-")),
+                    cell(&t.class.name),
+                    t.size.map(|s| s.to_string()).unwrap_or_else(|| "-".into()),
+                    t.district_slots,
+                    hab,
+                    cell(&if bm.is_empty() {
+                        "-".into()
+                    } else {
+                        bm.join(", ")
+                    }),
+                    cell(&counted(t.features.iter().map(|x| x.name.as_str())))
+                );
+            }
+            if open.len() > max {
+                let _ = writeln!(o, "\n_{} more not listed._", open.len() - max);
+            }
+        }
+        if !natives.is_empty() {
+            let _ = writeln!(o);
+            let list: Vec<String> = natives
                 .iter()
-                .map(|x| format!("blocker: {}", x.name))
+                .map(|t| {
+                    format!(
+                        "{} ({}, {})",
+                        t.name,
+                        t.class.name,
+                        t.system.as_deref().unwrap_or("-")
+                    )
+                })
                 .collect();
-            bm.extend(t.modifiers.iter().map(|x| x.name.clone()));
             let _ = writeln!(
                 o,
-                "| {} | {} | {} | {} | {} | {} | {} | {} |",
-                cell(&t.name),
-                cell(t.system.as_deref().unwrap_or("-")),
-                cell(&t.class.name),
-                t.size.map(|s| s.to_string()).unwrap_or_else(|| "-".into()),
-                t.district_slots,
-                hab,
-                cell(&if bm.is_empty() {
-                    "-".into()
-                } else {
-                    bm.join(", ")
-                }),
-                cell(&counted(t.features.iter().map(|x| x.name.as_str())))
+                "- Home to pre-FTL natives, so it cannot be settled: {}",
+                list.join("; ")
             );
         }
-        if open.len() > max {
-            let _ = writeln!(o, "\n_{} more not listed._", open.len() - max);
-        }
-    }
-    if !natives.is_empty() {
         let _ = writeln!(o);
-        let list: Vec<String> = natives
-            .iter()
-            .map(|t| {
-                format!(
-                    "{} ({}, {})",
-                    t.name,
-                    t.class.name,
-                    t.system.as_deref().unwrap_or("-")
-                )
-            })
-            .collect();
-        let _ = writeln!(
-            o,
-            "- Home to pre-FTL natives, so it cannot be settled: {}",
-            list.join("; ")
-        );
     }
-    let _ = writeln!(o);
 
     if cfg.colonization.show_terraform && !c.terraform.is_empty() {
         let _ = writeln!(o, "### Terraform first ({})", c.terraform.len());
@@ -704,9 +706,19 @@ pub(crate) fn colonization(
 
 // ---------------------------------------------------------------- empires
 
+/// A fleet figure, or the game's word for it when a brief keeps to your intel.
+fn power_or(p: f64, word: &Option<String>) -> String {
+    word.clone().unwrap_or_else(|| num(p))
+}
+
+/// A card's field your intel on it doesn't reach.
+fn locked(c: &EmpireCard, what: &str) -> bool {
+    c.locked.iter().any(|l| l == what)
+}
+
 fn joiners(v: &[Joiner]) -> String {
     v.iter()
-        .map(|j| format!("{} ({}, {})", j.name, num(j.power), j.reason))
+        .map(|j| format!("{} ({}, {})", j.name, power_or(j.power, &j.word), j.reason))
         .collect::<Vec<_>>()
         .join("; ")
 }
@@ -740,7 +752,7 @@ pub(crate) fn empires(o: &mut String, e: &EmpiresSection, cfg: &ExportConfig) {
     let y = &e.you;
     let _ = writeln!(
         o,
-        "- You: fleet power {}{}, {} {}{}. Met {} of {} empires.",
+        "- You: fleet power {}{}, {} {}{}. Met {}{} empires.",
         y.power.map(num).unwrap_or_else(|| "-".into()),
         y.power_rank
             .map(|r| format!(" (#{r} in the galaxy)"))
@@ -755,10 +767,19 @@ pub(crate) fn empires(o: &mut String, e: &EmpiresSection, cfg: &ExportConfig) {
             .map(|p| format!(", {} pops", num(p)))
             .unwrap_or_default(),
         e.met,
-        e.listed
+        // how many there are in all is not something your empire knows
+        if e.limited {
+            String::new()
+        } else {
+            format!(" of {}", e.listed)
+        }
     );
     let _ = writeln!(o, "- Fleet power counts warships only, as the game does; starbases and defence platforms are not in it.");
+    if e.groups.is_empty() && e.listed > 0 {
+        let _ = writeln!(o, "- Other empires are left out of this brief.");
+    }
     let _ = writeln!(o);
+    let mut noted = false;
     for g in &e.groups {
         let list: Vec<&EmpireCard> = g
             .empires
@@ -775,7 +796,7 @@ pub(crate) fn empires(o: &mut String, e: &EmpiresSection, cfg: &ExportConfig) {
             "| Empire | Government | Fleet power | Warships | Colonies | Pops | Relation |"
         );
         let _ = writeln!(o, "|---|---|---:|---:|---:|---:|---|");
-        for c in list {
+        for c in list.iter().copied() {
             let gov = [
                 c.authority.as_ref().map(|x| x.name.clone()),
                 Some(
@@ -791,18 +812,37 @@ pub(crate) fn empires(o: &mut String, e: &EmpiresSection, cfg: &ExportConfig) {
             .flatten()
             .collect::<Vec<_>>()
             .join("; ");
+            let q = |what: &str, v: String| if locked(c, what) { "?".to_string() } else { v };
             let _ = writeln!(
                 o,
                 "| {}{} | {} | {} | {} | {} | {} | {} |",
                 cell(&c.name),
                 if c.met { "" } else { " (not met)" },
-                cell(if gov.is_empty() { "-" } else { &gov }),
-                c.power.map(num).unwrap_or_else(|| "-".into()),
-                c.warships,
-                c.colonies,
-                c.pops.map(num).unwrap_or_else(|| "-".into()),
+                cell(&q(
+                    "government, ethics and species",
+                    if gov.is_empty() {
+                        "-".into()
+                    } else {
+                        gov.clone()
+                    }
+                )),
+                c.power
+                    .map(num)
+                    .or_else(|| c.power_word.clone())
+                    .unwrap_or_else(|| "-".into()),
+                q("ships and designs", c.warships.to_string()),
+                q("colonies", c.colonies.to_string()),
+                q(
+                    "pops and economy",
+                    c.pops.map(num).unwrap_or_else(|| "-".into())
+                ),
                 cell(&relation(c))
             );
+        }
+        if !noted && list.iter().any(|c| !c.locked.is_empty()) {
+            noted = true;
+            let _ = writeln!(o);
+            let _ = writeln!(o, "_As far as your intel on each empire goes: ? is beyond it, and a fleet whose exact power is beyond it is in the game's words against yours (Pathetic, Inferior, Equivalent, Superior, Overwhelming, or Unknown)._");
         }
         let _ = writeln!(o);
     }
@@ -837,7 +877,7 @@ pub(crate) fn empires(o: &mut String, e: &EmpiresSection, cfg: &ExportConfig) {
                 o,
                 "- **{}** (fleet power {}): president {}; members {}{}",
                 f.name,
-                num(f.total_power),
+                power_or(f.total_power, &f.power_word),
                 f.president
                     .as_ref()
                     .map(|p| p.name.clone())
@@ -870,7 +910,7 @@ pub(crate) fn empires(o: &mut String, e: &EmpiresSection, cfg: &ExportConfig) {
         for w in wars {
             let side = |v: &[crate::empires::WarSide]| {
                 v.iter()
-                    .map(|s| format!("{} ({}, {})", s.name, num(s.power), s.call))
+                    .map(|s| format!("{} ({}, {})", s.name, power_or(s.power, &s.word), s.call))
                     .collect::<Vec<_>>()
                     .join("; ")
             };
@@ -882,10 +922,10 @@ pub(crate) fn empires(o: &mut String, e: &EmpiresSection, cfg: &ExportConfig) {
                 w.start_date.as_deref().map(|d| format!(", since {d}")).unwrap_or_default(),
                 w.goal.as_deref().map(|g| format!(", goal {g}")).unwrap_or_default(),
                 side(&w.attackers),
-                num(w.attacker_power),
+                power_or(w.attacker_power, &w.attacker_word),
                 ex(w.attacker_exhaustion),
                 side(&w.defenders),
-                num(w.defender_power),
+                power_or(w.defender_power, &w.defender_word),
                 ex(w.defender_exhaustion),
                 if w.involves_you { ". YOU ARE IN THIS WAR" } else { "" }
             );
@@ -913,7 +953,7 @@ pub(crate) fn empires(o: &mut String, e: &EmpiresSection, cfg: &ExportConfig) {
             t.push_str(&format!(
                 "They fight {} (total {}). ",
                 joiners(&w.enemies),
-                num(w.enemy_power)
+                power_or(w.enemy_power, &w.enemy_word)
             ));
             if !w.stays_out.is_empty() {
                 t.push_str(&format!("Stay out: {}. ", joiners(&w.stays_out)));
@@ -921,9 +961,9 @@ pub(crate) fn empires(o: &mut String, e: &EmpiresSection, cfg: &ExportConfig) {
             t.push_str(&format!(
                 "Your side: {} (total {})",
                 joiners(&w.allies),
-                num(w.ally_power)
+                power_or(w.ally_power, &w.ally_word)
             ));
-            if w.enemy_power > 0.0 {
+            if w.enemy_power > 0.0 && w.enemy_word.is_none() && w.ally_word.is_none() {
                 let ratio = w.ally_power / w.enemy_power;
                 t.push_str(&format!(
                     ", {}",
@@ -985,6 +1025,10 @@ pub(crate) fn empires(o: &mut String, e: &EmpiresSection, cfg: &ExportConfig) {
                 .join(", ")
         };
         for c in &all {
+            if locked(c, "pops and economy") && c.classes.is_empty() && c.top_colonies.is_empty() {
+                let _ = writeln!(o, "- **{}**: beyond your intel", c.name);
+                continue;
+            }
             let worlds: Vec<String> = c
                 .classes
                 .iter()

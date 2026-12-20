@@ -104,18 +104,33 @@ Its foot shows your version and how updates arrive.
 
 ![Copy brief](screenshots/copy-brief.png)
 
-**Copy brief** (or the `export` [command](configuration.md#commands)) copies your empire's state as one document, Markdown or JSON, that you can paste into any AI chat or keep for yourself. Pick the sections; [`export.toml`](configuration.md#the-status-brief) controls the detail. In order:
+**Copy brief** (or the `export` [command](configuration.md#commands)) copies your empire's state as one document, Markdown or JSON, that you can paste into any AI chat or keep for yourself.
 
-1. **Header and game setup**: empire, date, every galaxy setting and the DLC in use (always included).
-2. **Economy**: stockpiles, monthly income and spending by source, net production per colony, policies and edicts.
-3. **Megastructures**: yours with output, upkeep, value and the next stage's gain; what to build next with caps and best sites; what's still locked.
-4. **Research**: research per month per area, current research with its cost for you and time left, offered techs, dangerous techs and why, traditions.
-5. **Planets**: every colony, including pops being purged.
-6. **New worlds**: what to settle, what to terraform first, the strongest worlds you could have.
-7. **Fleets** and **Starbases**.
-8. **Empires**: everyone you've met, federations, wars, who would fight on each side if you declared war on each one, species.
+**Start from a starting point.** Across the top: **Everything**, **Economy**, **War**, **Expansion**, or **Custom** for your own last picks. If you change something by hand and it ends up matching a starting point, that one lights up again.
 
-Markdown is the compact choice for chats (about 80,000 characters for a late-game empire). JSON holds the same content, compact on one line, for tools.
+**Then pick the parts.** Each section is a column you can switch on or off, by click or with `1`–`8`, and each part inside it has its own switch, with its size in characters beside it:
+
+| Section | Parts you can pick |
+|---|---|
+| **Empire summary** | Always in: empire, government, ethics, civics, origin. Game setup is optional. |
+| **Needs attention** | The overview's alerts: critical and serious only, plus warnings, or plus notes as well. |
+| **Economy** | Resources are always in. Empire size and capacity, budget by source, megastructure upkeep, colony output, policies and edicts. |
+| **Planets** | Which colonies to include. For each one: habitability, districts, buildings, construction, pops by species, jobs, empty unlimited jobs, production. Worlds to settle, worlds to terraform first, the strongest worlds you could have. |
+| **Megastructures** | Yours stage by stage, what to build next, what's locked, best places. |
+| **Military** | Military fleets, civilian fleets, their orders, station count. Your starbases, outposts as rows, starbase construction. |
+| **Empires** | Everyone you've met is always in. War check, federations, wars, species; their economies, their ship designs and empires you haven't met are off unless you switch them on. |
+| **Research** | Each area is always in. Options on offer, the queue, stored points, traditions, every tech researched. |
+| **Galaxy map** | The area: your space, near you (1, 2, 3 or 5 jumps) or the whole galaxy. Then the parts: hyperlanes and borders, wormholes and gates, starbases, resources by system, and each verdict the map gives (who to fortify against, moves, what's coming, the defence plan, politics and blocs, megastructures, monsters). |
+
+**Other empires** in the footer works like the same switch in wire control, and starts from it each time you open the window:
+
+- **Everything** shows what the save knows.
+- **Your intel** keeps to what your empire knows: empires you haven't met are named "Unidentified empire", and anything beyond your intel on an empire is a "?", or the game's own word for a fleet (Inferior, Equivalent and so on).
+- **None** leaves other empires out. They become "Hidden empire" wherever they'd come up, even in the map and in war names.
+
+The footer shows how big the brief is, in characters and roughly in tokens, so you can check it fits the chat you're pasting into. **Preview** (`P`) shows exactly what gets copied. `M` and `J` switch between Markdown and JSON, and `Enter` copies.
+
+The switches start from [`export.toml`](configuration.md#the-status-brief), and the window remembers your choices.
 
 ## Updates
 

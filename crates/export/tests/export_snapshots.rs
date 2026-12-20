@@ -375,3 +375,175 @@ fn habitability_matches_the_save() {
         assert!(wrong.is_empty(), "{name}: {wrong:?}");
     }
 }
+
+/// A brief with other empires as far as your intel goes, or left out.
+fn brief(name: &str, others: stellaris_export::intel::Others, format: Format) -> Option<String> {
+    let g = game()?;
+    let cfg = ExportConfig::default();
+    let r = stellaris_export::build(&snap(name), g, &cfg);
+    let b = stellaris_export::Brief {
+        others,
+        colonies: None,
+    };
+    Some(stellaris_export::render_report(r, &cfg, format, &b))
+}
+
+#[test]
+fn intel_brief_keeps_to_what_you_know() {
+    use stellaris_export::intel::Others;
+    let Some(g) = game() else { return };
+    let full = stellaris_export::build(&snap(MID), g, &ExportConfig::default());
+    let e = full.empires.as_ref().unwrap();
+    let others: Vec<_> = e.groups.iter().flat_map(|x| x.empires.iter()).collect();
+    let met: Vec<&str> = others
+        .iter()
+        .filter(|c| c.met)
+        .map(|c| c.name.as_str())
+        .collect();
+    // (marauder clans can share a name: one you have met keeps it)
+    let unmet: Vec<&str> = others
+        .iter()
+        .filter(|c| !c.met && !met.contains(&c.name.as_str()))
+        .map(|c| c.name.as_str())
+        .collect();
+    assert!(!met.is_empty(), "the mid save has empires you have met");
+    let md = brief(MID, Others::Intel, Format::Markdown).unwrap();
+    if let Ok(p) = std::env::var("BRIEF_DUMP") {
+        std::fs::write(format!("{p}/intel.md"), &md).unwrap();
+    }
+    for n in &unmet {
+        assert!(!md.contains(n), "unmet {n} named in the intel brief");
+    }
+    assert!(met.iter().any(|n| md.contains(n)), "met empires stay named");
+    // fleets you can only see in words are worded, and never as made-up numbers
+    let low: Vec<_> = others
+        .iter()
+        .filter(|c| c.met && c.intel.unwrap_or(0) < 90 && c.power.unwrap_or(0.0) > 0.0)
+        .collect();
+    if let Some(c) = low.first() {
+        let row = md
+            .lines()
+            .find(|l| l.starts_with(&format!("| {} |", c.name)))
+            .unwrap_or_else(|| panic!("{} has a row", c.name));
+        let exact = format!("{}", c.power.unwrap().round());
+        assert!(!row.contains(&exact), "{row} shows exact power {exact}");
+    }
+    // the rest of the brief is the same as the full one
+    let all = brief(MID, Others::All, Format::Markdown).unwrap();
+    if let Ok(p) = std::env::var("BRIEF_DUMP") {
+        std::fs::write(format!("{p}/all.md"), &all).unwrap();
+    }
+    // (only unmet empires' names are taken out, e.g. who holds a megastructure site)
+    let cut = |t: &str| t.split("## Empires").next().unwrap().to_string();
+    let mut names: Vec<String> = unmet.iter().map(|n| n.to_string()).collect();
+    names.sort_by_key(|n| std::cmp::Reverse(n.len()));
+    assert_eq!(
+        cut(&md),
+        stellaris_export::intel::scrub(&cut(&all), &names, "an unidentified empire")
+    );
+    assert_eq!(
+        all,
+        render(MID, &ExportConfig::default(), Format::Markdown).unwrap()
+    );
+
+    let js = brief(MID, Others::Intel, Format::Json).unwrap();
+    for n in &unmet {
+        assert!(!js.contains(n), "unmet {n} named in the intel JSON");
+    }
+    serde_json::from_str::<serde_json::Value>(&js).expect("intel JSON parses");
+}
+
+#[test]
+fn hidden_brief_names_no_other_empire() {
+    use stellaris_export::intel::Others;
+    let Some(g) = game() else { return };
+    let full = stellaris_export::build(&snap(MID), g, &ExportConfig::default());
+    let e = full.empires.as_ref().unwrap();
+    let md = brief(MID, Others::Hidden, Format::Markdown).unwrap();
+    if let Ok(p) = std::env::var("BRIEF_DUMP") {
+        std::fs::write(format!("{p}/hidden.md"), &md).unwrap();
+    }
+    for c in e.groups.iter().flat_map(|x| x.empires.iter()) {
+        assert!(
+            !md.contains(&c.name),
+            "{} named with other empires hidden",
+            c.name
+        );
+    }
+    assert!(md.contains("Other empires are left out of this brief."));
+    assert!(md.contains(&e.you.name));
+    let js = brief(MID, Others::Hidden, Format::Json).unwrap();
+    let v: serde_json::Value = serde_json::from_str(&js).unwrap();
+    assert_eq!(v["empires"]["groups"].as_array().map(|a| a.len()), Some(0));
+}
+
+#[test]
+fn sizes_add_up_to_the_brief() {
+    use stellaris_export::intel::Others;
+    let Some(g) = game() else { return };
+    let s = snap(MID);
+    let t = std::time::Instant::now();
+    let z = stellaris_export::sizes::sizes(
+        &s,
+        g,
+        &ExportConfig::default(),
+        Format::Markdown,
+        &stellaris_export::Brief::default(),
+    );
+    eprintln!("sizes took {:?}", t.elapsed());
+    if let Ok(p) = std::env::var("BRIEF_DUMP") {
+        std::fs::write(
+            format!("{p}/sizes.json"),
+            serde_json::to_string_pretty(&z).unwrap(),
+        )
+        .unwrap();
+    }
+    // every part that is on by default is in the default brief, so the sections add up
+    let full = render(MID, &ExportConfig::default(), Format::Markdown).unwrap();
+    assert!(z.base > 0 && z.sections["economy"] > 1000);
+    assert!(z.parts["planets.show_jobs"] > 0 && z.parts["fleets.show_orders"] > 0);
+    assert!(
+        z.parts["research.show_researched_list"] > 0,
+        "off by default, still measured"
+    );
+    assert!(z.parts["sections.traditions"] > 0);
+    assert_eq!(z.colonies.len(), 6);
+    let cols: usize = z.colonies.iter().map(|c| c.size).sum();
+    assert!(cols <= z.sections["planets"] && cols * 10 > z.sections["planets"] * 9);
+    // the usual sections add up to the usual brief
+    let sum: usize = [
+        "game_setup",
+        "economy",
+        "research",
+        "planets",
+        "colonization",
+        "megastructures",
+        "fleets",
+        "starbases",
+        "empires",
+    ]
+    .iter()
+    .map(|k| z.sections[*k])
+    .sum();
+    // (within 1%: a few notes depend on which sections are in)
+    let d = (z.base + sum).abs_diff(full.len());
+    assert!(
+        d * 100 < full.len(),
+        "sections {} vs brief {}",
+        z.base + sum,
+        full.len()
+    );
+    // with other empires hidden, the empires you haven't met can't be added
+    let h = stellaris_export::sizes::sizes(
+        &s,
+        g,
+        &ExportConfig::default(),
+        Format::Markdown,
+        &stellaris_export::Brief {
+            others: Others::Hidden,
+            colonies: None,
+        },
+    );
+    assert_eq!(h.parts["empires.include_unmet"], 0);
+    assert!(h.sections["empires"] < z.sections["empires"]);
+}

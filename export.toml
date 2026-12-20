@@ -59,6 +59,7 @@ show_places = true       # best places for the ones that need a particular place
 
 [colonization]
 max_rows = 10            # most worlds per list
+show_settle = true       # worlds you can settle now
 show_terraform = true
 show_best = true
 

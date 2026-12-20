@@ -21,11 +21,6 @@
   const S = MF.S = {
     view: null, st: null, status: A.status(),
     res: LS.res || 'energy', planet: null, overlay: null, ptab: LS.ptab === 'new' ? 'new' : 'colonies',
-    // a saved pick keeps its choices; sections added since then start ticked
-    copySel: new Set(Array.isArray(LS.copySel)
-      ? LS.copySel.concat(A.SECTIONS.map(s => s.key).filter(k => !(LS.copyKnown || ['economy', 'research', 'planets', 'fleets', 'starbases']).includes(k)))
-      : A.SECTIONS.map(s => s.key)),
-    copyFmt: LS.copyFmt === 'json' ? 'json' : 'md',
     stale: new Set(VIEWS.map(v => v[0]))
   };
 
@@ -421,61 +416,9 @@
   const winTitle = (kick, title, sub, extra) => `<div class="wt"><span class="kick">${esc(kick)}</span><b>${title}</b>${sub ? `<span class="wsub">${sub}</span>` : ''}<span class="wx">${extra || ''}<button data-close title="Close (Esc)"><kbd>ESC</kbd> CLOSE</button></span></div>`;
   MF.winTitle = winTitle;
 
-  // ---- Copy brief
-  let copyText = '', copyReq = 0;
-  const GO_IDLE = `${H.g('copy')}COPY <kbd>ENTER</kbd>`;
-  function renderCopy() {
-    const w = $('#w-copy');
-    w.innerHTML = `${winTitle('TRANSMIT', 'COPY BRIEF', 'EMPIRE STATUS → CLIPBOARD')}
-      <div class="wb">
-        <div class="sub">INCLUDE<span class="r"><kbd>1</kbd>–<kbd>${A.SECTIONS.length}</kbd> toggle</span></div>
-        <div class="secs" id="cpSecs"></div>
-        <div class="fmt"><span class="lab">FORMAT</span><div class="seg" id="cpFmt"><button data-fmt="md"><kbd>M</kbd> MARKDOWN</button><button data-fmt="json"><kbd>J</kbd> JSON</button></div></div>
-        <div class="sizeln" id="cpSize"></div>
-        <details class="prev" id="cpPrev"><summary>PREVIEW <kbd>P</kbd></summary><pre class="pv" id="cpPre"></pre></details>
-      </div>
-      <div class="wf"><p class="note">${esc(A.exportNote)}</p><button class="go-btn" id="cpGo" data-autofocus>${GO_IDLE}</button></div>`;
-    paintCopyControls();
-    w.querySelector('#cpSecs').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (b) toggleSec(b.dataset.sec); });
-    w.querySelector('#cpFmt').addEventListener('click', e => { const b = e.target.closest('[data-fmt]'); if (b) setFmt(b.dataset.fmt); });
-    w.querySelector('#cpGo').addEventListener('click', doCopy);
-  }
-  function paintCopyControls() {
-    const w = $('#w-copy');
-    w.querySelector('#cpSecs').innerHTML = A.SECTIONS.map((s, i) => {
-      const on = S.copySel.has(s.key);
-      return `<button class="sec ${on ? '' : 'off'}" data-sec="${s.key}" role="checkbox" aria-checked="${on}"><kbd>${i + 1}</kbd><span class="bx">${on ? H.g('check') : ''}</span><b>${esc(s.name.toUpperCase())}</b><span>${esc(s.desc)}</span></button>`;
-    }).join('');
-    $$('#cpFmt button', w).forEach(b => { const on = b.dataset.fmt === S.copyFmt; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  }
-  function toggleSec(k) { S.copySel.has(k) ? S.copySel.delete(k) : S.copySel.add(k); LS.copySel = [...S.copySel]; LS.copyKnown = A.SECTIONS.map(s => s.key); saveLS(); paintCopyControls(); refreshCopy(); }
-  function setFmt(f) { S.copyFmt = f; LS.copyFmt = f; saveLS(); paintCopyControls(); refreshCopy(); }
-  async function refreshCopy() {
-    const sel = A.SECTIONS.map(s => s.key).filter(k => S.copySel.has(k));
-    const go = $('#cpGo'), size = $('#cpSize'), pre = $('#cpPre');
-    if (!go) return;
-    go.classList.remove('done'); go.innerHTML = GO_IDLE;
-    if (!sel.length) { copyText = ''; go.disabled = true; size.innerHTML = `${H.lv('warning')}<span>PICK AT LEAST ONE SECTION</span>`; pre.textContent = ''; return; }
-    const id = ++copyReq;
-    go.disabled = true; size.innerHTML = `<span>SETTING TYPE…</span>`;
-    try {
-      const text = await A.exportText(sel, S.copyFmt);
-      if (id !== copyReq) return;
-      copyText = text; go.disabled = false;
-      size.innerHTML = `<b>${text.length.toLocaleString('en-US')}</b><span class="lab">CHARACTERS<br>READY</span><span class="r">${S.copyFmt === 'md' ? 'MARKDOWN' : 'JSON'} · ${sel.length} OF ${A.SECTIONS.length} SECTIONS<br>+ EMPIRE SUMMARY</span>`;
-      pre.textContent = text.length > 8000 ? text.slice(0, 8000) + '\n…' : text;
-    } catch (err) {
-      if (id !== copyReq) return;
-      size.innerHTML = `${H.lv('critical')}<span>${esc('COULD NOT PREPARE THE EXPORT: ' + err.message)}</span>`;
-    }
-  }
-  async function doCopy() {
-    if (!copyText) return;
-    await A.copyText(copyText);
-    const go = $('#cpGo');
-    if (go) { go.classList.add('done'); go.innerHTML = `${H.g('check')}COPIED ${copyText.length.toLocaleString('en-US')} CHARACTERS`; }
-    MF.toast(`Brief copied · ${copyText.length.toLocaleString('en-US')} characters · paste it into any AI chat`);
-  }
+  // ---- Copy brief: the window lives in brief.js
+  const renderCopy = () => MF.brief && MF.brief.render();
+  const refreshCopy = () => MF.brief && MF.brief.refresh();
 
   // ---- manual: keys and marks only
   function renderHelp() {
@@ -537,11 +480,7 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     // overlay keys
     if (S.overlay === 'copy' && !inField) {
-      if (/^[1-9]$/.test(e.key) && A.SECTIONS[+e.key - 1]) { e.preventDefault(); toggleSec(A.SECTIONS[+e.key - 1].key); return; }
-      if (e.key === 'm' || e.key === 'M') { e.preventDefault(); setFmt('md'); return; }
-      if (e.key === 'j' || e.key === 'J') { e.preventDefault(); setFmt('json'); return; }
-      if (e.key === 'p' || e.key === 'P') { e.preventDefault(); const d = $('#cpPrev'); d.open = !d.open; return; }
-      if (e.key === 'Enter' && !t.closest('button:not(#cpGo)')) { e.preventDefault(); doCopy(); return; }
+      if (MF.brief && MF.brief.key(e, t)) { e.preventDefault(); return; }
       if (e.key.length === 1) { e.preventDefault(); return; }
       return;
     }

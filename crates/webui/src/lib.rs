@@ -93,6 +93,11 @@ const ASSETS: &[(&str, &str, &str)] = &[
         "text/javascript; charset=utf-8",
         include_str!("../assets/empires.js"),
     ),
+    (
+        "brief.js",
+        "text/javascript; charset=utf-8",
+        include_str!("../assets/brief.js"),
+    ),
 ];
 
 /// Export sections the copy dialog offers.
@@ -1094,6 +1099,115 @@ fn handle(app: &Arc<App>, mut req: tiny_http::Request, port: u16) -> Result<()> 
             };
             send(req, 200, ctype, text)
         }
+        // The copy window's brief: `{format, view, cfg, colonies}`, where `cfg` holds only
+        // the options that differ from export.toml (same names and groups), `view` is
+        // all | intel | off for other empires, and `colonies` lists colony ids (all when
+        // left out).
+        (Post, "/api/export") => {
+            let mut body = String::new();
+            req.as_reader().take(64 * 1024).read_to_string(&mut body)?;
+            let v: Value = match serde_json::from_str(&body) {
+                Ok(v) => v,
+                Err(e) => {
+                    return send(
+                        req,
+                        400,
+                        "text/plain; charset=utf-8",
+                        format!("bad request: {e}"),
+                    )
+                }
+            };
+            let format: Format = match v
+                .get("format")
+                .and_then(Value::as_str)
+                .unwrap_or("md")
+                .parse()
+            {
+                Ok(f) => f,
+                Err(e) => return send(req, 400, "text/plain; charset=utf-8", e),
+            };
+            let others: stellaris_export::intel::Others = match v
+                .get("view")
+                .and_then(Value::as_str)
+                .unwrap_or("all")
+                .parse()
+            {
+                Ok(o) => o,
+                Err(e) => return send(req, 400, "text/plain; charset=utf-8", e),
+            };
+            let colonies = match v.get("colonies") {
+                None | Some(Value::Null) => None,
+                Some(Value::Array(a)) => Some(a.iter().filter_map(Value::as_u64).collect()),
+                Some(_) => {
+                    return send(
+                        req,
+                        400,
+                        "text/plain; charset=utf-8",
+                        "colonies must be a list of ids",
+                    )
+                }
+            };
+            let Some(b) = app.lock().bundle.clone() else {
+                return send(req, 503, "text/plain; charset=utf-8", "no save loaded yet");
+            };
+            let mut base = serde_json::to_value(&b.export_cfg).unwrap_or(Value::Null);
+            if let Some(over) = v.get("cfg") {
+                merge_json(&mut base, over);
+            }
+            let cfg: stellaris_export::ExportConfig = match serde_json::from_value(base) {
+                Ok(c) => c,
+                Err(e) => {
+                    return send(
+                        req,
+                        400,
+                        "text/plain; charset=utf-8",
+                        format!("bad options: {e}"),
+                    )
+                }
+            };
+            let report = stellaris_export::build(&b.snap, &b.game, &cfg);
+            let brief = stellaris_export::Brief { others, colonies };
+            let text = stellaris_export::render_report(report, &cfg, format, &brief);
+            let ctype = if format == Format::Json {
+                "application/json; charset=utf-8"
+            } else {
+                "text/markdown; charset=utf-8"
+            };
+            send(req, 200, ctype, text)
+        }
+        // What each part of the copy window's brief adds: `{format, view}`.
+        (Post, "/api/export/sizes") => {
+            let mut body = String::new();
+            req.as_reader().take(4 * 1024).read_to_string(&mut body)?;
+            let v: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
+            let format: Format = match v
+                .get("format")
+                .and_then(Value::as_str)
+                .unwrap_or("md")
+                .parse()
+            {
+                Ok(f) => f,
+                Err(e) => return send(req, 400, "text/plain; charset=utf-8", e),
+            };
+            let others: stellaris_export::intel::Others = match v
+                .get("view")
+                .and_then(Value::as_str)
+                .unwrap_or("all")
+                .parse()
+            {
+                Ok(o) => o,
+                Err(e) => return send(req, 400, "text/plain; charset=utf-8", e),
+            };
+            let Some(b) = app.lock().bundle.clone() else {
+                return send(req, 503, "text/plain; charset=utf-8", "no save loaded yet");
+            };
+            let brief = stellaris_export::Brief {
+                others,
+                colonies: None,
+            };
+            let z = stellaris_export::sizes::sizes(&b.snap, &b.game, &b.export_cfg, format, &brief);
+            send_json(req, 200, &serde_json::to_value(&z).unwrap_or(Value::Null))
+        }
         (Get, "/api/saves") => {
             let pinned = app.lock().pinned.clone();
             let saves: Vec<Value> = find_saves(&app.cfg.save_dirs)
@@ -1207,6 +1321,23 @@ fn handle(app: &Arc<App>, mut req: tiny_http::Request, port: u16) -> Result<()> 
         }
         (Get, "/favicon.ico") => send(req, 204, "image/x-icon", Vec::new()),
         _ => send(req, 404, "text/plain; charset=utf-8", "not found"),
+    }
+}
+
+/// Lays `over` onto `base`: objects merge key by key, anything else replaces.
+fn merge_json(base: &mut Value, over: &Value) {
+    match (base, over) {
+        (Value::Object(b), Value::Object(o)) => {
+            for (k, v) in o {
+                match b.get_mut(k) {
+                    Some(bv) if bv.is_object() && v.is_object() => merge_json(bv, v),
+                    _ => {
+                        b.insert(k.clone(), v.clone());
+                    }
+                }
+            }
+        }
+        (b, o) => *b = o.clone(),
     }
 }
 

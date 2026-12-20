@@ -43,6 +43,9 @@ pub struct EmpiresSection {
     /// How many listed countries the player has met.
     pub met: usize,
     pub listed: usize,
+    /// Set when a brief keeps to your intel or leaves other empires out.
+    #[serde(skip)]
+    pub limited: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -376,6 +379,14 @@ pub struct EmpireCard {
     pub at_war_with_you: bool,
     /// Who fights if you declare war on them (only for countries war can be declared on).
     pub war: Option<WarPreview>,
+    /// The game's word for its fleet against yours ("Superior"; "Unknown" when even that is
+    /// beyond your intel): set, with `power` empty, when a brief keeps to your intel.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub power_word: Option<String>,
+    /// What your intel on it doesn't reach (government, colonies, pops, ...), when a brief
+    /// keeps to your intel; those fields are left empty.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub locked: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -385,6 +396,10 @@ pub struct Joiner {
     pub power: f64,
     /// Why they join, in plain words.
     pub reason: String,
+    /// The game's word for its fleet when a brief keeps to your intel and the exact figure
+    /// is beyond it (`power` is then 0).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub word: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -403,6 +418,12 @@ pub struct WarPreview {
     /// defenders' subjects that pledged Secret Fealty to you.
     pub allies: Vec<Joiner>,
     pub ally_power: f64,
+    /// The sides' fleets in the game's words, when a brief keeps to your intel and a
+    /// figure on that side is beyond it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub enemy_word: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ally_word: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -412,6 +433,8 @@ pub struct WarSide {
     /// How they came in (primary, defensive pact, subject...).
     pub call: String,
     pub power: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub word: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -427,6 +450,10 @@ pub struct WarCard {
     pub attacker_exhaustion: Option<f64>,
     pub defender_exhaustion: Option<f64>,
     pub involves_you: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub attacker_word: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub defender_word: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -437,6 +464,8 @@ pub struct FederationCard {
     pub members: Vec<Ref>,
     pub associates: Vec<Ref>,
     pub total_power: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub power_word: Option<String>,
 }
 
 /// Group key and display kind of a country type.
@@ -1082,6 +1111,7 @@ pub fn empires(snap: &Snapshot, game: &GameData) -> Option<EmpiresSection> {
                 name: name(*c),
                 power: power(*c),
                 reason: why.clone(),
+                word: None,
             };
             let enemies: Vec<Joiner> = sure.iter().map(joiner).collect();
             let stays_out: Vec<Joiner> = links
@@ -1098,6 +1128,7 @@ pub fn empires(snap: &Snapshot, game: &GameData) -> Option<EmpiresSection> {
                 name: name(player),
                 power: power(player),
                 reason: "You".into(),
+                word: None,
             }];
             for (s, jow) in links.subjects.get(&player).into_iter().flatten() {
                 if (jow == "offensive" || jow == "all") && !sure_ids.contains(s) {
@@ -1106,6 +1137,7 @@ pub fn empires(snap: &Snapshot, game: &GameData) -> Option<EmpiresSection> {
                         name: name(*s),
                         power: power(*s),
                         reason: say("CALLED_BY_OVERLORD", player, Some(*s)),
+                        word: None,
                     });
                 }
             }
@@ -1118,6 +1150,8 @@ pub fn empires(snap: &Snapshot, game: &GameData) -> Option<EmpiresSection> {
                 stays_out,
                 notes,
                 allies,
+                enemy_word: None,
+                ally_word: None,
             }
         });
 
@@ -1181,6 +1215,8 @@ pub fn empires(snap: &Snapshot, game: &GameData) -> Option<EmpiresSection> {
             ties,
             at_war_with_you: at_war.contains(&id),
             war,
+            power_word: None,
+            locked: Vec::new(),
         }
     };
 
@@ -1257,6 +1293,7 @@ pub fn empires(snap: &Snapshot, game: &GameData) -> Option<EmpiresSection> {
                             p.country.0,
                         ),
                         power: power(p.country.0),
+                        word: None,
                     })
                     .collect()
             };
@@ -1284,6 +1321,8 @@ pub fn empires(snap: &Snapshot, game: &GameData) -> Option<EmpiresSection> {
                     .map(|g| game.loc.display_any(&[&format!("war_goal_{g}"), g])),
                 attacker_exhaustion: w.attacker_exhaustion,
                 defender_exhaustion: w.defender_exhaustion,
+                attacker_word: None,
+                defender_word: None,
             }
         })
         .collect();
@@ -1303,6 +1342,7 @@ pub fn empires(snap: &Snapshot, game: &GameData) -> Option<EmpiresSection> {
                 members: f.members.iter().map(r).collect(),
                 associates: f.associates.iter().map(r).collect(),
                 total_power: f.members.iter().map(|m| power(m.0)).sum(),
+                power_word: None,
             }
         })
         .collect();
@@ -1314,5 +1354,6 @@ pub fn empires(snap: &Snapshot, game: &GameData) -> Option<EmpiresSection> {
         federations,
         met,
         listed,
+        limited: false,
     })
 }

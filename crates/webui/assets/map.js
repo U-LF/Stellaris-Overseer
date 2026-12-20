@@ -24,9 +24,23 @@
     return X.data;
   }))(X.mode()));
   X.loadedMode = () => loadedMode;
+  /* the galaxy as another "Other empires" setting shows it, for Copy brief: the map's own data
+     when that is the one asked for, else fetched and kept apart from the view's */
+  let views = {};
+  X.loadView = m => {
+    const st = MF.S.st;   // a galaxy is only good for the save it came from
+    if (m === loadedMode && X.data && X.data._for === st) return Promise.resolve(X.data);
+    if (views[m] && views[m].st === st) return views[m].p;
+    const v = views[m] = {st, p: fetch('/api/map' + (m === 'all' ? '' : '?view=' + m), {cache: 'no-store'}).then(r => r.json()).then(d => {
+      if (!d || d.error) throw new Error(d && d.error || 'No map data');
+      return Object.assign(prep(d, true), {_for: st});
+    }).catch(e => { if (views[m] === v) delete views[m]; throw e; })};
+    return v.p;
+  };
   /* a new save: drop the old galaxy, the next visit to the map fetches the new one */
-  X.reset = () => { loading = null; X.data = null; X.err = null; };
-  function prep(d) {
+  X.reset = () => { loading = null; X.data = null; X.err = null; views = {}; };
+  function prep(d, apart) {
+    d._for = MF.S.st;
     X.ME = String(d.me_id != null ? d.me_id : (d.you && d.you.id) || '0');
     d.sys = new Map(d.systems.map(s => [s.id, s]));
     d.byName = new Map(d.systems.map(s => [s.n, s.id]));
@@ -75,7 +89,7 @@
       for (const [r, v] of Object.entries(mg.makes)) m[r] = (m[r] || 0) + v;
     }
     d.resName = new Map(d.res.map(r => [r.key, r.name]));
-    X.data = d;
+    if (!apart) X.data = d;
     return d;
   }
   X.empName = o => o == null ? 'Unclaimed' : X.isMe(o) ? 'You' : (X.data.empires[String(o)] || {}).name || 'Unknown';

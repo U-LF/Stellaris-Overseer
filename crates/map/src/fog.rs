@@ -34,10 +34,8 @@ use stellaris_export::Report;
 use stellaris_save::extract::galaxy::Galaxy;
 use stellaris_save::Snapshot;
 
-/// The name an empire goes by before you meet it.
-pub const UNMET: &str = "Unidentified empire";
-/// The name every other empire goes by when you choose to hide them.
-pub const HIDDEN: &str = "Hidden empire";
+/// The names an empire goes by before you meet it, and when you choose to hide them.
+pub use stellaris_export::intel::{HIDDEN, UNMET};
 
 /// Which galaxy the map is built from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -76,55 +74,10 @@ pub enum Known {
     Unknown,
 }
 
-/// The game's words for a fleet against yours (`RELATIVE_POWER_*`), the share of yours
-/// each is taken as when a number is needed, and what each means.
-const WORDS: [(f64, &str, f64, &str); 5] = [
-    (2.5, "Overwhelming", 3.0, "far stronger than yours"),
-    (1.5, "Superior", 2.0, "stronger than yours"),
-    (1.0 / 1.5, "Equivalent", 1.0, "about as strong as yours"),
-    (1.0 / 2.5, "Inferior", 0.5, "weaker than yours"),
-    (0.0, "Pathetic", 0.2, "much weaker than yours"),
-];
-
-/// The word for a fleet `ratio` times yours: superior from 1.5×, overwhelming from 2.5×,
-/// and the same steps below (as the Empires view words it).
-fn word_for(ratio: f64) -> (&'static str, f64) {
-    let i = if ratio >= WORDS[0].0 {
-        0
-    } else if ratio >= WORDS[1].0 {
-        1
-    } else if ratio > WORDS[2].0 {
-        2
-    } else if ratio > WORDS[3].0 {
-        3
-    } else {
-        4
-    };
-    (WORDS[i].1, WORDS[i].2)
-}
-
-/// What the words mean, for the verdicts' sentences.
-pub fn meaning(word: &str) -> &'static str {
-    WORDS
-        .iter()
-        .find(|w| w.1 == word)
-        .map(|w| w.3)
-        .unwrap_or("unknown")
-}
-
-/// Intel needed for each level of a category (`common/intel_levels`).
-const GOV: [i64; 4] = [10, 40, 70, 99];
-const DIP: [i64; 4] = [20, 50, 80, 99];
-const ECO: [i64; 4] = [30, 60, 90, 99];
-const MIL: [i64; 4] = [30, 60, 90, 99];
-
-fn level(v: i64, at: &[i64; 4]) -> u8 {
-    at.iter().filter(|&&t| v >= t).count() as u8
-}
-
-/// Intel needed to see a fleet in the game's words, and exactly.
-pub const NEED_WORD: i64 = 30;
-pub const NEED_EXACT: i64 = 90;
+// The game's intel levels and fleet words live with the brief's, so the map, the Empires
+// view's brief and this agree.
+use stellaris_export::intel::{level, word_for, DIP, ECO, GOV, MIL};
+pub use stellaris_export::intel::{meaning, NEED_EXACT, NEED_WORD};
 
 #[derive(Debug, Clone)]
 pub struct Fog {

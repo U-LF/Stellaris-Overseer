@@ -32,7 +32,7 @@ Plan megastructures, find worlds to settle, check who would fight a war, read th
 - **Galaxy map:** threats, chokepoints, wars and the blocs that would fight together, megastructures worth taking, space creatures and what hurts them.
 - **Research and tech tree:** real cost and time for your empire, what each tech unlocks, and why some aren't available.
 - **Your intel only:** show other empires only as far as your intel reaches in-game, or hide them.
-- **Status brief:** copy your empire's state as text to paste into any AI chat.
+- **Status brief:** copy your empire's state as text to paste into any AI chat, picking exactly which sections and parts go in, the map included, and how much of other empires it shows.
 - **One-click updates** from inside the app.
 
 | | |

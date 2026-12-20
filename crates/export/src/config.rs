@@ -204,6 +204,8 @@ impl Default for MegaOpts {
 pub struct ColonizationOpts {
     /// Most worlds listed per list (settle now, terraform, best).
     pub max_rows: usize,
+    /// Worlds you can settle now.
+    pub show_settle: bool,
     pub show_terraform: bool,
     pub show_best: bool,
 }
@@ -212,6 +214,7 @@ impl Default for ColonizationOpts {
     fn default() -> Self {
         Self {
             max_rows: 10,
+            show_settle: true,
             show_terraform: true,
             show_best: true,
         }
