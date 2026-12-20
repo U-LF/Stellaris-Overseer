@@ -479,6 +479,36 @@ class Tidying(unittest.TestCase):
         self.assertEqual(g.tidy_notes("### Features\n- Features\n"), "### 🚀 Features\n- Features\n")
 
 
+class NoDashes(unittest.TestCase):
+    def test_dashes_between_words_go(self):
+        cases = {
+            '- **Megastructures**: Tracks megastructures across the galaxy\u2014including Dyson Swarm stages'
+            '\u2014and rates each one.':
+                '- **Megastructures**: Tracks megastructures across the galaxy, including Dyson Swarm stages, '
+                'and rates each one.',
+            '- **Galaxy map** \u2014 see the whole galaxy.': '- **Galaxy map**: see the whole galaxy.',
+            '- **Galaxy map** - see the whole galaxy.': '- **Galaxy map**: see the whole galaxy.',
+            '- Wars end in 5\u201310 years.': '- Wars end in 5 to 10 years.',
+            '- Groups empires that fight together\u2014federations, pacts and guarantees\u2014inside one border.':
+                '- Groups empires that fight together (federations, pacts and guarantees) inside one border.',
+            '- Pick Day \u2013 or Blackout \u2013 in wire control.': '- Pick Day, or Blackout, in wire control.',
+            '- Shows the Earth\u2013Mars route.': '- Shows the Earth-Mars route.',
+            '- Old way -- new way.': '- Old way, new way.',
+            '- Clear (\u2014 mostly) and done\u2014.': '- Clear (mostly) and done.',
+            '- Front-line and before-and-after views (#2)': '- Front-line and before-and-after views (#2)',
+            '* Starred bullet \u2014 kept': '* Starred bullet, kept',
+            '### \U0001f41e Bug Fixes': '### \U0001f41e Bug Fixes',
+        }
+        for given, wanted in cases.items():
+            self.assertEqual(g.no_dashes_line(given), wanted, given)
+
+    def test_whole_notes_keep_their_lines(self):
+        notes = "### \U0001f680 Features\n- **A**: one\u2014two.\n\n### \U0001f6e0\ufe0f Improvements\n- **B**: three."
+        self.assertEqual(g.no_dashes(notes),
+                         "### \U0001f680 Features\n- **A**: one, two.\n\n### \U0001f6e0\ufe0f Improvements\n- **B**: three.")
+        self.assertNotRegex(g.no_dashes(notes), '[\u2014\u2013]')
+
+
 class Credits(unittest.TestCase):
     def test_outside_pull_requests_are_credited_even_when_left_out(self):
         commits = [

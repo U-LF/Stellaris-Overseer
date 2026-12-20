@@ -582,7 +582,7 @@ def earlier_notes(since, count=3):
                                            stderr=subprocess.DEVNULL, timeout=30).decode('utf-8', errors='ignore')
         except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
             continue
-        body = tidy_notes(body)
+        body = no_dashes(tidy_notes(body))
         if body:
             out.append(f"{tag}:\n{body.strip()}")
     return shorten('\n\n'.join(out), EARLIER_BUDGET)
@@ -634,6 +634,8 @@ RULES = """RULES:
   sentences: "- **Galaxy map**: ...".
 - Leave out changes players would never notice, and changes to documentation or setup instructions alone.
 - Keep a pull request number such as (#2) at the end of the bullet it belongs to.
+- Never use a dash between words or parts of a sentence: no em dash, no en dash, no spaced hyphen. Use a comma,
+  a colon, brackets, "to" for a range, or a new sentence. Hyphenated words such as "front-line" are fine.
 - Use exactly these headings, in this order, and only the ones with bullets under them:
   ### 🚀 Features
   ### 🐞 Bug Fixes
@@ -955,6 +957,36 @@ def tidy_notes(text):
     return body + '\n'
 
 
+DASH = '\u2014\u2013\u2012\u2015'   # em, en, figure and horizontal bar dashes
+
+
+def no_dashes_line(line):
+    """One line of notes without dashes between words: a bold name's dash becomes a colon, a number
+    range "to", an unspaced en dash in a compound a hyphen, a pair of dashes around a list brackets,
+    and any other dash (spaced hyphens and "--" too) a comma. A list marker at the start is kept."""
+    m = re.match(r'(\s*[-*+]\s+)?(.*)$', line)
+    lead, rest = m.group(1) or '', m.group(2)
+    rest = re.sub(rf'^\s*[{DASH}]+\s*', '', rest)
+    rest = re.sub(rf'(\*\*[^*]+\*\*|__[^_]+__)\s*(?:[{DASH}]|--|\s-)\s*', r'\1: ', rest)
+    rest = re.sub(rf'(\d)\s*[{DASH}]\s*(\d)', r'\1 to \2', rest)
+    rest = re.sub(r'(?<=[A-Za-z])\u2013(?=[A-Za-z])', '-', rest)
+    # a list between two dashes would blur into the sentence as commas: "fight together (a, b and c) inside"
+    rest = re.sub(rf'\s*[{DASH}]\s*([^{DASH}]*?,[^{DASH}]*?)\s*[{DASH}]\s*(?=\w)', r' (\1) ', rest)
+    rest = re.sub(rf'\s*(?:[{DASH}]+|(?<=\S)--(?=\S)|\s--?\s)\s*', ', ', rest)
+    rest = re.sub(r',\s*([,.;:!?)])', r'\1', rest)
+    rest = re.sub(r'\(\s*,\s*', '(', rest)
+    rest = re.sub(r'^\s*,\s*', '', rest)
+    rest = re.sub(r'[ \t]{2,}', ' ', rest).rstrip(' ,')
+    return lead + rest
+
+
+def no_dashes(text):
+    """Notes without the dashes models like to write between words, line by line."""
+    if not text:
+        return text
+    return '\n'.join(no_dashes_line(line) for line in text.split('\n'))
+
+
 def tidy_summary(text):
     """A part's summary, without code fences and capped in length; None when empty."""
     if not text or not text.strip():
@@ -1122,6 +1154,7 @@ def generate_notes(since=None, release_tag=None, api_key=None, repo=None, client
     else:
         print("[INFO] Falling back to rule-based filtering logic.")
         body = fallback_notes(processed)
+    body = no_dashes(body)
 
     notes = f"## 📦 Release ({release_date()})\n\n"
     notes += (body.rstrip() + "\n") if body.strip() else "No major application changes in this release.\n"
