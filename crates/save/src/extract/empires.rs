@@ -125,6 +125,19 @@ pub struct DesignCount {
     /// Component template keys fitted on this growth stage: every
     /// `section.component.template` (repeats kept) then each `required_component`.
     pub components: Vec<String>,
+    /// The actual designs under this name and hull, for pricing the ships (not
+    /// written out): designs that share a name can carry different parts.
+    #[serde(skip)]
+    pub builds: Vec<DesignBuild>,
+}
+
+/// Ships of one design at one growth stage: how many, the section templates
+/// (`section.template`) and the parts (as in [`DesignCount::components`]).
+#[derive(Debug, Clone, Default)]
+pub struct DesignBuild {
+    pub count: usize,
+    pub sections: Vec<String>,
+    pub components: Vec<String>,
 }
 
 #[derive(Debug, Clone, serde::Serialize)]
@@ -205,10 +218,28 @@ pub struct WarParty {
     pub caller: Option<CountryId>,
 }
 
-/// A design's name, then per growth stage its ship size and fitted components.
-type DesignInfo = (Option<NameTemplate>, Vec<String>, Vec<Vec<String>>);
-/// A design's name, how many ships use it and the components they carry.
-type DesignTally = (Option<NameTemplate>, usize, Vec<String>);
+/// A design's name, then per growth stage its ship size, fitted components and sections.
+type DesignInfo = (
+    Option<NameTemplate>,
+    Vec<String>,
+    Vec<Vec<String>>,
+    Vec<Vec<String>>,
+);
+/// A design's name, how many ships use it, the components they carry, and each
+/// actual design (id, growth stage) under it.
+type DesignTally = (
+    Option<NameTemplate>,
+    usize,
+    Vec<String>,
+    BTreeMap<(u64, usize), DesignBuild>,
+);
+
+fn stage_sections(st: &Block) -> Vec<String> {
+    st.get_all("section")
+        .filter_map(Node::as_block)
+        .filter_map(|sec| sec.string("template"))
+        .collect()
+}
 
 fn stage_components(st: &Block) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
@@ -545,9 +576,10 @@ fn empire(
                     .map(|st| st.string("ship_size").unwrap_or_default())
                     .collect();
                 let comps = stages.iter().map(|st| stage_components(st)).collect();
-                slot.insert((name, sizes, comps));
+                let secs = stages.iter().map(|st| stage_sections(st)).collect();
+                slot.insert((name, sizes, comps, secs));
             }
-            let (name, sizes, comps) = &design_names[&d];
+            let (name, sizes, comps, secs) = &design_names[&d];
             let size = sizes
                 .get(stage)
                 .or_else(|| sizes.first())
@@ -561,20 +593,37 @@ fn empire(
                 .or_else(|| comps.first())
                 .cloned()
                 .unwrap_or_default();
-            designs
+            let sections = secs
+                .get(stage)
+                .or_else(|| secs.first())
+                .cloned()
+                .unwrap_or_default();
+            let tally = designs
                 .entry((label, size))
-                .or_insert_with(|| (name.clone(), 0, fitted))
-                .1 += 1;
+                .or_insert_with(|| (name.clone(), 0, fitted.clone(), BTreeMap::new()));
+            tally.1 += 1;
+            tally
+                .3
+                .entry((d, stage))
+                .or_insert_with(|| DesignBuild {
+                    sections,
+                    components: fitted,
+                    ..Default::default()
+                })
+                .count += 1;
         }
     }
     let mut designs: Vec<DesignCount> = designs
         .into_iter()
-        .map(|((_, size), (name, count, components))| DesignCount {
-            name,
-            size,
-            count,
-            components,
-        })
+        .map(
+            |((_, size), (name, count, components, builds))| DesignCount {
+                name,
+                size,
+                count,
+                components,
+                builds: builds.into_values().collect(),
+            },
+        )
         .collect();
     designs.sort_by(|a, b| b.count.cmp(&a.count));
 

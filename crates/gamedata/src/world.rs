@@ -61,6 +61,26 @@ pub struct WorldDefs {
     /// `common/ship_sizes`: (`ship_evasion_add`, `ship_evasion_mult`) of each hull.
     #[serde(default)]
     pub ship_size_evasion: BTreeMap<String, (f64, f64)>,
+    /// `common/ship_sizes`: each hull's `resources.logistics.trade`, the trade a
+    /// month one ship of it costs in neutral space (none docked, half in your own
+    /// space, double in enemy space: the `LOGISTIC_FLEET_UPKEEP_*_MULT` defines).
+    #[serde(default)]
+    pub ship_size_logistics: BTreeMap<String, f64>,
+    /// `common/ship_sizes`: each hull's `size_multiplier`, the naval capacity one
+    /// ship of it takes.
+    #[serde(default)]
+    pub ship_size_naval: BTreeMap<String, f64>,
+    /// `common/section_templates`: what each ship section costs to build
+    /// (`resources.cost`), by section `key`, for an empire without bio ships.
+    #[serde(default)]
+    pub section_cost: BTreeMap<String, BTreeMap<String, f64>>,
+    /// The same for an empire that flies bio ships, where it differs.
+    #[serde(default)]
+    pub section_cost_bio: BTreeMap<String, BTreeMap<String, f64>>,
+    /// `common/ship_sizes` with `ship_category = bio_ship`: the hulls of an
+    /// empire that uses bio ships (`country_uses_bio_ships`).
+    #[serde(default)]
+    pub ship_size_bio: std::collections::BTreeSet<String>,
 }
 
 /// One `common/country_types` entry, as far as the map needs it.
@@ -148,6 +168,13 @@ pub struct ComponentDef {
     /// `modifier` / `ship_modifier`: `ship_evasion_add` and `ship_evasion_mult`.
     #[serde(default)]
     pub evasion: (f64, f64),
+    /// `resources.cost`: what one costs to build, by resource, for an empire
+    /// without bio ships.
+    #[serde(default)]
+    pub cost: BTreeMap<String, f64>,
+    /// The same for an empire that flies bio ships, when it differs.
+    #[serde(default)]
+    pub cost_bio: Option<BTreeMap<String, f64>>,
 }
 
 /// A weapon's numbers: one shot's damage, its multipliers against each layer and
@@ -565,9 +592,14 @@ impl WorldDefs {
                         }
                     }
                 }
+                let cost = build_cost(b, &local, false);
+                let bio = build_cost(b, &local, true);
+                let cost_bio = (bio != cost).then_some(bio);
                 w.components.insert(
                     key,
                     ComponentDef {
+                        cost,
+                        cost_bio,
                         role: role.into(),
                         size: b.string("size"),
                         set,
@@ -599,6 +631,35 @@ impl WorldDefs {
                     }
                 }
                 w.ship_size_evasion.insert(key.to_string(), ev);
+                if let Some(v) = b
+                    .block("resources")
+                    .and_then(|r| r.block("logistics"))
+                    .and_then(|l| l.str("trade"))
+                    .and_then(|x| local.number(x))
+                {
+                    w.ship_size_logistics.insert(key.to_string(), v);
+                }
+                if let Some(v) = b.str("size_multiplier").and_then(|x| local.number(x)) {
+                    w.ship_size_naval.insert(key.to_string(), v);
+                }
+                if b.str("ship_category") == Some("bio_ship") {
+                    w.ship_size_bio.insert(key.to_string());
+                }
+            }
+        }
+        for (_, doc) in load_dir(&common.join("section_templates"), warnings) {
+            let local = vars.with_local(&doc);
+            for f in &doc.fields {
+                let Node::Block(b) = &f.value else { continue };
+                if f.key != "ship_section_template" {
+                    continue;
+                }
+                let Some(key) = b.string("key") else { continue };
+                let (cost, bio) = (build_cost(b, &local, false), build_cost(b, &local, true));
+                if bio != cost {
+                    w.section_cost_bio.insert(key.clone(), bio);
+                }
+                w.section_cost.insert(key, cost);
             }
         }
         for (_, doc) in load_dir(&common.join("federation_laws"), warnings) {
@@ -796,6 +857,36 @@ fn weapon_tables(dir: &Path) -> BTreeMap<String, CombatStats> {
                     count: 1.0,
                 },
             );
+        }
+    }
+    out
+}
+
+/// What one ship part costs to build: its `resources.cost` blocks added up,
+/// each scaled by its own `mult` (bio parts are priced in food with
+/// `mult = @alloy_to_food_cost_ratio`). A block with a `trigger` counts when it
+/// holds for an empire's own design: never space fauna, and bio ships or not as
+/// `bio` says. Triggers on anything else are counted.
+fn build_cost(b: &Block, local: &ScriptVars, bio: bool) -> BTreeMap<String, f64> {
+    let mut out = BTreeMap::new();
+    for r in b.get_all("resources").filter_map(Node::as_block) {
+        for c in r.get_all("cost").filter_map(Node::as_block) {
+            if let Some(t) = c.block("trigger") {
+                let holds = eval3(&Cond::from_block(t), &|k, v| match k {
+                    "is_design_space_fauna" => Some(v == "no"),
+                    "country_uses_bio_ships" => Some((v == "yes") == bio),
+                    _ => None,
+                });
+                if holds == Some(false) {
+                    continue;
+                }
+            }
+            let mult = c.str("mult").and_then(|x| local.number(x)).unwrap_or(1.0);
+            for (k, v) in numbers(c, local) {
+                if k != "mult" {
+                    *out.entry(k).or_insert(0.0) += v * mult;
+                }
+            }
         }
     }
     out

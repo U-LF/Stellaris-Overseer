@@ -757,18 +757,10 @@ impl Claims {
     fn new(cx: &Ctx) -> Self {
         let d = &cx.game.world.defines;
         let get = |k: &str, v: f64| d.get(k).copied().unwrap_or(v);
-        let cm = &cx.game.world.claim_mult;
-        let h = &cx.report.header;
-        let mut keys: Vec<String> = h
-            .ethics
-            .iter()
-            .chain(h.civics.iter())
-            .map(|n| n.key.clone())
-            .collect();
-        keys.extend(h.origin.iter().map(|n| n.key.clone()));
-        keys.extend(cx.snap.traditions.ascension_perks.iter().cloned());
-        keys.extend(cx.snap.policies.iter().map(|p| p.selected.clone()));
-        let sum: f64 = keys.iter().filter_map(|k| cm.get(k)).sum();
+        // every claim discount the empire has: ethics, civics, origin, perks and
+        // policies, and also techs, traditions, edicts, council and timed modifiers
+        let sum = stellaris_export::mods::empire_modifiers(cx.snap, cx.game)
+            .get("country_claim_influence_cost_mult");
         Claims {
             base: get("CLAIM_COST_BASE", 50.0),
             starbase: get("CLAIM_COST_STARBASE", 25.0),

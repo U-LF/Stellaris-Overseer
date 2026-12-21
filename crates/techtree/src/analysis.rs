@@ -698,19 +698,7 @@ pub fn analyse(snap: Option<&Snapshot>, game: &GameData, dlc: &DlcConfig) -> Tec
         icon_jpeg: game.tech_icons.jpeg.clone(),
         cost_mult: snap.and_then(|s| {
             let size = s.economy.empire_size?;
-            let d = &game.world.defines;
-            let pen = d
-                .get("EMPIRE_SIZE_TECH_COST_PENALTY")
-                .copied()
-                .unwrap_or(0.002);
-            let base = d.get("EMPIRE_SIZE_BASE").copied().unwrap_or(100.0);
-            let setting = s
-                .galaxy
-                .iter()
-                .find(|(k, _)| k == "technology")
-                .and_then(|(_, v)| v.parse::<f64>().ok())
-                .unwrap_or(1.0);
-            Some(setting * (1.0 + pen * (size - base).max(0.0)))
+            Some(crate::pace::size_cost_mult(game, &s.galaxy, size))
         }),
         speed: speed.0,
         category_speed: speed.1,

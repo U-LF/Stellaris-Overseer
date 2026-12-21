@@ -111,6 +111,19 @@ pub enum Tri {
     Unknown,
 }
 
+/// The country type of nomadic empires (`common/country_types`).
+const NOMAD: &str = "nomad";
+
+impl From<bool> for Tri {
+    fn from(b: bool) -> Tri {
+        if b {
+            Tri::Yes
+        } else {
+            Tri::No
+        }
+    }
+}
+
 impl Tri {
     fn not(self) -> Tri {
         match self {
@@ -349,6 +362,12 @@ impl<'a> Evaluator<'a> {
             "has_global_flag" => self.set_has(&f.global_flags, value),
             "has_policy_flag" => self.set_has(&f.policy_flags, value),
             "is_country_type" => self.opt_is(&f.country_type, value, ""),
+            // an engine trigger: nomadic empires are their own country type
+            "is_nomadic" => match (f.country_type.as_deref(), value) {
+                (Some(t), "yes") => Tri::from(t == NOMAD),
+                (Some(t), "no") => Tri::from(t != NOMAD),
+                _ => self.evidence_value(key, value),
+            },
             "host_has_dlc" => {
                 if f.dlcs.active.contains(value) {
                     Tri::Yes
@@ -575,6 +594,21 @@ mod tests {
             Tri::Unknown
         );
         assert_eq!(e.eval(&cond("days_passed > 100")).value, Tri::Unknown);
+    }
+
+    #[test]
+    fn nomadic_follows_the_country_type() {
+        let triggers = BTreeMap::new();
+        let mut f = facts();
+        let e = Evaluator::new(&triggers, &f, None);
+        assert_eq!(e.eval(&cond("is_nomadic = no")).value, Tri::Unknown);
+        f.country_type = Some("default".into());
+        let e = Evaluator::new(&triggers, &f, None);
+        assert_eq!(e.eval(&cond("is_nomadic = no")).value, Tri::Yes);
+        assert_eq!(e.eval(&cond("is_nomadic = yes")).value, Tri::No);
+        f.country_type = Some("nomad".into());
+        let e = Evaluator::new(&triggers, &f, None);
+        assert_eq!(e.eval(&cond("is_nomadic = yes")).value, Tri::Yes);
     }
 
     #[test]

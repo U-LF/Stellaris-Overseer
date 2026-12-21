@@ -10,6 +10,7 @@ mod markdown_world;
 pub mod people;
 pub mod politics;
 pub mod report;
+pub mod warchest;
 pub mod world;
 
 pub use config::ExportConfig;

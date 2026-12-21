@@ -820,6 +820,9 @@ civilisations, factions and event countries are left out.
 | `federation`, `associated_federation` | FederationId it is a member or an associate of. |
 | `overlord`, `subjects` | Its overlord's CountryId and its subjects. |
 | `fleets_manager.owned_fleets` | Its fleets: warships are fleets with `ship_class` `shipclass_military` or `shipclass_military_special`; a fleet with `properties.station` is a starbase. |
+| `tech_status.technology` / `tech_status.level` | Its researched techs and each one's level, the same layout as the player's (see "tech_status: research"). The Research page rates every regular empire's techs from these (see "Research pace against other empires"). |
+| `empire_size` | Its empire size, as for the player. |
+| `budget.current_month.balance` | Its monthly budget, the same layout as the player's; the `*_research` totals are what it researches a month. |
 
 A colony's `species_information` block lists `num_pops` per species, which
 gives each empire's species mix. Ship hulls come from each ship's
@@ -1200,6 +1203,79 @@ seat +10% at skill 5, Administrative AI +5%, a scientist councillor's subclass
 +5%, the ruler's subclass +5%, Inquisitive +2%, Paranoid −5%, and the
 no-focus research policy +10% in each area). Research cost modifiers other
 than empire size and the galaxy setting were not found in 4.6.2's files.
+
+## Research pace against other empires (game files and save)
+
+The Research page compares the shown empire with every regular empire
+(country `type` `default`; fallen empires, marauders and the like are left
+out):
+
+- **What techs are worth.** Each researched tech counts at its base `cost`
+  from `common/technology`, and a repeatable tech once per level. This is
+  how the game rates technology too: a country's `tech_power` is
+  `TECH_BASE_POWER` (200) + this sum ÷ `TECH_POWER_COST_DIV` (100), which
+  matched all 99 countries of the test saves exactly. A rare or late tech
+  costs more, so it counts for more than a count of techs would give it.
+- **Ahead or behind empires your size.** The usual worth for an empire of
+  your size is a straight line fitted through the other empires' worth
+  against their `empire_size`, or the middle of the three closest in size
+  when fewer than four are known or your size is past 1.1 × the largest.
+  Within 5% of that line is on pace. "About N techs" is the gap ÷ the middle
+  base cost of the techs on offer in that area.
+- **Fastest.** Research a month is the `*_research` total of each budget.
+  "With your size penalty" divides it by the empire's own tech cost
+  multiplier (see "Research cost for your empire"); "to make up for size" is
+  your research × your multiplier.
+
+With **Your intel only**, an empire counts only once you have met it, its
+size only from intel 70 (the government level 3 threshold) and its research
+only from intel 90 (economy level 3). The game never shows what another
+empire's techs are worth (only how many it has in each area and a
+"Relative Technological Power" word), so worth isn't compared there.
+
+## War chest (game files and save)
+
+The Military page's war chest sets what you make today against a war:
+
+- **Logistics.** Warships pay trade a month by where they are: each hull's
+  `common/ship_sizes` `resources.logistics.trade` (corvette 1, cruiser 4 in
+  4.6.2) × `LOGISTIC_FLEET_UPKEEP_*_MULT` (none docked at your upgraded
+  starbases, half in your space, full rate elsewhere, double in enemy
+  space). Today's figure is the save's own `budget.current_month.expenses.ships.trade`;
+  the at-war figure puts every warfleet in enemy space, scaled the way
+  today's figure is. Checked on the 2303 campaign: 24 now, 208 at war.
+- **Losses.** Rebuilding every warship costs each design's sections
+  (`common/section_templates`) and every component on it
+  (`growth_stages[n].section[].component[].template` and
+  `required_component`, priced from `common/component_templates`) at their
+  `resources.cost`. Hulls have no cost of their own. A cost block's `mult`
+  (bio parts use `@alloy_to_food_cost_ratio`) and `trigger` count; the
+  only triggers are `is_design_space_fauna` and `country_uses_bio_ships`,
+  which is yes when a design uses a hull with `ship_category = bio_ship`.
+  The empire's `ship_cost_mult` and `ship_<size>_cost_mult` apply; a
+  shipyard's own discount doesn't. Each design is priced on its own: two
+  designs can share a name and carry different parts. Checked by hand on
+  the 2303 campaign's 41 warships: 34,829 alloys and 90.4 rare crystals.
+  The save's ship records list only weapons, so they aren't used.
+- **Claims.** A claim next to your border costs `CLAIM_COST_BASE` +
+  `CLAIM_COST_DISTANCE` (50 + 25), plus `CLAIM_COST_STARBASE` for an
+  upgraded starbase, `CLAIM_COST_COLONY` per colony and
+  `CLAIM_COST_DISTANCE` per further jump, × (1 + every
+  `country_claim_influence_cost_mult` the empire has), capped at
+  `CLAIM_COST_MAX`. An attacker pays (1 + `CLAIM_COST_MULT_OFFENSIVE_WAR`)
+  times that. The 2303 campaign's Fanatic Militarist (−20%), Nationalistic
+  Zeal (−15%) and Interstellar Campaigns (−10%) give 41.25.
+- **Running out.** What a shortage does comes from
+  `common/static_modifiers` (`trade_deficit`: pops work 25% less, empire
+  size × 2) and the staged `common/situations` deficits (energy: ships
+  20% to 80% weaker and slower; alloys: from the second stage a third less
+  armor and fire rate; consumer goods: research jobs a third to three
+  quarters less).
+
+Ethics' `triggered_country_modifier` blocks gated on `is_nomadic = no` now
+count: `is_nomadic` is read from the country `type` (`nomad`). That brings
+in Fanatic Militarist's claim discount and Xenophobe's starbase influence
+discount, so the map's claim costs are lower than before.
 
 ## Empire modifiers (game files and save)
 

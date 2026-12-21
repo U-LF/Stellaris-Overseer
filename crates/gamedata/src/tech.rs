@@ -10,7 +10,7 @@ use crate::cond::Cond;
 use crate::loc::Localisation;
 use crate::script::{definitions, load_dir, ScriptVars};
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct Tech {
     pub key: String,
     pub name: String,

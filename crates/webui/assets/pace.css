@@ -1,0 +1,89 @@
+/* Research standing and the war chest (pace.js), on top of wire.css. Only the page's role colours, so Day and Blackout
+   both work: red only ever means bad, ink is neutral. */
+
+.pc-note{font:500 12.5px/1.35 var(--semi);color:var(--ink3);margin:0 0 10px}
+.prg .pc-note{margin:14px 0 0}
+.pc-v{vertical-align:2px;margin-left:6px}
+.ro>span .pc-v{margin-left:4px;vertical-align:0}
+
+/* the hover card: the map's tooltip */
+.pc-tip{position:fixed;left:0;top:0;z-index:95;display:none;flex-direction:column;gap:3px;width:max-content;max-width:min(440px,calc(100vw - 20px));padding:8px 11px 9px;border:1.5px solid var(--ink);background:var(--card);box-shadow:3px 3px 0 var(--ink);pointer-events:none}
+.pc-tip.on{display:flex}
+.pc-tip>b{display:flex;align-items:center;gap:8px;font:700 14px/1.1 var(--cond);letter-spacing:.05em;text-transform:uppercase;color:var(--ink)}
+.pc-tip>b .pc-v,.pc-tip>b .pc-lv{margin-left:auto}
+.pc-tip .tqh{margin-top:6px;padding-top:6px;border-top:1px dotted var(--rule);font:700 10px/1 var(--cond);letter-spacing:.15em;text-transform:uppercase;color:var(--ink3)}
+.pc-tip .tq{display:grid;grid-template-columns:19ch 7ch minmax(0,1fr);gap:10px;align-items:baseline;font:12px/1.35 var(--mono);color:var(--ink2)}
+.pc-tip .tq em{font-style:normal;font-weight:600;text-align:right;color:var(--ink);white-space:nowrap}
+.pc-tip .tq small{font-size:11px;color:var(--ink3)}
+.pc-tip .tq.me>span{color:var(--ink);font-weight:600}
+.pc-tip p{margin:4px 0 0;font:12px/1.4 var(--mono);color:var(--ink2);max-width:52ch}
+.pc-tip p.s{color:var(--ink3);font-size:11.5px}
+.pc-tip p.behind{color:var(--red-tx);font-weight:600}
+.pc-tip p.ahead,.pc-tip p.pace{color:var(--ink);font-weight:600}
+.pc-hov{cursor:help;outline:none}
+.pc-hov:hover,.pc-hov:focus-visible{background:var(--acc-wash);box-shadow:0 0 0 4px var(--acc-wash)}
+.pc-vw{display:inline-flex}
+.pc-vw .pc-v{margin-left:0}
+
+/* research: the rank in each column head, and two plain lines under it */
+.rarea .rh.pc-rh{gap:8px 14px;flex-wrap:wrap}
+.pc-tc b small{font:600 12px var(--mono);color:var(--ink3);margin-left:6px}
+.pc-cls{display:flex;flex-direction:column;gap:3px;margin:-2px 0 12px;padding:6px 0 0;border-top:1px dotted var(--rule);font:500 12.5px/1.3 var(--semi);color:var(--ink2)}
+.pc-cls b{font:600 12.5px var(--mono);color:var(--ink)}
+.pc-cl.dn{color:var(--red-tx);font-weight:600}
+.pc-cl.up{color:var(--ink);font-weight:600}
+
+/* research: what size costs, on one scale */
+.pc-lad .row{grid-template-columns:minmax(0,20ch) minmax(40px,1fr) 7ch 8ch;cursor:help}
+.pc-lad .row .pc-ld{font:600 11.5px var(--mono);color:var(--ink3);text-align:right}
+.pc-lad .row.me .nm{color:var(--ink);font-weight:600}
+.pc-lad .bb.pc-lo>i{background:var(--ink3)}
+.pc-ladn{margin:6px 0 4px;font:500 12.5px/1.4 var(--semi);color:var(--ink2)}
+.pc-ladn b{color:var(--ink)}
+
+/* research: what holds it back, as tech-list rows with a small icon */
+.pc-why .row{cursor:help}
+.pc-why .row .mt{font:600 13px var(--mono);white-space:nowrap}
+.pc-why .row.bad .mt{color:var(--red-tx)}
+.pc-why .row.bad{box-shadow:inset 3px 0 0 var(--red-mark)}
+.pc-why .row[data-act]{cursor:pointer}
+.pc-wi{display:inline-grid;place-items:center;width:28px;height:28px;background:var(--bone);color:var(--ink2)}
+.pc-wi img{width:20px;height:20px}
+.pc-wi .g{width:16px;height:16px;fill:currentColor}
+
+/* military: the war chest ledger. Names on the left; every other column is a fixed width and centred, so a value sits
+   under the middle of its heading */
+.pc-wx{container-type:inline-size}
+.pc-lv{display:inline-block;font:700 10px/1 var(--cond);letter-spacing:.14em;padding:3px 5px 2px;border:1.5px solid var(--ink);color:var(--ink);white-space:nowrap;justify-self:center}
+.pc-lv.tight{border-style:dashed}
+.pc-lv.short{background:var(--red);border-color:var(--red);color:var(--on-acc)}
+.pc-nvi{display:inline-flex;width:20px;height:20px;align-items:center;justify-content:center;color:var(--ink2)}
+.pc-nvi .g{width:18px;height:18px;fill:currentColor}
+.pc-lgr{display:grid;grid-template-columns:20px minmax(0,1fr) 72px 72px minmax(100px,150px) 64px;column-gap:10px;align-items:center;padding:7px 6px;margin:0 -6px;border-bottom:1px dotted var(--rule)}
+.pc-lgr>img,.pc-lgr>.pc-nvi{width:20px;height:20px;justify-self:center}
+.pc-lgr .nm{font:700 11.5px var(--cond);letter-spacing:.13em;text-transform:uppercase;color:var(--ink);min-width:0;white-space:normal}
+.pc-lgr .nm small{display:block;margin-top:2px;font:500 11.5px/1.25 var(--semi);letter-spacing:0;text-transform:none;color:var(--ink3);white-space:normal;overflow-wrap:anywhere}
+.pc-lgr .v{font:600 13px var(--mono);color:var(--ink);text-align:center;white-space:nowrap}
+.pc-lgr .v.w{display:flex;flex-direction:column;align-items:center;gap:1px}
+.pc-lgr .v.sp{grid-column:3/5}
+.pc-lgr .v.w small{font:600 10px/1 var(--cond);letter-spacing:.1em;color:var(--ink4)}
+.pc-lgr .v.w small.pc-dd{font:600 10.5px var(--mono);letter-spacing:0}
+.pc-lgr.short .v.w{color:var(--red-tx)}
+.pc-dd.dn{color:var(--red-tx)}
+.pc-dd.up{color:var(--ink3)}
+.pc-lgr[data-pc-tip]{cursor:help}
+.pc-lgh{padding:0 6px 6px;border-bottom:1.5px solid var(--ink);font:700 10.5px/1.1 var(--cond);letter-spacing:.14em;color:var(--ink2);text-align:center;align-items:end}
+.pc-lgh small{display:block;margin-top:2px;font:600 9.5px/1 var(--cond);letter-spacing:.12em;color:var(--ink4)}
+.pc-lgh small.ax{display:flex;justify-content:space-between;font-family:var(--mono);letter-spacing:0}
+.pc-lgh small.ax i{font-style:normal}
+.pc-lgl{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0}
+.pc-lgl em{font:700 10px/1 var(--cond);font-style:normal;letter-spacing:.12em;color:var(--ink2);white-space:nowrap;text-align:center}
+.pc-lgl .bb{width:100%}
+.pc-lgr.short .pc-lgl em{color:var(--red-tx)}
+.pc-lgf{margin-top:2px;border-top:1.5px solid var(--ink);border-bottom:0;padding-top:9px}
+/* how long a stockpile lasts at war, on a ten-year track */
+.pc-lt{position:relative;display:block;height:10px;background-color:rgba(var(--ink-rgb),.06);background-image:radial-gradient(circle,rgba(var(--ink-rgb),.2) .7px,transparent 1.1px);background-size:3px 3px}
+.pc-lt>i{position:absolute;left:0;top:0;bottom:0;background:var(--ink)}
+.pc-lt>i.out{background:var(--red-mark)}
+.pc-lt>i.holds{right:0;top:4px;bottom:4px;background:repeating-linear-gradient(90deg,var(--ink3) 0 6px,transparent 6px 10px)}
+@container (max-width:640px){.pc-lgr{grid-template-columns:20px minmax(0,1fr) 60px 60px 96px 60px;column-gap:8px}}

@@ -18,7 +18,7 @@ use stellaris_core::{OverseerError, Result};
 use crate::{GameData, LoadSource};
 
 /// Bump when the cached data layout or parsing logic changes.
-const CACHE_FORMAT: u32 = 26;
+const CACHE_FORMAT: u32 = 28;
 
 /// Folders whose files feed GameData.
 const COMMON_DIRS: &[&str] = &[
@@ -32,6 +32,7 @@ const COMMON_DIRS: &[&str] = &[
     "districts",
     "component_templates",
     "ship_sizes",
+    "section_templates",
     "edicts",
     "decisions",
     "armies",

@@ -452,6 +452,8 @@
       }
       const cl = [...comp.values()].sort((a, b) => b.n - a.n);
       out.push('<div class="side">');
+      // what a war would cost you, month by month (pace.js)
+      if (window.PACE) out.push(PACE.warChest(st));
       if (cl.length) out.push(`<section class="box hul">${H.ttl('Hull composition', `${ships} SHIPS`)}<div class="hd"><span>HULL</span><span></span><span>SHIPS</span><span>FLEETS</span></div><div class="hgrid">${cl.map(c => `<div class="row" title="${c.n} × ${esc(c.name)} in ${c.f} fleet${c.f > 1 ? 's' : ''}"><span class="nm">${esc(c.name)}</span>${pips(c.key, c.n, 16)}<span class="v b1">${c.n}</span><span class="v">${c.f}</span></div>`).join('')}</div></section>`);
       const sta = A.countNamed(fl.stations || []);
       const sm = Math.max(...sta.map(s => s.count), 1);
@@ -481,12 +483,14 @@
   // ======================================================================== RESEARCH
   function research(el, st) {
     const out = ['<div class="rs">'];
+    // how you compare with empires your size, and what holds research back (pace.js)
+    const P = window.PACE ? PACE.research(st) : null;
     st.next.areas.forEach((a, i) => {
       const rn = A.researchNet(st, a.area), t = a.researching, tt = t && tech(t.key);
       const row = (x, sub) => { const tx = tech(x.key); return `<div class="row" data-act="tech:${esc(x.key)}" tabindex="0" role="button" title="Open in the tech tree">${H.ti(tx, 28)}<span class="nm">${esc(x.name)}<small>${sub}</small></span><span class="mt">${tx ? SG[tx.state] || '' : ''}</span></div>`; };
       const flags = x => `T${x.tier}${x.rare ? ' · ◊ rare' : ''}${x.dangerous ? ' · ‼ dangerous' : ''}${x.cost != null ? ' · ' + A.num(TT.costFor(tech(x.key) || x), 0) + (TT.monthsFor(tech(x.key) || x, rn) != null ? ' · ' + TT.timeText(TT.monthsFor(tech(x.key) || x, rn)) : '') : ''}`;
       out.push(`<section class="box rarea" style="grid-area:a${i}">${H.ttl(a.name)}
-        <div class="rh">${resIcon(a.area + '_research', '')}<div class="ro m"><b>${H.sg(rn)}</b><span>Research / month</span></div><span class="ar ${a.auto_research ? 'on' : ''}">AUTO-RESEARCH ${a.auto_research ? 'ON' : 'OFF'}</span></div>
+        <div class="rh${P ? ' pc-rh' : ''}">${resIcon(a.area + '_research', '')}<div class="ro m"><b>${H.sg(rn)}</b><span>Research / month</span></div>${P ? P.head(a.area) : ''}<span class="ar ${a.auto_research ? 'on' : ''}">AUTO-RESEARCH ${a.auto_research ? 'ON' : 'OFF'}</span></div>${P ? P.lines(a.area) : ''}
         ${t ? `<div class="cur" data-act="tech:${esc(t.key)}" tabindex="0" role="button" title="Open in the tech tree">${H.ti(tt, 64)}<span class="lbl">RESEARCHING</span><b>${esc(t.name)}</b><span class="pt" title="${esc(TT.costWhy(tt || t))}">${esc(TT.progressText(tt || t, rn))} · tier ${t.tier}</span></div>`
           : `<div class="cur"><span class="ti none" style="width:64px;height:64px">!</span><span class="lbl">RESEARCHING</span><b>NOTHING</b><span class="pt">Pick one of the offered techs in the game</span></div>`}
         ${a.queued.length ? `<div class="sub">QUEUED NEXT<span class="r">${a.queued.length}</span></div><div class="tl">${a.queued.map(x => row(x, flags(x))).join('')}</div>` : ''}
@@ -508,10 +512,10 @@
       const rep = (rs.repeatable_levels || []).filter(Array.isArray);
       const kept = rs.stored_points || [];
       out.push(`<section class="box prg">${H.ttl('Progress')}<div class="stg">
-          <div class="ro"><b>${H.n(rs.researched_count)}</b><span>Techs researched</span></div>
+          <div${P ? P.tile() : ' class="ro"'}><b>${H.n(rs.researched_count)}</b><span>Techs researched${P ? ' ' + P.stamp() : ''}</span></div>
           <div class="ro"><b>${rep.reduce((s, x) => s + x[1], 0)}</b><span>Repeatable levels</span></div>
           <div class="ro"><b>${A.short(kept.reduce((s, x) => s + (x[1] || 0), 0))}</b><span>Points kept</span></div>
-        </div>
+        </div>${P ? P.progress() : ''}
         <div class="sub">POINTS KEPT IN UNFINISHED TECHS</div>${kept.length ? `<div class="tl">${kept.map(([t, n]) => { const tx = tech(t.key); return `<div class="row" data-act="tech:${esc(t.key)}" tabindex="0" role="button">${H.ti(tx, 28)}<span class="nm">${esc(t.name)}<small>${tx ? TT.STATES[tx.state].label : ''}</small></span><span class="v b1">${A.num(n, 0)}</span></div>`; }).join('')}</div>` : '<div class="empty">None</div>'}
         <div class="sub">REPEATABLES</div>${rep.length ? `<div class="tl">${rep.map(x => `<div class="row" data-act="tech:${esc(x[0].key)}" tabindex="0" role="button">${H.ti(tech(x[0].key), 28)}<span class="nm">${esc(x[0].name)}</span><span class="v b1">LV ${x[1]}</span></div>`).join('')}</div>` : '<div class="empty">No repeatable levels yet</div>'}
       </section>`);

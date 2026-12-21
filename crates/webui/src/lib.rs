@@ -108,6 +108,16 @@ const ASSETS: &[(&str, &str, &str)] = &[
         "text/css; charset=utf-8",
         include_str!("../assets/people.css"),
     ),
+    (
+        "pace.js",
+        "text/javascript; charset=utf-8",
+        include_str!("../assets/pace.js"),
+    ),
+    (
+        "pace.css",
+        "text/css; charset=utf-8",
+        include_str!("../assets/pace.css"),
+    ),
 ];
 
 /// Export sections the copy dialog offers.
@@ -519,6 +529,10 @@ fn build(cfg: &ResolvedConfig, info: &SaveFileInfo, country: Option<u64>) -> Res
         "report": report_json,
         "sections": SECTIONS,
         "next": next_summary(&tree),
+        // the Research page's comparison with every regular empire, and the
+        // Military page's war chest (beside the report: the brief doesn't use them)
+        "pace": stellaris_techtree::pace::pace(&snap, &game),
+        "war_chest": stellaris_export::warchest::war_chest(&snap, &game),
         "export_toml": cfg.export_config.as_ref().map(|p| p.display().to_string()),
         "art": {
             "v": art_version,

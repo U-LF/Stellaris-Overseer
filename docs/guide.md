@@ -47,6 +47,8 @@ Yours, with the stages still to build: output, upkeep, value and payback. What t
 
 Your order of battle: fleet power per fleet, hull mix, stations, civilian fleets, starbases and outposts.
 
+The **war chest** at the top of the side column says whether you can afford a war. For trade, energy, alloys and influence it shows what you make a month now and at war, and how long your stores last at war, with a READY, TIGHT or SHORT tag. Trade drops at war because ships in enemy space pay double logistics, alloys are set against what rebuilding your navy would cost, and influence is counted in claims. Naval capacity shows the room left for new ships. Hover a row for the numbers and the game's rule behind them.
+
 ## Empires and war check
 
 ![War check](screenshots/war-check.png)
@@ -92,6 +94,8 @@ With other empires set to your intel only, the map shows just what your empire k
 | ![Research](screenshots/research.png) **Research**: real cost and time left, per area. | ![Tech tree](screenshots/tech-tree.png) **Tech tree**: a tech's cost, effects and dangers. |
 
 **Research** shows what each tech costs *your* empire and how long it will take at your research income and speed bonuses.
+
+Each area's head ranks what your techs are worth against every other empire's. A tech counts at its research cost, so a few rare techs can outweigh many cheap ones. The stamp says whether you are **ahead**, **on pace** or **behind** empires your size, and the lines under it say by about how many techs, and where you'd rank on speed once your size penalty is counted. **Progress** shows how big empires pay more for every tech, what you'd need to research to be the fastest or to make up for your size, and what's **holding research back**: empty research jobs, a consumer goods shortage, a tech that will take years, or anything that slows research, like a leader's trait. Hover any of these for the details. With **Your intel only**, research is compared only with empires your intel shows well enough, and techs aren't compared.
 
 The **tech tree** runs left to right with real icons. It shows which techs you can get, why some may be unavailable, what each tech does and unlocks, and for dangerous techs what the danger is. Click a tech to light its path back to the start in gold and its next steps in blue. The round button on a card folds the branch after it. Drag to move, `Ctrl` + wheel to zoom, and **Hide researched** shows only what you can still get.
 

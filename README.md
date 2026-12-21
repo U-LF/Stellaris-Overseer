@@ -30,8 +30,9 @@ Plan megastructures, find worlds to settle, check who would fight a war, read th
 - **People and factions:** what is costing your factions approval and unity and how to fix it, every lever that pushes your pops toward your ethics, and where drift is taking them.
 - **Megastructures:** what each one is worth, what to build next and the best place for it.
 - **Empires and war check:** every empire's fleets and designs, and who would fight on each side if you declared war.
+- **War chest:** whether you can afford a war: income now and at war, how long your stores last, what rebuilding your navy costs, and claims.
 - **Galaxy map:** threats, chokepoints, wars and the blocs that would fight together, megastructures worth taking, space creatures and what hurts them.
-- **Research and tech tree:** real cost and time for your empire, what each tech unlocks, and why some aren't available.
+- **Research and tech tree:** real cost and time for your empire, whether you're ahead or behind empires your size, what each tech unlocks, and why some aren't available.
 - **Your intel only:** show other empires only as far as your intel reaches in-game, or hide them.
 - **Status brief:** copy your empire's state as text to paste into any AI chat, picking exactly which sections and parts go in, the map included, and how much of other empires it shows.
 - **One-click updates** from inside the app.
