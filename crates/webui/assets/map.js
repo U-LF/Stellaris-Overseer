@@ -1666,8 +1666,8 @@
       clear() { sel = null; draw(); },
       layer(n) { layer = n; draw(); },
       res(kk) { resKey = kk; draw(); },
-      names(on) { namesOn = !!on; const b = (opts.keyHost || host).querySelector('[data-z="names"]'); b.classList.toggle('on', namesOn); b.setAttribute('aria-pressed', namesOn); draw(); subs.names.forEach(f => f(namesOn)); X.lastSw.names = namesOn; },
-      blocs(on) { blocsOn = !!on && BL.length > 0; const b = keyHost.querySelector('[data-z="blocs"]'); if (b) { b.classList.toggle('on', blocsOn); b.setAttribute('aria-pressed', blocsOn); } if (!blocsOn) spotBloc(null); draw(); X.lastSw.blocs = !!on; },
+      names(on) { namesOn = !!on; const b = (opts.keyHost || host).querySelector('[data-z="names"]'); b.classList.toggle('on', namesOn); b.setAttribute('aria-pressed', namesOn); draw(); subs.names.forEach(f => f(namesOn)); X.lastSw.names = namesOn; if (X.onSwitch) X.onSwitch(); },
+      blocs(on) { blocsOn = !!on && BL.length > 0; const b = keyHost.querySelector('[data-z="blocs"]'); if (b) { b.classList.toggle('on', blocsOn); b.setAttribute('aria-pressed', blocsOn); } if (!blocsOn) spotBloc(null); draw(); X.lastSw.blocs = !!on; if (X.onSwitch) X.onSwitch(); },
       get blocsOn() { return blocsOn; },
       redraw: draw
     };
@@ -2220,10 +2220,12 @@
  * A system opens in a wide drawer along the bottom of the map: what it makes, its planets, and the way there side by side. */
 (function () {
   'use strict';
-  const X = window.GAL, esc = X.esc;
+  const X = window.GAL, esc = X.esc, MF = window.MF;
+  // the layer and the two switches outlast a reload
+  const remember = () => { MF.LS.map = Object.assign({layer: X.lastLayer}, X.lastSw); MF.saveLS(); };
   X.view((el, d) => {
     el.innerHTML = `<div class="wm vc">
-      <aside class="wm-side box"><div class="ttl"><span class="vc-t">THE GALAXY AND YOU</span></div><p class="vc-d"></p><div class="vc-body"></div></aside>
+      <aside class="wm-side box"><div class="ttl"><span class="vc-t">THE GALAXY AND YOU</span></div>${MF.findBox('mq', 'system or empire', 'Find a system or an empire', 'side')}<p class="vc-d"></p><div class="vc-body"></div></aside>
       <div class="vc-main"><nav class="vc-rail" role="tablist" aria-label="Map layers">${X.LAYERS.map(([k, n]) => `<button role="tab" data-l="${k}">${X.licon(k)}<span>${k === 'megas' ? 'Megas' : n}</span></button>`).join('')}</nav>
         <div class="vc-mapbox"><div class="vc-key"></div><div class="vc-mapin"><div class="wm-map"></div><section class="vc-drawer" hidden aria-label="System"><div class="vc-dh"></div><div class="vc-cin"></div></section></div></div></div></div>`;
     const body = el.querySelector('.vc-body'), drawer = el.querySelector('.vc-drawer'), cin = el.querySelector('.vc-cin'), dh = el.querySelector('.vc-dh');
@@ -2252,7 +2254,7 @@
     function closeDrawer() { if (drawer.hidden) return; drawer.hidden = true; X.lastSys = null; map.show(prev, true); }
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !drawer.hidden && el.isConnected) closeDrawer(); }, {signal: X.life.signal});
     function setLayer(k, arg) {
-      cur = k; X.lastLayer = k; X.lastSys = null;
+      cur = k; X.lastLayer = k; X.lastSys = null; remember();
       el.querySelectorAll('.vc-rail [data-l]').forEach(b => { b.classList.toggle('on', b.dataset.l === k); b.setAttribute('aria-selected', b.dataset.l === k); });
       el.querySelector('.vc-t').textContent = k === 'threats' ? 'THE GALAXY AND YOU' : X.LAYERS.find(l => l[0] === k)[1].toUpperCase();
       el.querySelector('.vc-d').textContent = X.LDESC[k];
@@ -2263,10 +2265,30 @@
     }
     el.querySelector('.vc-rail').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) setLayer(b.dataset.l); });
     X.onPick(map, api);
-    setLayer(X.keep && X.LAYERS.some(l => l[0] === X.keep) ? X.keep : 'threats'); X.keep = null;
-    const sw = X.keepSw || {}; X.keepSw = null; X.lastSw = {names: false, blocs: false};
+    const was = MF.LS.map || {}, first = X.keep || was.layer, sw = X.keepSw || was;
+    X.keep = null; X.keepSw = null; X.lastSw = {names: false, blocs: false};
+    setLayer(X.LAYERS.some(l => l[0] === first) ? first : 'threats');
     if (sw.names) map.names(true);
     if (sw.blocs) map.blocs(true);
+    X.onSwitch = remember; remember();
+
+    // find: any system on this map, your colonies by name, and every empire you know by name
+    const planet = c => ((d.sxBy.get(c.sys) || {}).pl || []).filter(p => p.pop);
+    const places = d.systems.map(s => ({n: s.n, sys: s.id, o: s.o, t: `System · ${X.jumpsTxt(s.id) || 'no way there'}`}))
+      .concat(d.colonies.flatMap(c => planet(c).filter(p => p.n !== X.sname(c.sys)).map(p => ({n: p.n, sys: c.sys, o: X.ME, t: `Your colony · ${X.sname(c.sys)}`}))))
+      .concat(Object.entries(d.empires).filter(([, e]) => !/^(Hidden|Unidentified) empire$/.test(e.name)).map(([id, e]) => ({n: e.name, emp: id, o: id, t: X.isMe(id) ? 'You' : 'Empire'})))
+      .filter(x => x.n);
+    MF.wireFind(el.querySelector('#mq'), {
+      none: 'NO SYSTEM OR EMPIRE MATCHES',
+      search: v => MF.match(places, v, x => x.n),
+      row: x => `<i class="fsw${x.o == null ? ' none' : ''}"${x.o == null ? '' : ` style="background:${X.rgb(x.o)}"`}></i><span class="nm">${esc(x.n)}</span><small>${esc(x.t)}</small>`,
+      pick: x => {
+        if (x.emp == null) return api.openSys(x.sys);
+        if (d.boardBy.has(x.emp)) return api.empire(x.emp);
+        if (!drawer.hidden) { drawer.hidden = true; X.lastSys = null; }
+        map.show(X.sel.group([x.emp]));   // you, and the few that aren't on the threat list
+      }
+    });
     const at = X.keepSys; X.keepSys = null;
     if (at != null && d.sys.has(at)) requestAnimationFrame(() => el.dataset.built === '1' && api.openSys(at));
   });

@@ -205,6 +205,8 @@ kbd{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 
 .menu a.on .c.warning{background:transparent;box-shadow:inset 0 0 0 1.5px var(--on-acc);color:var(--on-acc)}
 .menu .mr{margin-left:auto;display:flex;align-items:center;gap:18px;font:12px/1 var(--mono);color:var(--ink2);padding-right:4px;white-space:nowrap}
 .menu .mr kbd{min-width:16px;height:16px;font-size:10.5px}
+.menu .mr .off{color:var(--ink4)}
+.menu .mr .off kbd{background:none;color:inherit;outline:1px dashed;outline-offset:-1px}
 
 /* wire control's band: drops from just under the section menu, three columns (save, empire,
    display), ends in the masthead's heavy rule; the page below dims and a click on it folds it up */
@@ -464,6 +466,10 @@ body[data-status=load] .press{height:6px;background:repeating-linear-gradient(-4
 .ts-tag .lv{background:var(--on-acc);color:var(--acc);box-shadow:none}
 .ts-tag .lv .g .k{fill:var(--on-acc)}
 .ts-msg{display:flex;align-items:center;padding:10px 32px 10px 14px;background:var(--card);color:var(--ink);font:700 15px/1.25 var(--cond);letter-spacing:.04em;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.ts-two b{display:block;font:inherit}
+.ts-two small{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:6px;font:500 13px/1.3 var(--cond);letter-spacing:.02em;color:var(--ink2);white-space:normal}
+.ts-two small span{white-space:nowrap}
 
 /* receiving a new save */
 .busy{position:absolute;left:50%;top:36%;transform:translateX(-50%);z-index:30;display:none;min-width:420px;padding:16px 22px 18px;background:var(--card);border:3px solid var(--ink);box-shadow:10px 10px 0 var(--acc);text-align:center}
@@ -853,6 +859,14 @@ body[data-status=load] .press{height:6px;background:repeating-linear-gradient(-4
 .zoom button:hover{background:var(--slab);color:var(--on-slab)}
 .zoom span{min-width:54px;text-align:center;font:600 12.5px var(--mono);color:var(--ink);cursor:pointer;border-left:1.5px solid var(--ink);border-right:1.5px solid var(--ink);line-height:28px}
 .tsearch{position:relative}
+/* in a side panel the field and its list take the panel's width */
+.tsearch.side{margin:2px 0 12px}
+.tsearch.side .field{display:flex}
+.tsearch.side .field input{flex:1 1 0;width:0;min-width:0}
+.tsearch.side .tres{left:0;right:0;width:auto;box-shadow:5px 5px 0 var(--acc)}
+.tsearch.side .sr .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tres .fsw{justify-self:center;width:14px;height:14px;border:1.5px solid var(--ink)}
+.tres .fsw.none{border-style:dashed}
 .tres{position:absolute;right:0;top:calc(100% + 8px);width:440px;z-index:40;display:none;background:var(--card);border:2px solid var(--ink);padding:6px 0;box-shadow:8px 8px 0 var(--acc)}
 .tres.show{display:block}
 .tres .sr{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 12px;cursor:pointer}
@@ -1312,7 +1326,7 @@ pre.pv{margin:10px 0 0;max-height:280px;overflow:auto;padding:12px 14px;font:12p
 .gw{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 0;font-size:13px}
 .gw b{font:600 13px var(--ui);color:var(--ink2)}
 .gw small{color:var(--ink3)}
-.mgch,.mgc>summary{display:grid;grid-template-columns:4ch minmax(0,2fr) minmax(0,1.05fr) 10ch minmax(0,1fr) 7ch;gap:14px;align-items:center}
+.mgch,.mgc>summary{display:grid;grid-template-columns:4ch minmax(0,2fr) minmax(0,1.05fr) 11ch minmax(0,1fr) 7ch;gap:14px;align-items:center}
 .mgch{font:700 11px/1 var(--cond);letter-spacing:.15em;color:var(--ink3);padding:0 6px 7px;border-bottom:1.5px solid var(--ink)}
 .mgc{border-bottom:1px dotted var(--rule)}
 .mgc>summary{list-style:none;cursor:pointer;padding:8px 6px;margin:0 -6px}

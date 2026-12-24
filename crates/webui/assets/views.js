@@ -100,7 +100,7 @@
     // ---- resources ledger
     const res = (e.resources || []).filter(x => !RESEARCH.includes(x.key) && (x.stockpile != null || x.net != null) && !MF.unusedRes(x));
     out.push(`<section class="box res ledger">${H.ttl('Resources', '<a data-act="view:economy" href="#economy">ECONOMY ▸</a>')}
-      <div class="hd"><span></span><span>RESOURCE</span><span>STOCK</span><span>NET / MO</span></div>
+      <div class="hd"><span></span><span>RESOURCE</span><span>STOCK</span><span>A MONTH</span></div>
       ${res.map(x => `<div class="row ${x.net < 0 ? 'neg' : ''}" data-act="res:${esc(x.key)}" tabindex="0" role="button" title="${esc(`${x.name}\nStockpile ${A.num(x.stockpile)}\nIncome ${A.num(x.income)} · expenses ${A.num(x.expense)} a month\nNet ${A.signed(x.net, A.num)} (last month ${A.signed(x.net_last_month, A.num)})`)}">${resIcon(x.key, 'ico')}<span class="nm">${esc(x.name)}</span><span class="stk num">${H.sh(x.stockpile)}</span><span class="net num">${H.sg(x.net)}</span></div>`).join('') || '<div class="empty">No resources recorded</div>'}
     </section>`);
 
@@ -130,7 +130,7 @@
   }
   function researchNow(st, a) {
     const t = a.researching, rn = A.researchNet(st, a.area), tt = t && tech(t.key);
-    const head = `<div class="ah">${resIcon(a.area + '_research')}${esc(up(a.name))}<span class="v" title="Research per month">${H.sg(rn)}<span class="faint"> /mo</span></span></div>`;
+    const head = `<div class="ah">${resIcon(a.area + '_research')}${esc(up(a.name))}<span class="v" title="Research a month">${H.sg(rn)}<span class="faint"> a month</span></span></div>`;
     if (!t) return `<div class="ra">${head}<span class="ti none" style="width:44px;height:44px">!</span><div><div class="tname">NOTHING BEING RESEARCHED</div><div class="pt">Pick one of the offered techs in the game</div></div></div>`;
     return `<div class="ra" data-act="tech:${esc(t.key)}" tabindex="0" role="button" title="Open in the tech tree">${head}${H.ti(tt, 44)}<div><div class="tname">${esc(t.name)}</div><div class="pt" title="${esc(TT.costWhy(tt || t))}">${esc(TT.progressText(tt || t, rn))} · tier ${t.tier}</div></div></div>`;
   }
@@ -150,7 +150,7 @@
     const sel = GROUPS.map(([g, f]) => {
       const items = res.filter(r => !seen.has(r.key) && f(r.key));
       items.forEach(r => seen.add(r.key));
-      return items.length ? `<div class="grp">${g}</div>` + items.map(r => `<div class="row ${r.key === k ? 'on' : ''}" data-act="res:${esc(r.key)}" tabindex="0" role="button" aria-pressed="${r.key === k}">${resIcon(r.key, 'ico')}<span class="nm">${esc(r.name)}</span><span class="v">${H.sh(r.stockpile)}<span>${H.sg(r.net)}</span></span></div>`).join('') : '';
+      return items.length ? `<div class="grp">${g}</div>` + items.map(r => `<div class="row ${r.key === k ? 'on' : ''}" data-act="res:${esc(r.key)}" tabindex="0" role="button" aria-pressed="${r.key === k}">${resIcon(r.key, 'ico')}<span class="nm">${esc(r.name)}</span><span class="v">${r.stockpile == null && RESEARCH.includes(r.key) ? '' : H.sh(r.stockpile)}<span>${H.sg(r.net)}</span></span></div>`).join('') : '';
     }).join('');
     out.push(`<section class="box sel">${H.ttl('Resources', `${res.length}`)}<div class="rsel">${sel}</div></section>`);
     // readout
@@ -162,8 +162,8 @@
         <div class="row" style="grid-template-columns:9ch minmax(0,1fr) 8ch;padding:1px 0;margin:0" title="Expenses ${A.num(x.expense, 2)} a month"><span class="dim" style="font-size:12px;letter-spacing:.1em">EXPENSES</span>${H.bar((x.expense || 0) / mx, '', '▓')}<span class="v b1">${H.sh(x.expense)}</span></div>
       </div>
       <div class="ros">
-        <div class="ro" title="${A.num(x.stockpile)}"><b>${H.sh(x.stockpile)}</b><span>Stockpile</span></div>
-        <div class="ro key" title="${A.num(x.net, 2)}"><b>${H.sg(x.net)}</b><span>Net / month</span></div>
+        ${x.stockpile == null && RESEARCH.includes(k) ? '' : `<div class="ro" title="${A.num(x.stockpile)}"><b>${H.sh(x.stockpile)}</b><span>Stockpile</span></div>`}
+        <div class="ro key" title="${A.num(x.net, 2)}"><b>${H.sg(x.net)}</b><span>Net a month</span></div>
         <div class="ro" title="${A.num(x.net_last_month, 2)}"><b>${H.sg(x.net_last_month)}</b><span>Net last month</span></div>
       </div>
     </section>`);
@@ -303,18 +303,18 @@
         <td>${meterCell('Housing', p.housing_usage, p.total_housing, p.free_housing < 0, `Free housing ${A.num(p.free_housing)}`)}</td>
         <td>${meterCell('Amenities', p.amenities_usage, p.amenities, p.free_amenities < 0, `Free amenities ${A.num(p.free_amenities)}`)}</td>
         <td>${meterCell('Jobs', jt.filled, jt.avail, false, 'Jobs with a fixed number of positions: filled / available')}</td>
-        <td class="c-ca ca" title="Pops in jobs without fixed positions">${ca.pops ? `<b>${A.short(ca.pops)}</b><span>${esc(ca.names.slice(0, 2).join(' / ') || 'catch-all jobs')}</span>` : '<span class="faint">–</span>'}</td>
+        <td class="c-ca ca" title="Pops in jobs without fixed positions">${ca.pops ? `<b>${A.short(ca.pops)}</b><span>${esc(ca.names.slice(0, 2).join(' / ') || 'catch-all jobs')}</span>` : '<span class="faint">none</span>'}</td>
         <td><div class="wn">${w.length ? w.map(([l, t, ti]) => `<span class="wi ${l}" title="${esc(ti)}">${H.g(l)}${esc(t)}</span>`).join('') : '<span class="faint" title="No housing, amenity or job shortfall">✓</span>'}</div></td>
-        <td class="c-prod"><div class="prd">${prod.map(x => `<span title="${esc(x.name)} +${A.num(x.net, 2)} a month">${resIcon(x.key, '')}+${A.short(x.net)}</span>`).join('') || '<span class="faint">–</span>'}</div></td>
+        <td class="c-prod"><div class="prd">${prod.map(x => `<span title="${esc(x.name)} +${A.num(x.net, 2)} a month">${resIcon(x.key, '')}+${A.short(x.net)}</span>`).join('') || '<span class="faint">none</span>'}</div></td>
       </tr>`;
     }).join('');
     el.innerHTML = `<div class="ptool">${ptabs(st)}
-        <label class="field"><span>FILTER</span><input id="pq" placeholder="name, designation, class, system" value="${esc(S.pq)}" autocomplete="off" spellcheck="false" aria-label="Filter planets"></label>
+        <label class="field"><span>FILTER</span><input id="pq" data-find placeholder="name, designation, class, system" value="${esc(S.pq)}" autocomplete="off" spellcheck="false" aria-label="Filter planets"></label>
         <div class="seg" id="psort" role="group" aria-label="Sort">${[['pops', 'MOST POPS'], ['stability', 'LOWEST STABILITY'], ['name', 'NAME']].map(([k, n]) => `<button data-s="${k}" class="${S.psort === k ? 'on' : ''}" aria-pressed="${S.psort === k}">${n}</button>`).join('')}</div>
         <div class="count"><b id="pcount">${pl.length}</b><span id="pcount2">COLONIES</span></div>
       </div>
       <table class="ptab"><colgroup><col style="width:24%"><col style="width:6%"><col style="width:12%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col class="c-ca" style="width:10%"><col style="width:9%"><col class="c-prod" style="width:13%"></colgroup>
-      <thead><tr><th>COLONY</th><th class="r">POPS</th><th>STABILITY</th><th>HOUSING</th><th>AMENITIES</th><th>JOBS FILLED</th><th class="c-ca">CATCH-ALL</th><th>FLAGS</th><th class="c-prod">TOP OUTPUT /MO</th></tr></thead>
+      <thead><tr><th>COLONY</th><th class="r">POPS</th><th>STABILITY</th><th>HOUSING</th><th>AMENITIES</th><th>JOBS FILLED</th><th class="c-ca">CATCH-ALL</th><th>FLAGS</th><th class="c-prod">TOP OUTPUT A MONTH</th></tr></thead>
       <tbody id="pbody">${rows}</tbody></table>`;
     const q = $('#pq', el);
     const filter = () => {
@@ -357,7 +357,7 @@
     const popsHtml = pg.length ? `<div class="pops"><div class="row" style="font-size:11px;letter-spacing:.12em;color:var(--t4);padding-bottom:4px"><span>SPECIES · STRATUM</span><span></span><span class="v">POPS</span><span class="v">HAPPY</span></div>${pg.map(g => `<div class="row" title="${esc(`${g.species}, ${named(g.stratum)}: ${A.num(g.size, 0)} pops, happiness ${g.happiness != null ? Math.round(g.happiness * 100) + '%' : g.stratum && g.stratum.key === 'pre_sapients' ? 'not tracked for pre-sapients' : H.NF}`)}"><span class="nm">${esc(g.species)} <span class="mt">· ${esc(named(g.stratum))}</span></span>${H.bar(g.size / pgm, '', '█')}<span class="v b1">${A.short(g.size)}</span><span class="v">${g.happiness != null ? Math.round(g.happiness * 100) + '%' : g.stratum && g.stratum.key === 'pre_sapients' ? '<span class="dim">–</span>' : H.na()}</span></div>`).join('')}</div>` : '';
     const spHtml = (p.species || []).length ? `<div class="spc">${p.species.map(s => { const hab = s.habitability_min; return `<div class="row" title="${esc(s.species)}: ${A.num(s.pops, 0)} pops"><span class="nm">${esc(s.species)}</span><span class="v b1">${A.short(s.pops)}</span>${hab != null ? H.bar(hab) : '<span></span>'}<span class="v">${hab != null ? Math.round(hab * 100) + (s.habitability_max !== hab && s.habitability_max != null ? '–' + Math.round(s.habitability_max * 100) : '') + '%' : H.na()}</span></div>`; }).join('')}</div>` : '';
     const bldg = b => { const im = H.img('buildings', b.key, ''); return im ? `<i title="${esc(b.name)}">${im}${esc(b.name)}</i>` : `<i class="tx" title="${esc(b.name)}">${esc(b.name)}</i>`; };
-    const distHtml = (p.districts || []).length ? p.districts.map(d => `<div class="dist"><div class="dh">${H.img('districts', d.district && d.district.key, '')}<b>${esc(named(d.district))}</b><span>LEVEL ${d.level ?? '–'}${d.zone_slots ? ` · ${H.cells(d.zones_built || 0, d.zone_slots)} ${d.zones_built}/${d.zone_slots} ZONES` : ''}</span></div>${(d.zones || []).map(z => `<div class="zn"><span>${esc(z.zone ? z.zone.name : '–')}</span><div class="bld">${z.buildings && z.buildings.length ? groupB(z.buildings).map(([b, n]) => bldg(n > 1 ? {...b, name: b.name + ' ×' + n} : b)).join('') : '<span class="faint">no buildings</span>'}</div></div>`).join('')}</div>`).join('')
+    const distHtml = (p.districts || []).length ? p.districts.map(d => `<div class="dist"><div class="dh">${H.img('districts', d.district && d.district.key, '')}<b>${esc(named(d.district))}</b><span>LEVEL ${d.level ?? '–'}${d.zone_slots ? ` · ${H.cells(d.zones_built || 0, d.zone_slots)} ${d.zones_built}/${d.zone_slots} ZONES` : ''}</span></div>${(d.zones || []).map(z => `<div class="zn"><span>${esc(z.zone ? z.zone.name : 'Empty')}</span><div class="bld">${z.buildings && z.buildings.length ? groupB(z.buildings).map(([b, n]) => bldg(n > 1 ? {...b, name: b.name + ' ×' + n} : b)).join('') : '<span class="faint">no buildings</span>'}</div></div>`).join('')}</div>`).join('')
       : (p.buildings || []).length ? `<div class="zn"><span>BUILDINGS</span><div class="bld">${groupB(p.buildings).map(([b, n]) => bldg(n > 1 ? {...b, name: b.name + ' ×' + n} : b)).join('')}</div></div>` : '<div class="empty">None recorded</div>';
     const cqHtml = (p.construction || []).length ? `<div class="cq">${p.construction.map(c => `<div class="it"><div class="hd"><b>${esc(c.item ? c.item.name || c.item : c.kind)}</b><span>${esc(up(c.kind || ''))}</span></div>${c.progress != null && c.progress_needed ? `${H.bar(c.progress / c.progress_needed)}<small>${A.num(c.progress, 0)} of ${A.num(c.progress_needed, 0)}</small>` : ''}</div>`).join('')}</div>` : '<div class="empty">Nothing queued</div>';
 
@@ -381,7 +381,7 @@
           <section class="box">${H.ttl('Construction')}${cqHtml}</section>
         </div>
         <div class="pc2">
-          <section class="box">${H.ttl('Production · net / mo', 'hover for produces / upkeep')}${prodHtml}</section>
+          <section class="box">${H.ttl('Production · net a month', 'hover for produces / upkeep')}${prodHtml}</section>
           <section class="box" style="margin-top:26px">${H.ttl('Jobs', 'filled / available')}${jobsHtml}</section>
         </div>
         <div class="pc3">
@@ -440,7 +440,7 @@
           <span class="pw2">${H.sh(f.power)}</span>
           ${H.bar((f.power || 0) / m)}
           <div class="hulls">${hulls(f)}</div>
-          <div class="meta3"><span class="loc ${f.location || f.destination ? '' : 'none'}"${!f.location && f.destination ? ` title="${esc('In transit to ' + f.destination)}"` : ''}>${f.location ? esc(f.location) : f.destination ? '→ ' + esc(f.destination) : '–'}</span><span class="adm ${f.admiral ? '' : 'none'}">${f.admiral ? esc(f.admiral) : 'none'}</span><span class="ord ${f.order ? '' : 'none'}">${f.order ? esc(f.order) : 'idle'}</span></div>
+          <div class="meta3"><span class="loc ${f.location || f.destination ? '' : 'none'}"${!f.location && f.destination ? ` title="${esc('In transit to ' + f.destination)}"` : ''}>${f.location ? esc(f.location) : f.destination ? '→ ' + esc(f.destination) : H.na()}</span><span class="adm ${f.admiral ? '' : 'none'}">${f.admiral ? esc(f.admiral) : 'none'}</span><span class="ord ${f.order ? '' : 'none'}">${f.order ? esc(f.order) : 'idle'}</span></div>
         </div>`).join('') : '<div class="empty">No military fleets</div>'}</section>`);
       // composition: hulls across all military fleets
       const comp = new Map();
@@ -460,7 +460,7 @@
       out.push(`<section class="box sta">${H.ttl('Stations', `${sta.reduce((s, x) => s + x.count, 0)}`)}<div class="cnt">${sta.map(s => `<div class="row"><span class="nm">${esc(s.name)}</span>${H.bar(s.count / sm)}<span class="v b1">${A.num(s.count, 0)}</span></div>`).join('') || '<div class="empty">None</div>'}</div></section>`);
       const groups = new Map();
       for (const f of fl.civilian) { const k = named(f.ship_class); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(f); }
-      out.push(`<section class="box civ">${H.ttl('Civilian fleets', `${fl.civilian.length}`)}${fl.civilian.length ? `<div class="hd"><span>SHIP</span><span>LOCATION</span><span>ORDER</span></div>` + [...groups].sort((a, b) => b[1].length - a[1].length).map(([k, fs]) => `<details class="cgrp" open><summary><b>${esc(up(k))}</b><span>×${fs.length}</span></summary>${fs.map(f => `<div class="cf"><span>${esc(f.name)}</span><span${!f.location && f.destination ? ` title="${esc('In transit to ' + f.destination)}"` : ''}>${f.location ? esc(f.location) : f.destination ? '→ ' + esc(f.destination) : '–'}</span><span title="${esc(f.order || 'idle')}">${esc(f.order || 'idle')}</span></div>`).join('')}</details>`).join('') : '<div class="empty">None</div>'}</section>`);
+      out.push(`<section class="box civ">${H.ttl('Civilian fleets', `${fl.civilian.length}`)}${fl.civilian.length ? `<div class="hd"><span>SHIP</span><span>LOCATION</span><span>ORDER</span></div>` + [...groups].sort((a, b) => b[1].length - a[1].length).map(([k, fs]) => `<details class="cgrp" open><summary><b>${esc(up(k))}</b><span>×${fs.length}</span></summary>${fs.map(f => `<div class="cf"><span>${esc(f.name)}</span><span${!f.location && f.destination ? ` title="${esc('In transit to ' + f.destination)}"` : ''}>${f.location ? esc(f.location) : f.destination ? '→ ' + esc(f.destination) : H.na()}</span><span title="${esc(f.order || 'idle')}">${esc(f.order || 'idle')}</span></div>`).join('')}</details>`).join('') : '<div class="empty">None</div>'}</section>`);
       out.push('</div>');
     }
     if (sb) {
@@ -490,7 +490,7 @@
       const row = (x, sub) => { const tx = tech(x.key); return `<div class="row" data-act="tech:${esc(x.key)}" tabindex="0" role="button" title="Open in the tech tree">${H.ti(tx, 28)}<span class="nm">${esc(x.name)}<small>${sub}</small></span><span class="mt">${tx ? SG[tx.state] || '' : ''}</span></div>`; };
       const flags = x => `T${x.tier}${x.rare ? ' · ◊ rare' : ''}${x.dangerous ? ' · ‼ dangerous' : ''}${x.cost != null ? ' · ' + A.num(TT.costFor(tech(x.key) || x), 0) + (TT.monthsFor(tech(x.key) || x, rn) != null ? ' · ' + TT.timeText(TT.monthsFor(tech(x.key) || x, rn)) : '') : ''}`;
       out.push(`<section class="box rarea" style="grid-area:a${i}">${H.ttl(a.name)}
-        <div class="rh${P ? ' pc-rh' : ''}">${resIcon(a.area + '_research', '')}<div class="ro m"><b>${H.sg(rn)}</b><span>Research / month</span></div>${P ? P.head(a.area) : ''}<span class="ar ${a.auto_research ? 'on' : ''}">AUTO-RESEARCH ${a.auto_research ? 'ON' : 'OFF'}</span></div>${P ? P.lines(a.area) : ''}
+        <div class="rh${P ? ' pc-rh' : ''}">${resIcon(a.area + '_research', '')}<div class="ro m"><b>${H.sg(rn)}</b><span>Research a month</span></div>${P ? P.head(a.area) : ''}<span class="ar ${a.auto_research ? 'on' : ''}">AUTO-RESEARCH ${a.auto_research ? 'ON' : 'OFF'}</span></div>${P ? P.lines(a.area) : ''}
         ${t ? `<div class="cur" data-act="tech:${esc(t.key)}" tabindex="0" role="button" title="Open in the tech tree">${H.ti(tt, 64)}<span class="lbl">RESEARCHING</span><b>${esc(t.name)}</b><span class="pt" title="${esc(TT.costWhy(tt || t))}">${esc(TT.progressText(tt || t, rn))} · tier ${t.tier}</span></div>`
           : `<div class="cur"><span class="ti none" style="width:64px;height:64px">!</span><span class="lbl">RESEARCHING</span><b>NOTHING</b><span class="pt">Pick one of the offered techs in the game</span></div>`}
         ${a.queued.length ? `<div class="sub">QUEUED NEXT<span class="r">${a.queued.length}</span></div><div class="tl">${a.queued.map(x => row(x, flags(x))).join('')}</div>` : ''}

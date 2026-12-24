@@ -303,7 +303,7 @@
     rows.forEach(r => { r.lv = w.L[r.k].lv; r.run = r.war >= 0 ? null : r.stock / -r.war; r.d = r.war - r.now; });
     return rows;
   }
-  const lastTxt = r => (r.run == null ? "WON'T RUN OUT" : r.run > SPAN ? 'OVER 10 YEARS' : r.run > 0 ? 'OUT IN ' + TT.timeShort(r.run) : 'OUT NOW');
+  const lastTxt = r => (r.run == null ? "WON'T RUN OUT" : r.run > SPAN ? 'OVER 10 YR' : r.run > 0 ? 'OUT IN ' + TT.timeShort(r.run).toUpperCase() : 'OUT NOW');
   const lastLong = r => (r.run == null ? "won't run out at war" : r.run > 0 ? `runs out in ${ym(r.run)} at war` : 'already out');
   const lane = r => `<span class="pc-lt">${r.run == null ? '<i class="holds"></i>' : `<i class="${r.lv === 'short' ? 'out' : ''}" style="width:${xm(r.run)}%"></i>`}</span>`;
   const dTxt = r => (r.d ? `<small class="pc-dd ${r.d < 0 ? 'dn' : 'up'}">${num(Math.abs(r.d))}</small>` : '');
@@ -323,7 +323,7 @@
     const row = r => `<div class="pc-lgr ${r.lv}"${tipAt(wTip(w, r))}>${ico(r.icon, '')}<span class="nm">${esc(r.name)}<small>${esc(r.note)}</small></span><span class="v">${sgn(r.now)}</span><span class="v w">${sgn(r.war)}${dTxt(r)}</span><span class="pc-lgl">${lane(r)}<em>${lastTxt(r)}</em></span>${lvStamp(r.lv)}</div>`;
     const atWar = w.wars.length ? `<div class="pc-note">You are at war now (${w.wars.map(x => esc(x.name)).join(', ')}): these are what the rest of it costs.</div>` : '';
     return `<section class="box pc-wx">${H.ttl('War chest', `<span class="stamp mini ${WV[w.verdict][1]}">${WV[w.verdict][0]}</span>`)}${atWar}
-      <div class="pc-lgr pc-lgh"><span></span><span></span><span>NOW<small>A MONTH</small></span><span>AT WAR<small>A MONTH</small></span><span>LASTS AT WAR<small class="ax"><i>0</i><i>10 YRS</i></small></span><span></span></div>
+      <div class="pc-lgr pc-lgh"><span></span><span></span><span>NOW<small>A MONTH</small></span><span>AT WAR<small>A MONTH</small></span><span>LASTS AT WAR<small class="ax"><i>0</i><i>10 YR</i></small></span><span></span></div>
       ${rows.map(row).join('')}
       <div class="pc-lgr pc-lgf ${nv.lv}"${tipAt(nvTip(w))}><span class="pc-nvi">${H.g('display')}</span><span class="nm">Naval capacity<small>${esc(nv.note)}</small></span><span class="v w sp">${num(w.nvUsed)}<small>OF ${num(w.nvMax)}</small></span><span class="pc-lgl">${H.bar(w.nvUsed / Math.max(w.nvMax, 1), nv.lv === 'short' ? 'hot' : '')}<em>${num(Math.max(0, w.free))} FREE</em></span>${lvStamp(nv.lv)}</div>
     </section>`;

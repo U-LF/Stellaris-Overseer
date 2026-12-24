@@ -16,6 +16,12 @@
   const readable = k => { const s = String(k).replace(/_/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); };
   // "5,000 days" → "13 years 11 months"; under two years in months
   const span = days => days == null ? '–' : TT.yearsMonths(Math.max(1, Math.round(days / 30)));
+  // columns say it short: "13 yr 11 mo"
+  const spanShort = days => days == null ? '–' : TT.timeShort(Math.max(1, Math.round(days / 30)));
+  // how fast something earns back its cost, in whole years from two years on
+  const payTime = mo => TT.timeShort(mo >= 24 ? Math.round(mo / 12) * 12 : Math.max(1, Math.round(mo)));
+  const NEVER = '<small class="faint" title="At today\'s market prices it makes less than it costs to keep, so it never earns back its cost">never</small>';
+  const NO_PAY = '<small class="faint" title="Nothing it would make for you has a market price, so there is no pay-back to work out">n/a</small>';
   // the in-game month `days` after the save's date
   function dateAfter(st, days) {
     const d = (st.report.header.date || '').split('.').map(Number);
@@ -95,7 +101,7 @@
           <div class="tfo ${o.status}">
             <span class="to">${planetImg(o.to.key, 30)}<b>${esc(o.to.name)}</b></span>
             <span class="hb">${hab(o.habitability)}<small>HABITABILITY</small></span>
-            <span class="cc">${costChips(st, o.cost)}<small>${span(o.days)}</small></span>
+            <span class="cc">${costChips(st, o.cost)}<small>${spanShort(o.days)}</small></span>
             <span class="st">${o.status === 'ready' ? '<span class="stamp red">READY</span>' : o.status === 'locked' ? '<span class="stamp">LOCKED</span>' : '<span class="stamp">MAYBE</span>'}</span>
           </div>
         </div>
@@ -152,11 +158,11 @@
         const built = now && r.stage <= now, cur = now && r.stage === now;
         return `<div class="lr${built ? ' built' : ''}${cur ? ' now' : ''}${r.net_value < 0 ? ' neg' : ''}">
           <span class="lst"><b>${ROMAN[r.stage] || r.stage}</b><span><small>${esc(stageName(r.name, fam))}</small>${r.process ? `<small class="pr">${esc(r.process)}</small>` : ''}</span></span>
-          <span>${chips(r.makes, '+') || '<span class="faint">–</span>'}</span>
-          <span>${Object.keys(r.upkeep || {}).length ? chips(Object.fromEntries(Object.entries(r.upkeep).map(([k, x]) => [k, -x]))) : '<span class="faint">–</span>'}</span>
+          <span>${chips(r.makes, '+') || '<span class="faint">none</span>'}</span>
+          <span>${Object.keys(r.upkeep || {}).length ? chips(Object.fromEntries(Object.entries(r.upkeep).map(([k, x]) => [k, -x]))) : '<span class="faint">none</span>'}</span>
           <span class="lw"><b>${worth(r.net_value)}</b><i><s style="width:${Math.round(Math.abs(r.net_value) / max * 100)}%"></s></i><small>${r.multiple != null ? ret(r.multiple) : ''}</small></span>
-          <span class="lc">${built ? '<span class="faint">paid</span>' : costChips(st, r.cost)}${built ? '' : `<small>${span(r.days)}</small>`}</span>
-          <span class="lp">${cur ? '<em>NOW</em>' : built ? '<span class="faint">✓</span>' : r.payback_months != null ? `<b>${r.payback_months >= 24 ? Math.round(r.payback_months / 12) + ' yrs' : Math.max(1, Math.round(r.payback_months)) + ' mo'}</b>` : '<span class="faint">never</span>'}</span>
+          <span class="lc">${built ? '<span class="faint">paid</span>' : costChips(st, r.cost)}${built ? '' : `<small>${spanShort(r.days)}</small>`}</span>
+          <span class="lp">${cur ? '<em>NOW</em>' : built ? '<span class="faint">✓</span>' : r.payback_months != null ? `<b>${payTime(r.payback_months)}</b>` : NEVER}</span>
         </div>`;
       }).join('')}</div>`;
   }
@@ -181,7 +187,6 @@
     const names = resNames(st);
     const chip = (k, v, sign) => `<span title="${esc(names[k] || readable(k))}">${resIcon(k, '')}${sign || ''}${A.short(v)}</span>`;
     const chips = (o, sign) => { const e = Object.entries(o || {}).filter(([, v]) => Math.abs(v) >= 0.05).sort((a, b) => b[1] - a[1]); return e.length ? `<span class="ck">${e.map(([k, v]) => chip(k, Math.abs(v), v < 0 ? '−' : sign)).join('')}</span>` : ''; };
-    const yrs = mo => mo == null ? null : mo >= 24 ? `${Math.round(mo / 12)} yrs` : `${Math.max(1, Math.round(mo))} mo`;
     const working = m.owned.filter(o => o.family !== 'gateway');
     const gates = m.owned.filter(o => o.family === 'gateway');
     const output = {};
@@ -202,7 +207,7 @@
       const gives = Object.assign({}, o.deposit_output || {}); for (const [k, x] of Object.entries(o.produces || {})) gives[k] = (gives[k] || 0) + x;
       const nextLine = upg
         ? `<span class="mn"><b>UPGRADING</b> ${esc(upg.to.name)} ${f != null ? `${H.bar(f)}<small>${Math.round(f * 100)}% · done ~${esc(dateAfter(st, upg.days - upg.progress) || '–')}${upg.halted ? ' · HALTED' : ''}</small>` : ''}</span>`
-        : o.next ? `<span class="mn"><b>NEXT</b>${Object.keys(v.next_gain || {}).length ? `${chips(v.next_gain, '+')}<small>for</small>` : ''}${costChips(st, o.next.cost)}${v.next_payback_months != null ? `<small>· pays back in</small><b class="pb">${yrs(v.next_payback_months)}</b>` : `<small>· ${span(o.next.days)}</small>`}</span>` : '';
+        : o.next ? `<span class="mn"><b>NEXT</b>${Object.keys(v.next_gain || {}).length ? `${chips(v.next_gain, '+')}<small>for</small>` : ''}${costChips(st, o.next.cost)}${v.next_payback_months != null ? `<small>· pays back in</small><b class="pb">${payTime(v.next_payback_months)}</b>` : `<small>· ${spanShort(o.next.days)}</small>`}</span>` : '';
       return `<details class="mgo ${v.cls || ''}"><summary>
         <span class="mrk">${String(v.rank || 0).padStart(2, '0')}</span>
         ${H.img('megastructures', o.kind.key, 'mgi') || '<span class="mgi none">◎</span>'}
@@ -240,7 +245,7 @@
             ${spark(s.ladder)}
             <span>${chips((s.ladder[s.ladder.length - 1] || {}).makes, '+')}</span>
             <span class="pv"><b>${s.full_value != null ? worth(s.full_value) : '–'}</b></span>
-            <span class="pp">${s.payback_months != null ? `<b>${s.payback_months >= 24 ? Math.round(s.payback_months / 12) + ' yrs' : Math.max(1, Math.round(s.payback_months)) + ' mo'}</b>` : '<span class="faint">–</span>'}</span>
+            <span class="pp">${s.payback_months != null ? `<b>${payTime(s.payback_months)}</b>` : s.full_value != null ? NEVER : NO_PAY}</span>
           </summary>${ladderTable(st, s.ladder, c.name, 0, chips)}</details>`
         : `<span class="pc"><b>${esc(s.system)}</b>${s.owner ? `<small>${esc(s.owner)}</small>` : k === 'galaxy' ? '<small>unclaimed</small>' : ''}</span>`;
       return `<div class="pz" title="${esc(c.site_rule)}">
@@ -273,10 +278,10 @@
       return `<details class="mgc ${lock ? 'off' : ''}"><summary>
         <span class="vd">${c.rank ? `<span class="crk">${String(c.rank).padStart(2, '0')}</span>` : `<span class="lck">${H.g('warning')}</span>`}</span>
         <span class="nm">${H.img('megastructures', c.icon_key, 'mgi s') || ''}<span><b>${esc(c.name)}</b>${lock ? `<em class="need">${esc(lock.replace(/^Needs /, 'NEEDS ').replace(/^No site in your systems$/, 'NO SITE IN YOUR SYSTEMS').replace(/^At your cap/, 'AT YOUR CAP'))}</em>` : ''}<small><span class="stamp mini ${lock ? '' : vcls(c.verdict)}">${esc(up(c.verdict))}</span>${esc(TT.durWords(c.why || ''))}</small></span></span>
-        <span class="cs">${costChips(st, c.cost)}${c.alloy_months != null ? `<small>${TT.timeShort(Math.max(1, Math.round(c.alloy_months))).toLowerCase().replace(/(?<=\d)y/, ' yr').replace(/(?<=\d)m/, ' mo')} of your alloys</small>` : ''}</span>
-        <span class="tm"><b>${span(c.days)}</b><small>done ~${esc((dateAfter(st, c.days) || '').slice(0, 4))}</small></span>
+        <span class="cs">${costChips(st, c.cost)}${c.alloy_months != null ? `<small>${TT.timeShort(Math.max(1, Math.round(c.alloy_months)))} of your alloys</small>` : ''}</span>
+        <span class="tm"><b>${spanShort(c.days)}</b><small>done ~${esc((dateAfter(st, c.days) || '').slice(0, 4))}</small></span>
         <span class="gv">${makes}</span>
-        <span class="bk">${c.payback_months != null ? `<b>${yrs(c.payback_months)}</b>` : '<small class="faint">–</small>'}</span>
+        <span class="bk">${c.payback_months != null ? `<b>${payTime(c.payback_months)}</b>` : VRANK[c.verdict] === 7 ? NEVER : NO_PAY}</span>
       </summary>
       <div class="mgd">
         <div class="mfx">

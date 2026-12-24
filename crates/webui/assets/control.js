@@ -17,7 +17,7 @@
   const pref = k => (PREF[k].includes(LS[k]) ? LS[k] : PREF[k][0]);
   MF.pref = pref;
   // [long, short] words for the masthead table
-  const DW = {ym: ['Years + months', '3Y 4M'], dec: ['Decimal years', '3.3Y'], all: ['All empires', 'All'], intel: ['Your intel only', 'Intel'], off: ['Others hidden', 'Hidden']};
+  const DW = {ym: ['Years + months', '3 yr 4 mo'], dec: ['Decimal years', '3.3 yr'], all: ['All empires', 'All'], intel: ['Your intel only', 'Intel'], off: ['Others hidden', 'Hidden']};
   const SAID = {
     ym: 'Durations in years and months', dec: 'Durations in decimal years', day: 'Day paper', blackout: 'Blackout: the dark paper',
     all: 'Showing everything the save knows about other empires', intel: 'Showing only what your intel would show in-game', off: 'Other empires hidden'
@@ -196,7 +196,7 @@
 
   // display: durations, the paper and other empires
   const dispCol = () => `<div class="wc-disp">
-      <div class="wc-sw"><span class="wc-sub">${gi('time')}DURATIONS</span><span class="seg mini"><button data-pp="time:ym" title="3 years 4 months">3Y 4M</button><button data-pp="time:dec" title="3.3 years">3.3Y</button></span></div>
+      <div class="wc-sw"><span class="wc-sub">${gi('time')}DURATIONS</span><span class="seg mini"><button data-pp="time:ym" title="3 years 4 months">3 YR 4 MO</button><button data-pp="time:dec" title="3.3 years">3.3 YR</button></span></div>
       <div class="wc-sw"><span class="wc-sub">${gi('paper')}PAPER</span><span class="seg mini"><button data-pp="paper:day" title="Day: today's light paper"><i class="paper-sw day" aria-hidden="true"></i>DAY</button><button data-pp="paper:blackout" title="Blackout: charcoal paper with bone ink, for the dark"><i class="paper-sw blackout" aria-hidden="true"></i>BLACKOUT</button></span></div>
       <div class="wc-sw"><span class="wc-sub">${gi('intel')}OTHER EMPIRES</span><span class="seg mini"><button data-pp="intel:all" title="Everything the save knows">${H.g('look')}ALL</button><button data-pp="intel:intel" title="Only what your intel would show in-game">${H.g('intel')}INTEL</button><button data-pp="intel:off" title="Hide other empires">${H.g('hidden')}OFF</button></span></div>
       <p class="wc-note">${pref('intel') === 'intel' ? 'Empires and the Map show other empires only as far as your intel reaches, as in the game. The Map leaves out systems you have not explored.' : pref('intel') === 'off' ? 'Empires shows only your own empire; the Map shows your explored space with every other empire unnamed. Viewing as another empire still works from the Empire list.' : 'Empires and the Map show everything the save records about other empires.'}</p>

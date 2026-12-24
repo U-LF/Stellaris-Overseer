@@ -186,6 +186,7 @@
     const total = unk.length ? `${kn ? '≥ ' + A.short(kn) : ''}<small class="punk">${unk.length} UNKNOWN</small>` : pw(g && g.total_power);
     const tabs = e.groups.map(x => `<button role="tab" data-eg="${x.key}" class="${x.key === g.key ? 'on' : ''}" aria-selected="${x.key === g.key}" title="${esc(x.name)}: ${x.empires.length}">${esc(up(x.name.replace(/ empires$/i, '')))} <b>${x.empires.length}</b></button>`).join('');
     return `<section class="box elist${intel ? ' intel' : ''}">${H.ttl('Galaxy', intel ? 'BY WHAT YOU KNOW' : 'BY FLEET POWER')}
+      ${MF.findBox('eq', 'empire name', 'Find an empire', 'side')}
       <div class="seg etabs" role="tablist" aria-label="Kind of empire">${tabs}</div>
       <div class="ehd2"><span>${intel ? `<span class="pik h" title="Your intel on each empire">${H.g('intel')}</span>` : '#'}</span><span></span><span>EMPIRE</span><span>FLEET</span></div>
       ${listRow(e.you, max, 0, e.you)}
@@ -267,8 +268,8 @@
         const extra = (x.hab || []).slice(10);
         return `<details class="spr"><summary class="row">
           <span class="nm">${x.preference ? trait(x.preference, 18) : ''}<span>${esc(x.name)}</span>${x.founder ? '<em title="Founder species">FOUNDER</em>' : ''}</span>
-          ${sees(c, 'pops') ? `<span class="shr"><i><s style="width:${(x.share * 100).toFixed(1)}%"></s></i><b>${x.share >= 0.01 ? Math.round(x.share * 100) + '%' : x.pops > 0 ? '<1%' : '–'}</b><small>${x.pops > 0 ? A.short(x.pops) : ''}</small></span>` : `<span class="shr">${lockI(c, 'pops')}</span>`}
-          <span class="prf">${x.preference ? esc(x.preference.name.replace(/ Preference$/, '')) : '<span class="faint">–</span>'}</span>
+          ${sees(c, 'pops') ? `<span class="shr"><i><s style="width:${(x.share * 100).toFixed(1)}%"></s></i><b>${x.share >= 0.01 ? Math.round(x.share * 100) + '%' : x.pops > 0 ? '<1%' : '0%'}</b><small>${x.pops > 0 ? A.short(x.pops) : ''}</small></span>` : `<span class="shr">${lockI(c, 'pops')}</span>`}
+          <span class="prf">${x.preference ? esc(x.preference.name.replace(/ Preference$/, '')) : '<span class="faint">none</span>'}</span>
           ${(x.hab || []).slice(0, 10).map(h => `<span class="hv ${habCls(h.value)}" title="${esc(x.name)} on ${esc(h.class.name)}: ${pct(h.value)}%">${pct(h.value)}</span>`).join('')}
           <span class="hv ${extra.length ? habCls(extra[0].value) : 'no'}">${extra.map(h => `${globe(h.class.key, 14)}${pct(h.value)}`).join('') || ''}</span>
         </summary>
@@ -291,8 +292,8 @@
     const net = new Map(c.net.map(x => [x.key, x]));
     const keys = [...new Set([...c.stock.map(x => x.key), ...c.net.map(x => x.key)])];
     const stock = new Map(c.stock.map(x => [x.key, x]));
-    return `<section class="box eres">${H.ttl('Resources', 'STOCK · MONTHLY')}
-      ${keys.length ? `<div class="hd"><span></span><span>RESOURCE</span><span>STOCK</span><span>/ MONTH</span></div>${keys.map(k => { const s = stock.get(k), n = net.get(k), nm = (s || n).name; return `<div class="row">${resIcon(k === 'research' ? 'physics_research' : k)}<span class="nm">${esc(nm)}</span><span class="v b1">${s ? A.short(s.amount) : '<span class="faint">–</span>'}</span><span class="v">${n ? H.sg(n.amount) : '<span class="faint">–</span>'}</span></div>`; }).join('')}`
+    return `<section class="box eres">${H.ttl('Resources', 'STOCK · A MONTH')}
+      ${keys.length ? `<div class="hd"><span></span><span>RESOURCE</span><span>STOCK</span><span>A MONTH</span></div>${keys.map(k => { const s = stock.get(k), n = net.get(k), nm = (s || n).name; return `<div class="row">${resIcon(k === 'research' ? 'physics_research' : k)}<span class="nm">${esc(nm)}</span><span class="v b1">${s ? A.short(s.amount) : k === 'research' ? '' : H.na()}</span><span class="v">${n ? H.sg(n.amount) : H.na()}</span></div>`; }).join('')}`
         : '<div class="empty">This kind of country keeps no stockpile</div>'}
     </section>`;
   }
@@ -401,7 +402,16 @@
     </div>`;
     wire(el);
   }
+  // the find field reaches every tab; with your intel only, it knows the empires you have met
+  const kindOf = c => { const g = EMP.groups.find(x => x.empires.some(y => y.id === c.id)); return c.you ? 'You' : g ? g.name.replace(/s$/i, '') : c.kind; };
   function wire(el) {
+    const q = $('#eq', el);
+    if (q) MF.wireFind(q, {
+      none: 'NO EMPIRE MATCHES',
+      search: v => MF.match(allCards(EMP).filter(known), v, c => c.name),
+      row: c => `${flag(c, 26)}<span class="nm">${esc(c.name)}</span><small>${esc(kindOf(c))}${sees(c, 'power') ? ` · ${pw(c.power)}` : ''}</small>`,
+      pick: c => select(c.id, false)
+    });
     el.querySelectorAll('[data-emp]').forEach(r => {
       const go = () => select(+r.dataset.emp, false);
       r.addEventListener('click', ev => { ev.preventDefault(); go(); });

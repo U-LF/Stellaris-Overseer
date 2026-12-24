@@ -36,7 +36,7 @@
         <button class="tg" id="tUnav"></button>
         <div class="rt">
           <div class="zoom" title="Zoom (Ctrl + mouse wheel)"><button id="zOut" aria-label="Zoom out">−</button><span id="zLbl" title="Back to 100%" role="button" tabindex="0">100%</span><button id="zIn" aria-label="Zoom in">+</button></div>
-          <div class="tsearch"><label class="field"><span>FIND</span><input id="tq" placeholder="tech name  ( / )" autocomplete="off" spellcheck="false" aria-label="Find a tech"></label><div class="tres" id="tres" role="listbox"></div></div>
+          ${MF.findBox('tq', 'tech name', 'Find a tech')}
         </div>
       </div>
       <div class="legend" id="tLegend"></div>
@@ -340,28 +340,13 @@
   function closeDetails() { if (!dw) return; dw.classList.remove('open'); el.classList.remove('dopen'); }
 
   // ------------------------------------------------------------------ search
-  let hits = [], hi = 0;
   function wireSearch() {
-    const q = $('#tq', el), box = $('#tres', el);
-    const hide = () => box.classList.remove('show');
-    const paint = () => { $$('.sr', box).forEach((r, i) => r.classList.toggle('on', i === hi)); };
-    const run = () => {
-      hits = TT.search(q.value, 8); hi = 0;
-      if (!q.value.trim()) { hide(); return; }
-      box.innerHTML = hits.length ? hits.map((t, i) => `<div class="sr ${i === hi ? 'on' : ''}" data-i="${i}" role="option">${H.ti(t, 28)}<span class="nm">${esc(t.name)}</span><small>${esc(TT.AREA_NAME[t.area])} · ${SG[t.state]} ${esc(D.has_save ? TT.STATES[t.state].label : 'Tier ' + t.tier)}</small></div>`).join('') : '<div class="sr"><span></span><span class="nm faint">NO TECH MATCHES</span><span></span></div>';
-      box.classList.add('show');
-    };
-    const pick = t => { hide(); q.value = ''; q.blur(); select(t.key, true); };
-    q.addEventListener('input', run);
-    q.addEventListener('focus', run);
-    q.addEventListener('blur', () => setTimeout(hide, 140));
-    q.addEventListener('keydown', e => {
-      if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); if (q.value) { q.value = ''; hide(); } else q.blur(); return; }
-      if (!hits.length) return;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hi = (hi + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length; paint(); }
-      if (e.key === 'Enter') { e.preventDefault(); pick(hits[hi]); }
+    MF.wireFind($('#tq', el), {
+      none: 'NO TECH MATCHES',
+      search: v => TT.search(v, 8),
+      row: t => `${H.ti(t, 28)}<span class="nm">${esc(t.name)}</span><small>${esc(TT.AREA_NAME[t.area])} · ${SG[t.state]} ${esc(D.has_save ? TT.STATES[t.state].label : 'Tier ' + t.tier)}</small>`,
+      pick: t => select(t.key, true)
     });
-    box.addEventListener('mousedown', e => { const r = e.target.closest('.sr[data-i]'); if (r) { e.preventDefault(); pick(hits[+r.dataset.i]); } });
   }
 
   function renderAll() { settle(); renderTabs(); renderNow(); renderBoard(); persist(); }
@@ -392,5 +377,4 @@
     if (T.sel) { deselect(); return true; }
     return false;
   };
-  MF.treeFocusSearch = () => { const q = el && $('#tq', el); if (q) q.focus(); };
 })();

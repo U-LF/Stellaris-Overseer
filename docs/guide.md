@@ -4,7 +4,8 @@ The dashboard follows your newest save and autosave and refreshes within seconds
 
 ## Getting around
 
-- **Keys:** `1`–`9` switch views, `O` opens wire control, `E` shows your version and what's new, `/` searches, `Esc` closes, `?` shows every shortcut.
+- **Keys:** `1`–`9` switch views, `O` opens wire control, `E` shows your version and what's new, `/` finds, `Esc` closes, `?` shows every shortcut.
+- **Find** (`/`) looks for what the page is about: a colony on Planets, an empire on Empires, a tech on the Tech tree, and a system, colony or empire on the map. On the other pages there's nothing to search: the hint beside the menu fades, and pressing the key tells you where Find works.
 - Click anything for its details: a colony, a megastructure, an empire, a tech.
 - **Wire control** (the table at the top right, or `O`) pins an older save or goes back to following the newest, switches whose empire you see, and changes how durations and other empires are shown. It also switches the paper to Blackout, the dark one. Your display choices are remembered in the browser.
 
@@ -77,7 +78,7 @@ The whole galaxy from your save, in layers for what you're using it for:
 | ![Map: threats](screenshots/map-threats.png) **Threats**: who to fortify against, watch or ignore, what to do next, and what's coming. | ![Map: defence](screenshots/map-defence.png) **Defence**: your forts by role, and the chokepoints and backups to hold. |
 | ![Map: politics](screenshots/map-politics.png) **Politics**: every war and war plan, and who stands on which side. | ![Map: monsters](screenshots/map-monsters.png) **Monsters**: how strong they are, what hurts them, and what your empire can do with them. |
 
-Pick a layer on the left. Click a system, empire, move or creature to zoom to it; `Esc` closes the system card, which shows what's in the system and the safest route there.
+Pick a layer on the left; the map opens on the same one next time. Click a system, empire, move or creature to zoom to it; `Esc` closes the system card, which shows what's in the system and the safest route there.
 
 The key above the map lists what the layer draws, in groups that stay in place while you move the map, pick something or flip a switch; what you pick is added at the end. Where the words don't fit, a group shows just its icons: point at it, or click it, for the words.
 

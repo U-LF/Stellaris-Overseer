@@ -166,11 +166,10 @@
   // the same for a sentence the server wrote ("All stages take 13 years 7 months …")
   const durWords = text => !decimal() || text == null ? text : String(text).replace(/(?<![\d.])(\d+) years?(?: (\d+) months?)?\b/g, (_, y, m) => decYears(+y * 12 + (+m || 0)));
   const timeText = m => m == null ? null : m < 1 ? 'under a month' : yearsMonths(Math.ceil(m));
-  // short form for tight columns: "7Y 2M", "9M", or "7.2Y" with decimal years
+  // the same in short, for columns and tags: "19 mo", "7 yr 2 mo", or "7.2 yr" with decimal years
   const timeShort = m => {
-    const r = Math.ceil(m), y = Math.floor(r / 12), mo = r % 12;
-    if (decimal()) return r < 24 ? `${r}M` : `${Math.round(r / 1.2) / 10}Y`;
-    return y ? `${y}Y${mo ? ' ' + mo + 'M' : ''}` : `${mo}M`;
+    const r = Math.ceil(m);
+    return r < 24 ? `${r} mo` : decimal() ? `${Math.round(r / 1.2) / 10} yr` : `${Math.floor(r / 12)} yr${r % 12 ? ` ${r % 12} mo` : ''}`;
   };
   // Research speed for a tech: its area's bonus plus its categories' bonuses
   // (progress a month = research a month × (1 + speed), as the game counts it).

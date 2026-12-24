@@ -113,6 +113,7 @@
     MF.views[v].render(el, S.st, !!enter);
     if (!enter && v !== 'techtree') el.scrollTop = keep;
     S.stale.delete(v);
+    if (v === S.view) paintFind();
   }
   MF.renderView = renderView;
   MF.rerender = () => renderView(S.view, false);
@@ -312,7 +313,8 @@
     $('#menu').innerHTML = VIEWS.map(([k, n], i) => {
       const c = k === 'overview' && al.length ? `<span class="c ${worst.lv}" title="${al.length} need attention">${H.g(worst.lv)}${al.length}</span>` : '';
       return `<a href="#${k}" data-v="${k}" data-act="view:${k}" class="${S.view === k ? 'on' : ''}"><span class="k">${i + 1}</span><span class="l">${esc(n)}</span>${c}</a>`;
-    }).join('') + `<span class="mr"><span><kbd>1</kbd>–<kbd>${VIEWS.length}</kbd> views</span><span class="opt"><kbd>/</kbd> find</span><span><kbd>?</kbd> manual</span></span>`;
+    }).join('') + `<span class="mr"><span><kbd>1</kbd>–<kbd>${VIEWS.length}</kbd> views</span><span class="opt" id="kFind"><kbd>/</kbd> find</span><span><kbd>?</kbd> manual</span></span>`;
+    paintFind();
   }
 
   function renderStatus() {
@@ -330,12 +332,13 @@
   }
 
   let toastT = null;
-  MF.toast = function (msg, lv) {
+  // note: a second line, as HTML
+  MF.toast = function (msg, lv, note) {
     const t = $('#toast');
-    t.innerHTML = `<span class="ts-tag">${H.lv(lv || 'good')}WIRE</span><span class="ts-msg">${esc(msg)}</span>`;
+    t.innerHTML = `<span class="ts-tag">${H.lv(lv || 'good')}WIRE</span><span class="ts-msg">${note ? `<span class="ts-two"><b>${esc(msg)}</b><small>${note}</small></span>` : esc(msg)}</span>`;
     t.classList.add('show');
     clearTimeout(toastT);
-    toastT = setTimeout(() => t.classList.remove('show'), 3600);
+    toastT = setTimeout(() => t.classList.remove('show'), note ? 5200 : 3600);
   };
 
   // before the first save arrives, the boot card says what is happening
@@ -441,7 +444,7 @@
           <dt><kbd>O</kbd></dt><dd>wire control: which save, whose empire, how things are shown, Day or Blackout paper</dd>
           <dt><kbd>G</kbd></dt><dd>game setup: the galaxy settings of this save</dd>
           <dt><kbd>E</kbd></dt><dd>edition: this program's version, what's new and how it updates</dd>
-          <dt><kbd>/</kbd></dt><dd>find: the planet filter on Planets, the tech search everywhere else</dd>
+          <dt><kbd>/</kbd></dt><dd>find: colonies on Planets, empires on Empires, techs on the Tech tree, systems and empires on the Map</dd>
           <dt><kbd>ESC</kbd></dt><dd>close the top window · clear the tech selection</dd>
           <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>previous / next planet in a planet record</dd>
           <dt><kbd>?</kbd></dt><dd>this manual</dd>
@@ -472,12 +475,73 @@
     if (S.view === 'techtree' && MF.treeEsc && MF.treeEsc()) return true;
     return false;
   }
-  // "/" finds: the planet filter on Planets, the tech search everywhere else
+  // ---- find: one field with its list of matches, the same on the tech tree, Empires and the Map
+  MF.findBox = (id, hint, label, cls) => `<div class="tsearch ${cls || ''}"><label class="field"><span>FIND</span><input id="${id}" data-find placeholder="${esc(hint)}  ( / )" autocomplete="off" spellcheck="false" aria-label="${esc(label)}"></label><div class="tres" role="listbox"></div></div>`;
+  // every word somewhere in the name; names that start with the first word come first
+  MF.match = (list, q, name, n) => {
+    const words = String(q || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const first = x => name(x).toLowerCase().startsWith(words[0]) ? 0 : 1;
+    return list.filter(x => { const t = String(name(x) || '').toLowerCase(); return words.every(w => t.includes(w)); })
+      .sort((a, b) => first(a) - first(b) || name(a).localeCompare(name(b))).slice(0, n || 8);
+  };
+  // o: search(text) → matches · row(match) → its three cells · none: what an empty list says · pick(match)
+  MF.wireFind = (q, o) => {
+    const box = q.closest('.tsearch').querySelector('.tres');
+    let hits = [], hi = 0;
+    const hide = () => box.classList.remove('show');
+    const paint = () => $$('.sr', box).forEach((r, i) => r.classList.toggle('on', i === hi));
+    const run = () => {
+      hits = o.search(q.value); hi = 0;
+      if (!q.value.trim()) { hide(); return; }
+      box.innerHTML = hits.length ? hits.map((x, i) => `<div class="sr ${i === hi ? 'on' : ''}" data-i="${i}" role="option">${o.row(x)}</div>`).join('') : `<div class="sr"><span></span><span class="nm faint">${esc(o.none)}</span><span></span></div>`;
+      box.classList.add('show');
+    };
+    const pick = x => { hide(); q.value = ''; q.blur(); o.pick(x); };
+    q.addEventListener('input', run);
+    q.addEventListener('focus', run);
+    q.addEventListener('blur', () => setTimeout(hide, 140));
+    q.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); if (q.value) { q.value = ''; hide(); } else q.blur(); return; }
+      if (!hits.length) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hi = (hi + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length; paint(); }
+      if (e.key === 'Enter') { e.preventDefault(); pick(hits[hi]); }
+    });
+    box.addEventListener('mousedown', e => { const r = e.target.closest('.sr[data-i]'); if (r) { e.preventDefault(); pick(hits[+r.dataset.i]); } });
+  };
+  // what "/" finds on the page you are on: `what`, or `no` when there is nothing there to search
+  const pageName = v => { const n = (VIEWS.find(x => x[0] === v) || ['', ''])[1]; return n.slice(0, 1) + n.slice(1).toLowerCase(); };
+  function findHere() {
+    const v = S.view;
+    if (v === 'planets') {
+      if (S.ptab !== 'colonies') return {no: `Find isn't available in ${S.ptab === 'new' ? 'New worlds' : 'People'}`};
+      return S.st && !S.st.report.planets.length ? {no: 'This save has no colonies to find'} : {what: 'one of your colonies'};
+    }
+    if (v === 'empires') return MF.pref('intel') === 'off' ? {no: 'Other empires are hidden, so there are none to find', how: 'Show them again under Display in wire control <kbd>O</kbd>'} : {what: 'an empire'};
+    if (v === 'techtree') return {what: 'a tech'};
+    if (v === 'map') return {what: 'a system, colony or empire'};
+    return {no: `Find isn't available on ${pageName(v)}`};
+  }
+  // the pages it does work on, each with its key
+  const findPages = () => 'It works on ' + (S.view === 'planets' ? '<span>Your colonies</span>' : '') + ['planets', 'empires', 'techtree', 'map'].filter(v => v !== S.view)
+    .map(v => [VIEWS.findIndex(x => x[0] === v), v]).filter(([i]) => i >= 0).map(([i, v]) => `<span><kbd>${i + 1}</kbd> ${pageName(v)}</span>`).join('');
+  // the hint beside the menu fades where there is nothing to find
+  function paintFind() {
+    const el = $('#kFind'); if (!el) return;
+    const f = findHere();
+    el.classList.toggle('off', !!f.no);
+    el.title = f.no ? `${f.no}` : `Find ${f.what}`;
+  }
   function find() {
-    if (S.view === 'planets' && S.planet == null && !S.overlay) { const q = $('#pq'); if (q) { q.focus(); q.select(); return; } }
+    const f = findHere();
+    if (f.no) { MF.toast(f.no, 'info', f.how || findPages()); return; }
     closeOverlay(true); closePlanet(true);
-    if (S.view !== 'techtree') go('techtree');
-    if (MF.treeFocusSearch) MF.treeFocusSearch();
+    if (MF.ctl && MF.ctl.isOpen()) MF.ctl.esc();
+    writeHash();
+    const q = $(`#v-${S.view} [data-find]`);
+    if (!q) { MF.toast(`${pageName(S.view)} is still loading`, 'info', 'Find works as soon as it is ready'); return; }
+    q.focus({preventScroll: true}); q.select();
+    q.closest('.field').scrollIntoView({block: 'nearest'});
   }
   document.addEventListener('keydown', e => {
     const t = e.target, inField = t && t.matches && t.matches('input, textarea, select');
