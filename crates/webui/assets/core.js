@@ -197,7 +197,7 @@
     else if (k === 'tech') MF.openTech && MF.openTech(a);
     else if (k === 'overlay') openOverlay(a);
     else if (k === 'fleet') showFleet(a);
-    else if (k === 'people') { closePlanet(true); MF.setPtab('people', true); go('planets'); }
+    else if (k === 'people' || k === 'colonies') { closePlanet(true); MF.setPtab(k, true); S.stale.add('planets'); go('planets'); }
   };
   document.addEventListener('click', e => {
     const el = e.target.closest('[data-act]');
@@ -358,6 +358,8 @@
     renderView(S.view, false);
     if (S.planet != null) MF.views.planetWin && MF.views.planetWin(S.planet, true);
     if (S.overlay === 'copy') refreshCopy();
+    else if (S.overlay === 'galaxy') redrawWin('galaxy', MF.renderGalaxy);
+    else if (S.overlay === 'naval') redrawWin('naval', MF.renderNaval);
     if (!MF.ctl || !MF.ctl.state()) MF.toast('Updated from ' + H.fileOf(st.save.name));
   });
 
@@ -368,8 +370,16 @@
     const w = $('#w-' + id);
     if (!w.classList.contains('open')) { w.classList.add('open'); }
     syncScrim();
-    const f = w.querySelector('[data-autofocus]') || w.querySelector('button, [tabindex="0"], input');
+    let f = w.querySelector('[data-autofocus]') || w.querySelector('button, [tabindex="0"], input');
+    if (f && f.disabled) { w.tabIndex = -1; f = w; }   // not ready yet: the window takes the keys, not the button behind it
     if (f) setTimeout(() => f.focus({preventScroll: true}), 30);
+  }
+  // an open window on a new save: the same window with the new numbers, scrolled where it was
+  function redrawWin(id, draw) {
+    const w = $('#w-' + id), at = q => (q = w.querySelector('.wb')) ? q.scrollTop : 0, y = at(), had = w.contains(document.activeElement);
+    draw();
+    const b = w.querySelector('.wb');
+    if (b) { b.scrollTop = y; if (had) b.focus({preventScroll: true}); }
   }
   function hideWin(id) { $('#w-' + id).classList.remove('open'); syncScrim(); }
 
@@ -436,7 +446,7 @@
           <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>previous / next planet in a planet record</dd>
           <dt><kbd>?</kbd></dt><dd>this manual</dd>
           <dt><kbd>CTRL</kbd>+wheel</dt><dd>zoom the tech tree · drag to pan</dd>
-          <dt><kbd>1</kbd>–<kbd>8</kbd> <kbd>M</kbd> <kbd>J</kbd> <kbd>P</kbd></dt><dd>in Copy brief: sections · markdown · JSON · preview; <kbd>ENTER</kbd> copies</dd>
+          <dt><kbd>1</kbd>–<kbd>9</kbd> <kbd>M</kbd> <kbd>J</kbd> <kbd>P</kbd></dt><dd>in Copy brief: sections · markdown · JSON · preview; <kbd>ENTER</kbd> copies</dd>
         </dl></div>
         <div><div class="sub">ALERTS</div><dl>
           <dt class="lvs">${H.lv('critical')}${H.lv('serious')}</dt><dd>critical · serious</dd>

@@ -451,6 +451,14 @@
     gen = g;
     for (const o of [sizes, texts, maps]) for (const x of Object.keys(o)) delete o[x];
   }
+  /* the colonies left out belong to one empire of one campaign: anywhere else every colony is in again */
+  function whose() {
+    const st = A.state(); if (!st) return;
+    const k = st.save.name.replace(/[^\\/]*$/, '') + '|' + (st.viewing ? st.viewing.country : '');
+    if (C.colsOf === k && (!C.cols || Array.isArray(C.cols))) return;
+    C.colsOf = k; C.cols = null; if (C.custom) C.custom.cols = null;
+    keep();
+  }
   function loadSizes() {
     const key = viewNow() + '|' + C.fmt;
     if (!sizes[key]) {
@@ -470,7 +478,7 @@
 
   // ---- sizes, all measured
   const colsAll = () => (Z() && Z().colonies) || [];
-  const colsOn = () => colsAll().filter(c => !C.cols || C.cols.includes(c.id));
+  const colsOn = () => colsAll().filter(c => !C.cols || !C.cols.includes(c.id));
   const turn = p => (isOn(p) ? 1 : 0) - (defOn(p) ? 1 : 0);   // +1 put in, -1 taken out, 0 as usual
   const zPart = p => {
     const z = Z(); if (!z) return 0;
@@ -672,12 +680,14 @@
     const nb = W.querySelector('.wb'); if (nb) nb.scrollTop = sc;
     const pre = W.querySelector('#cbPre'); if (pre) pre.textContent = text || (err ? '' : 'Setting type…');
     // keep the keyboard where it was
-    if (fk) { const b = [...W.querySelectorAll('button')].find(x => keyOf(x) === fk); if (b) b.focus(); }
+    if (fk) { const b = mouse ? null : [...W.querySelectorAll('button')].find(x => keyOf(x) === fk); (b && !b.disabled ? b : W).focus({preventScroll: true}); }   // after a mouse click Enter copies, as the button says
   }
+  let mouse = false;
   const keyOf = b => ['part', 'sec', 'preset', 'view', 'fmt', 'lvl', 'area', 'jumps', 'col', 'pv'].map(x => b.dataset && b.dataset[x] != null ? x + '=' + b.dataset[x] : '').join('') + (b.id || '') + (b.hasAttribute && b.hasAttribute('data-allcols') ? 'all' : '');
   function change() { text = ''; textKey = ''; paint(); schedule(); }
   function click(e) {
     const b = e.target.closest('button'); if (!b || !W.contains(b) || b.disabled) return;
+    mouse = e.detail > 0;   // a mouse click, not Enter or Space on a focused choice
     const d = b.dataset;
     if (d.close != null) return;
     if (b.id === 'cbGo') return copy();
@@ -691,12 +701,12 @@
     if (d.view) { view = d.view; return change(); }
     if (d.fmt) { C.fmt = d.fmt; keep(); return change(); }
     if (d.col) {
-      const id = +d.col, on = colsOn().map(c => c.id);
-      C.cols = on.includes(id) ? on.filter(x => x !== id) : on.concat(id);
-      if (C.cols.length === colsAll().length) C.cols = null;
+      const id = +d.col, out = C.cols || [];
+      C.cols = out.includes(id) ? out.filter(x => x !== id) : out.concat(id);
+      if (!C.cols.length) C.cols = null;
       custom(); return change();
     }
-    if (b.hasAttribute('data-allcols')) { C.cols = colsOn().length === colsAll().length ? [] : null; custom(); return change(); }
+    if (b.hasAttribute('data-allcols')) { C.cols = colsOn().length === colsAll().length ? colsAll().map(c => c.id) : null; custom(); return change(); }
   }
   async function copy() {
     if (!text || err) return;
@@ -712,13 +722,13 @@
     render() {
       W = document.getElementById('w-copy');
       if (!W) return;
-      view = null; fresh();
-      if (C.cols && !Array.isArray(C.cols)) C.cols = null;
+      view = null; fresh(); whose();
+      text = ''; textKey = ''; err = '';   // never the last save's, or the last choice's, while the new one is set
       W.onclick = click;
       paint(); run();
     },
     /* a new save, or something changed under the window */
-    refresh() { if (W && W.isConnected) { fresh(); textKey = ''; run(); } },
+    refresh() { if (W && W.isConnected) { fresh(); whose(); text = ''; textKey = ''; paint(); run(); } },
     copy,
     /* the window's keys (not in a field); true when used */
     key(e, t) {

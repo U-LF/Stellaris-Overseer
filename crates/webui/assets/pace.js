@@ -14,8 +14,6 @@
   const num = (v, d) => A.num(v, d == null ? 0 : d);
   const sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + num(Math.abs(v));
   const ym = m => TT.timeText(m);
-  // short form for tight columns: 7Y 2M, 9M
-  const ymS = m => { const r = Math.ceil(m), y = Math.floor(r / 12), mo = r % 12; return y ? `${y}Y${mo ? ' ' + mo + 'M' : ''}` : `${mo}M`; };
   const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
   const ico = (k, cls) => H.img('resources', k, cls == null ? 'ico s' : cls) || '';
   const median = a => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
@@ -138,7 +136,7 @@
       fill += j.filled || 0; open += Math.max(0, (j.available || 0) - (j.filled || 0));
     }
     if (fill + open > 0 && open / (fill + open) >= 0.03) out.push({lv: open / (fill + open) >= 0.1 ? 'bad' : 'warn', k: 'jobs', big: `${num(100 * fill / (fill + open))}%`,
-      lbl: 'Research jobs filled', short: `${num(open)} positions empty`, act: 'view:planets',
+      lbl: 'Research jobs filled', short: `${num(open)} positions empty`, act: 'colonies',
       why: `${num(open)} of the ${num(fill + open)} researcher positions on your colonies stand empty: there aren't enough workers for them. Each empty position is research you have the building for but don't get.`});
     const cg = (ec.resources || []).find(r => r.key === 'consumer_goods');
     if (cg && cg.net < 0) {
@@ -305,8 +303,8 @@
     rows.forEach(r => { r.lv = w.L[r.k].lv; r.run = r.war >= 0 ? null : r.stock / -r.war; r.d = r.war - r.now; });
     return rows;
   }
-  const lastTxt = r => (r.run == null ? "WON'T RUN OUT" : r.run > SPAN ? 'OVER 10 YEARS' : 'OUT IN ' + ymS(r.run));
-  const lastLong = r => (r.run == null ? "won't run out at war" : `runs out in ${ym(r.run)} at war`);
+  const lastTxt = r => (r.run == null ? "WON'T RUN OUT" : r.run > SPAN ? 'OVER 10 YEARS' : r.run > 0 ? 'OUT IN ' + TT.timeShort(r.run) : 'OUT NOW');
+  const lastLong = r => (r.run == null ? "won't run out at war" : r.run > 0 ? `runs out in ${ym(r.run)} at war` : 'already out');
   const lane = r => `<span class="pc-lt">${r.run == null ? '<i class="holds"></i>' : `<i class="${r.lv === 'short' ? 'out' : ''}" style="width:${xm(r.run)}%"></i>`}</span>`;
   const dTxt = r => (r.d ? `<small class="pc-dd ${r.d < 0 ? 'dn' : 'up'}">${num(Math.abs(r.d))}</small>` : '');
   // the card on each resource: the month now and at war, what is stored, then the game's rule

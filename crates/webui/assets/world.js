@@ -273,7 +273,7 @@
       return `<details class="mgc ${lock ? 'off' : ''}"><summary>
         <span class="vd">${c.rank ? `<span class="crk">${String(c.rank).padStart(2, '0')}</span>` : `<span class="lck">${H.g('warning')}</span>`}</span>
         <span class="nm">${H.img('megastructures', c.icon_key, 'mgi s') || ''}<span><b>${esc(c.name)}</b>${lock ? `<em class="need">${esc(lock.replace(/^Needs /, 'NEEDS ').replace(/^No site in your systems$/, 'NO SITE IN YOUR SYSTEMS').replace(/^At your cap/, 'AT YOUR CAP'))}</em>` : ''}<small><span class="stamp mini ${lock ? '' : vcls(c.verdict)}">${esc(up(c.verdict))}</span>${esc(TT.durWords(c.why || ''))}</small></span></span>
-        <span class="cs">${costChips(st, c.cost)}${c.alloy_months != null ? `<small>${c.alloy_months >= 24 ? A.num(c.alloy_months / 12, 1) + ' yrs' : Math.max(1, Math.round(c.alloy_months)) + ' mo'} of your alloys</small>` : ''}</span>
+        <span class="cs">${costChips(st, c.cost)}${c.alloy_months != null ? `<small>${TT.timeShort(Math.max(1, Math.round(c.alloy_months))).toLowerCase().replace(/(?<=\d)y/, ' yr').replace(/(?<=\d)m/, ' mo')} of your alloys</small>` : ''}</span>
         <span class="tm"><b>${span(c.days)}</b><small>done ~${esc((dateAfter(st, c.days) || '').slice(0, 4))}</small></span>
         <span class="gv">${makes}</span>
         <span class="bk">${c.payback_months != null ? `<b>${yrs(c.payback_months)}</b>` : '<small class="faint">–</small>'}</span>

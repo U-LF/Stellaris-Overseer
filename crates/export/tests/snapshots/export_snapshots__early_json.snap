@@ -1789,7 +1789,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "rank": null,
         "reasons": [
           "At today's market prices it costs 290000 trade in all (plus 25000 Unity, which has no market price) and makes 1900 a month after upkeep: it pays for itself in 13 years once finished.",
-          "Costs 72500 alloys in total: 747.6 years of your net alloy income.",
+          "Costs 72500 alloys in total: 747 years 7 months of your net alloy income.",
           "All stages take 45 years at base speed; started now it would finish around 2245.",
           "Finished, it makes 2000 Minerals a month: +3753% of your Minerals income.",
           "Upkeep 100 energy a month.",
@@ -1964,7 +1964,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "rank": null,
         "reasons": [
           "At today's market prices it costs 12000 trade in all (plus 8500 Unity, which has no market price) and makes 70 a month after upkeep: it pays for itself in 14 years once finished.",
-          "Costs 3000 alloys in total: 30.9 years of your net alloy income.",
+          "Costs 3000 alloys in total: 30 years 11 months of your net alloy income.",
           "All stages take 9 years at base speed; started now it would finish around 2209.",
           "Needs the tech Dyson Swarm.",
           "Cheapest per output: it multiplies the star's own deposit, so a big deposit gives the most.",
@@ -2160,7 +2160,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "rank": null,
         "reasons": [
           "At today's market prices it costs 20000 trade in all (plus 7500 Unity, which has no market price) and makes 112 a month after upkeep: it pays for itself in 15 years once finished.",
-          "Costs 5000 alloys in total: 51.6 years of your net alloy income.",
+          "Costs 5000 alloys in total: 51 years 7 months of your net alloy income.",
           "All stages take 10 years at base speed; started now it would finish around 2210.",
           "Upkeep 125 Energy Credits a month.",
           "Needs the tech Arc Furnace.",
@@ -2344,7 +2344,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         },
         "rank": null,
         "reasons": [
-          "Costs 50000 alloys in total: 515.6 years of your net alloy income.",
+          "Costs 50000 alloys in total: 515 years 7 months of your net alloy income.",
           "All stages take 35 years at base speed; started now it would finish around 2235.",
           "Finished, it makes 300 Engineering Research a month: +2385% of your Engineering Research income.",
           "Finished, it makes 300 Physics Research a month: +1925% of your Physics Research income.",
@@ -2550,7 +2550,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "produces": {},
         "rank": null,
         "reasons": [
-          "Costs 55000 alloys in total: 567.2 years of your net alloy income.",
+          "Costs 55000 alloys in total: 567 years 2 months of your net alloy income.",
           "All stages take 35 years at base speed; started now it would finish around 2235.",
           "Upkeep 75 energy a month.",
           "Needs the tech Strategic Coordination Center.",
@@ -2944,7 +2944,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "produces": {},
         "rank": null,
         "reasons": [
-          "Costs 33000 alloys in total: 340.3 years of your net alloy income.",
+          "Costs 33000 alloys in total: 340 years 3 months of your net alloy income.",
           "All stages take 20 years at base speed; started now it would finish around 2220.",
           "Upkeep 40 energy a month.",
           "Needs the tech Mega Shipyard.",
@@ -3039,7 +3039,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "produces": {},
         "rank": null,
         "reasons": [
-          "Costs 55000 alloys in total: 567.2 years of your net alloy income.",
+          "Costs 55000 alloys in total: 567 years 2 months of your net alloy income.",
           "All stages take 28 years 4 months at base speed; started now it would finish around 2228.",
           "Needs the tech Galactic Wonders (ascension perk), Ring Segment.",
           "Four new habitable segments, but the most expensive and slow; it removes the system's other planets."
@@ -3104,7 +3104,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "produces": {},
         "rank": null,
         "reasons": [
-          "Costs 1500 alloys in total: 15.5 years of your net alloy income.",
+          "Costs 1500 alloys in total: 15 years 6 months of your net alloy income.",
           "All stages take 5 years at base speed; started now it would finish around 2205.",
           "Needs the tech Orbital Habitats (or the Diadochus or Great Khan's Legacy civic).",
           "A new colony in orbit; worth it when you have few good planets left."
@@ -3181,7 +3181,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "produces": {},
         "rank": null,
         "reasons": [
-          "Costs 5000 alloys in total: 51.6 years of your net alloy income.",
+          "Costs 5000 alloys in total: 51 years 7 months of your net alloy income.",
           "All stages take 8 years at base speed; started now it would finish around 2208.",
           "Needs the tech Gateway Construction.",
           "Moves fleets faster; it makes no resources."
@@ -3257,7 +3257,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "produces": {},
         "rank": null,
         "reasons": [
-          "Costs 500 alloys in total: 5.2 years of your net alloy income.",
+          "Costs 500 alloys in total: 5 years 2 months of your net alloy income.",
           "All stages take 12 months at base speed; started now it would finish around 2201.",
           "Upkeep 2 energy a month.",
           "Needs the tech Hyper Relays.",
@@ -3501,7 +3501,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "produces": {},
         "rank": null,
         "reasons": [
-          "Costs 20000 alloys in total: 206.2 years of your net alloy income.",
+          "Costs 20000 alloys in total: 206 years 3 months of your net alloy income.",
           "All stages take 20 years at base speed; started now it would finish around 2220.",
           "Upkeep 75 energy a month.",
           "Needs the tech Quantum Catapult.",
@@ -3766,7 +3766,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "produces": {},
         "rank": null,
         "reasons": [
-          "Costs 20000 alloys in total: 206.2 years of your net alloy income.",
+          "Costs 20000 alloys in total: 206 years 3 months of your net alloy income.",
           "All stages take 20 years at base speed; started now it would finish around 2220.",
           "Upkeep 75 energy a month.",
           "Needs the tech Stellar Cannon.",
@@ -3960,7 +3960,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         },
         "rank": null,
         "reasons": [
-          "Costs 50000 alloys in total: 515.6 years of your net alloy income.",
+          "Costs 50000 alloys in total: 515 years 7 months of your net alloy income.",
           "All stages take 35 years at base speed; started now it would finish around 2235.",
           "Finished, it makes 300 Unity a month: +1017% of your Unity income.",
           "Upkeep 30 energy a month.",

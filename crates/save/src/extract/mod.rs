@@ -358,6 +358,16 @@ pub fn snapshot(save: &LoadedSave, player_override: Option<u64>) -> Result<Snaps
                     .collect()
             })
             .unwrap_or_default(),
+        surveyed_systems: {
+            let sight = galaxy::sight(&country);
+            sight.read.then(|| {
+                (0u64..)
+                    .zip(&sight.best)
+                    .filter(|(_, &lvl)| lvl >= 2)
+                    .map(|(sys, _)| sys)
+                    .collect()
+            })
+        },
         human_countries: list_players(gs)
             .map(|v| v.into_iter().map(|p| p.country.0).collect())
             .unwrap_or_default(),

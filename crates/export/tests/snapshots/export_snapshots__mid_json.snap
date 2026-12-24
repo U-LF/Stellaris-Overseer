@@ -4724,7 +4724,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "rank": 1,
         "reasons": [
           "At today's market prices it costs 20000 trade in all (plus 7500 Unity, which has no market price) and makes 421 a month after upkeep: it pays for itself in 4 years once finished.",
-          "Costs 5000 alloys in total: 3.2 years of your net alloy income.",
+          "Costs 5000 alloys in total: 3 years 2 months of your net alloy income.",
           "All stages take 10 years at base speed; started now it would finish around 2274.",
           "Upkeep 125 Energy Credits a month.",
           "Cheap; every body in the system gets a furnace deposit, so systems with many planets, moons and asteroids give the most.",
@@ -5147,7 +5147,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "rank": null,
         "reasons": [
           "At today's market prices it costs 290000 trade in all (plus 25000 Unity, which has no market price) and makes 1900 a month after upkeep: it pays for itself in 13 years once finished.",
-          "Costs 72500 alloys in total: 46.5 years of your net alloy income.",
+          "Costs 72500 alloys in total: 46 years 6 months of your net alloy income.",
           "All stages take 45 years at base speed; started now it would finish around 2309.",
           "Finished, it makes 2000 Minerals a month: +577% of your Minerals income.",
           "Upkeep 100 energy a month.",
@@ -5337,7 +5337,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         },
         "rank": null,
         "reasons": [
-          "Costs 50000 alloys in total: 32.1 years of your net alloy income.",
+          "Costs 50000 alloys in total: 32 years 1 month of your net alloy income.",
           "All stages take 35 years at base speed; started now it would finish around 2299.",
           "Finished, it makes 300 Engineering Research a month: +469% of your Engineering Research income.",
           "Finished, it makes 300 Physics Research a month: +469% of your Physics Research income.",
@@ -5543,7 +5543,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "produces": {},
         "rank": null,
         "reasons": [
-          "Costs 55000 alloys in total: 35.3 years of your net alloy income.",
+          "Costs 55000 alloys in total: 35 years 3 months of your net alloy income.",
           "All stages take 35 years at base speed; started now it would finish around 2299.",
           "Upkeep 75 energy a month.",
           "Needs the tech Strategic Coordination Center.",
@@ -5775,7 +5775,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "produces": {},
         "rank": null,
         "reasons": [
-          "Costs 45000 alloys in total: 28.9 years of your net alloy income.",
+          "Costs 45000 alloys in total: 28 years 10 months of your net alloy income.",
           "All stages take 25 years at base speed; started now it would finish around 2289.",
           "Upkeep 40 energy a month.",
           "Needs the tech Interstellar Assembly.",
@@ -5938,7 +5938,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "produces": {},
         "rank": null,
         "reasons": [
-          "Costs 33000 alloys in total: 21.2 years of your net alloy income.",
+          "Costs 33000 alloys in total: 21 years 2 months of your net alloy income.",
           "All stages take 20 years at base speed; started now it would finish around 2284.",
           "Upkeep 40 energy a month.",
           "Needs the tech Mega Shipyard.",
@@ -6033,7 +6033,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "produces": {},
         "rank": null,
         "reasons": [
-          "Costs 55000 alloys in total: 35.3 years of your net alloy income.",
+          "Costs 55000 alloys in total: 35 years 3 months of your net alloy income.",
           "All stages take 28 years 4 months at base speed; started now it would finish around 2292.",
           "Needs the tech Galactic Wonders (ascension perk), Ring Segment.",
           "Four new habitable segments, but the most expensive and slow; it removes the system's other planets."
@@ -6175,7 +6175,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "produces": {},
         "rank": null,
         "reasons": [
-          "Costs 5000 alloys in total: 3.2 years of your net alloy income.",
+          "Costs 5000 alloys in total: 3 years 2 months of your net alloy income.",
           "All stages take 8 years at base speed; started now it would finish around 2272.",
           "Needs the tech Gateway Construction.",
           "Moves fleets faster; it makes no resources."
@@ -6537,7 +6537,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "produces": {},
         "rank": null,
         "reasons": [
-          "Costs 20000 alloys in total: 12.8 years of your net alloy income.",
+          "Costs 20000 alloys in total: 12 years 10 months of your net alloy income.",
           "All stages take 20 years at base speed; started now it would finish around 2284.",
           "Upkeep 75 energy a month.",
           "Needs the tech Quantum Catapult.",
@@ -6843,7 +6843,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "produces": {},
         "rank": null,
         "reasons": [
-          "Costs 20000 alloys in total: 12.8 years of your net alloy income.",
+          "Costs 20000 alloys in total: 12 years 10 months of your net alloy income.",
           "All stages take 20 years at base speed; started now it would finish around 2284.",
           "Upkeep 75 energy a month.",
           "Needs the tech Stellar Cannon.",
@@ -7036,7 +7036,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         },
         "rank": null,
         "reasons": [
-          "Costs 50000 alloys in total: 32.1 years of your net alloy income.",
+          "Costs 50000 alloys in total: 32 years 1 month of your net alloy income.",
           "All stages take 35 years at base speed; started now it would finish around 2299.",
           "Finished, it makes 300 Unity a month: +232% of your Unity income.",
           "Upkeep 30 energy a month.",
@@ -7249,7 +7249,7 @@ expression: "serde_json::to_string_pretty(&v).unwrap()"
         "produces": {},
         "rank": null,
         "reasons": [
-          "Costs 45000 alloys in total: 28.9 years of your net alloy income.",
+          "Costs 45000 alloys in total: 28 years 10 months of your net alloy income.",
           "All stages take 25 years at base speed; started now it would finish around 2289.",
           "Upkeep 100 energy a month.",
           "Needs the tech Sentry Array.",

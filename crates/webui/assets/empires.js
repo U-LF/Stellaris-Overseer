@@ -34,7 +34,7 @@
   const pw = v => v == null ? H.na() : A.short(v);
   const ratioText = (a, b) => {
     if (!a && !b) return 'Even';
-    if (!b) return 'No fleet';
+    if (!a || !b) return 'No fleet';
     const r = a / b;
     return r >= 1 ? `${r >= 10 ? Math.round(r) : r.toFixed(1)}×` : `${(1 / r) >= 10 ? Math.round(1 / r) : (1 / r).toFixed(1)}× weaker`;
   };

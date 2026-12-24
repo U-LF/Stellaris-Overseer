@@ -1,9 +1,9 @@
 /* Planets ▸ People. Only the page's own variables, so Day and Blackout both work. */
-.pp{display:flex;flex-direction:column;gap:26px;padding:6px 0 60px;text-align:left}
+.ppl{display:flex;flex-direction:column;gap:26px;padding:6px 0 60px;text-align:left;font:600 13px var(--mono);color:var(--ink)}
 .pp-g2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px}
 @media (max-width:1100px){.pp-g2{grid-template-columns:minmax(0,1fr)}}
 .pp-hd{font:700 10.5px var(--cond);letter-spacing:.14em;color:var(--ink3)}
-.pp .ttr{position:absolute;top:-9px;right:12px;background:var(--card);padding:0 6px}
+.ppl .ttr{position:absolute;top:-9px;right:12px;background:var(--card);padding:0 6px}
 .pp-sec{font:700 11px var(--cond);letter-spacing:.18em;color:var(--acc-tx);margin:14px 0 4px}
 .pp-sec:first-child{margin-top:0}
 .pp-lab{font:700 11px var(--cond);letter-spacing:.16em;color:var(--ink3)}
@@ -12,17 +12,17 @@
 /* Ethic colours: checked on the card paper (contrast >= 3:1; every pair >= 15 OKLab x100 apart,
    >= 6.5 under protan/deutan/tritan simulation). Blackout has its own lighter steps.
    Approval runs red (very low) through paper (average) to blue (very high). */
-.pp{--e-militarist:#a6534b;--e-xenophobe:#6a3409;--e-authoritarian:#a58824;--e-xenophile:#496b00;--e-pacifist:#009b81;--e-egalitarian:#02555f;--e-materialist:#5b719e;--e-spiritualist:#572b76;--e-none:var(--ink4);
+.ppl{--e-militarist:#a6534b;--e-xenophobe:#6a3409;--e-authoritarian:#a58824;--e-xenophile:#496b00;--e-pacifist:#009b81;--e-egalitarian:#02555f;--e-materialist:#5b719e;--e-spiritualist:#572b76;--e-none:var(--ink4);
   --ap-very_low:#8f1212;--ap-low:#c95d48;--ap-average:#d6cdbb;--ap-high:#5c84a8;--ap-very_high:#1f4570}
-html[data-paper=blackout] .pp{--e-militarist:#c46137;--e-xenophobe:#e69c4a;--e-authoritarian:#f1dd8f;--e-xenophile:#6bd295;--e-pacifist:#349285;--e-egalitarian:#aadffd;--e-materialist:#79a5e6;--e-spiritualist:#ca75b7;
+html[data-paper=blackout] .ppl{--e-militarist:#c46137;--e-xenophobe:#e69c4a;--e-authoritarian:#f1dd8f;--e-xenophile:#6bd295;--e-pacifist:#349285;--e-egalitarian:#aadffd;--e-materialist:#79a5e6;--e-spiritualist:#ca75b7;
   --ap-very_low:#ff8a76;--ap-low:#c2604c;--ap-average:#57524a;--ap-high:#5f90bb;--ap-very_high:#b5d6f5}
-.pp .et-militarist{--fc:var(--e-militarist)} .pp .et-xenophobe{--fc:var(--e-xenophobe)} .pp .et-authoritarian{--fc:var(--e-authoritarian)} .pp .et-xenophile{--fc:var(--e-xenophile)}
-.pp .et-pacifist{--fc:var(--e-pacifist)} .pp .et-egalitarian{--fc:var(--e-egalitarian)} .pp .et-materialist{--fc:var(--e-materialist)} .pp .et-spiritualist{--fc:var(--e-spiritualist)} .pp .et-none{--fc:var(--e-none)}
-.pp .ap-very_low{--fc:var(--ap-very_low)} .pp .ap-low{--fc:var(--ap-low)} .pp .ap-average{--fc:var(--ap-average);--ring:var(--ink4)} .pp .ap-high{--fc:var(--ap-high)} .pp .ap-very_high{--fc:var(--ap-very_high)}
+.ppl .et-militarist{--fc:var(--e-militarist)} .ppl .et-xenophobe{--fc:var(--e-xenophobe)} .ppl .et-authoritarian{--fc:var(--e-authoritarian)} .ppl .et-xenophile{--fc:var(--e-xenophile)}
+.ppl .et-pacifist{--fc:var(--e-pacifist)} .ppl .et-egalitarian{--fc:var(--e-egalitarian)} .ppl .et-materialist{--fc:var(--e-materialist)} .ppl .et-spiritualist{--fc:var(--e-spiritualist)} .ppl .et-none{--fc:var(--e-none)}
+.ppl .ap-very_low{--fc:var(--ap-very_low)} .ppl .ap-low{--fc:var(--ap-low)} .ppl .ap-average{--fc:var(--ap-average);--ring:var(--ink4)} .ppl .ap-high{--fc:var(--ap-high)} .ppl .ap-very_high{--fc:var(--ap-very_high)}
 
 /* the chamber: seats on the left, one row per faction beside them */
 .pp-cm{float:right}
-.pp .ttr .pp-cm{position:static}
+.ppl .ttr .pp-cm{position:static}
 .pp-band{display:grid;grid-template-columns:minmax(240px,340px) minmax(0,1fr);gap:8px 28px;align-items:center}
 @media (max-width:900px){.pp-band{grid-template-columns:minmax(0,1fr)}}
 .pp-hw{min-width:0}

@@ -407,12 +407,122 @@ fn habitability_matches_the_save() {
 fn brief(name: &str, others: stellaris_export::intel::Others, format: Format) -> Option<String> {
     let g = game()?;
     let cfg = ExportConfig::default();
-    let r = stellaris_export::build(&snap(name), g, &cfg);
     let b = stellaris_export::Brief {
         others,
         colonies: None,
     };
-    Some(stellaris_export::render_report(r, &cfg, format, &b))
+    Some(stellaris_export::brief(&snap(name), g, &cfg, format, &b))
+}
+
+/// A limited brief names no empire it shouldn't, whichever sections it has.
+#[test]
+fn limited_briefs_hide_names_without_the_empires_section() {
+    use stellaris_export::intel::Others;
+    let Some(g) = game() else { return };
+    let s = snap(MID);
+    let full = stellaris_export::build(&s, g, &ExportConfig::default());
+    let e = full.empires.as_ref().unwrap();
+    let others: Vec<_> = e.groups.iter().flat_map(|x| x.empires.iter()).collect();
+    let met: Vec<&str> = others
+        .iter()
+        .filter(|c| c.met)
+        .map(|c| c.name.as_str())
+        .collect();
+    let mut cfg = ExportConfig::default();
+    cfg.sections.empires = false;
+    let write = |others| {
+        let b = stellaris_export::Brief {
+            others,
+            colonies: None,
+        };
+        stellaris_export::brief(&s, g, &cfg, Format::Markdown, &b)
+    };
+    let (all, intel, off) = (
+        write(Others::All),
+        write(Others::Intel),
+        write(Others::Hidden),
+    );
+    for t in [&all, &intel, &off] {
+        assert!(!t.contains("## Empires"), "the Empires section is off");
+    }
+    let named = |t: &str, met_too: bool| {
+        others
+            .iter()
+            .filter(|c| met_too || (!c.met && !met.contains(&c.name.as_str())))
+            .filter(|c| t.contains(&format!("held by {}", c.name)))
+            .count()
+    };
+    assert!(
+        named(&all, true) > 0,
+        "the full brief says who holds a site"
+    );
+    assert_eq!(named(&intel, false), 0, "an unmet empire is named");
+    assert_eq!(
+        named(&off, true),
+        0,
+        "an empire is named with none asked for"
+    );
+}
+
+/// With your intel only, a megastructure site is in a system whose planets you know.
+#[test]
+fn intel_brief_lists_sites_in_known_systems() {
+    let Some(g) = game() else { return };
+    for fx in [EARLY, MID] {
+        let s = snap(fx);
+        let known = s.surveyed_systems.as_ref().expect("the save lists them");
+        assert!(!known.is_empty() && known.len() < 900, "{}", known.len());
+        let names: std::collections::BTreeSet<String> = s
+            .territory
+            .iter()
+            .chain(s.galaxy_bodies.iter())
+            .filter_map(|b| b.system.as_ref())
+            .filter(|x| known.contains(&x.id.0))
+            .filter_map(|x| x.name.as_ref())
+            .map(|n| g.loc.name(n))
+            .collect();
+        let r = stellaris_export::build(&s, g, &ExportConfig::default());
+        let m = r.megastructures.unwrap();
+        let (mut shown, mut dropped) = (0, 0);
+        for c in &m.catalog {
+            let (Some(all), Some(k)) = (&c.places, &c.known_places) else {
+                continue;
+            };
+            assert_eq!(all.yours.total, k.yours.total);
+            for z in [&k.neighbours, &k.galaxy] {
+                shown += z.total;
+                for site in &z.sites {
+                    assert!(names.contains(&site.system), "{} is unknown", site.system);
+                }
+            }
+            dropped +=
+                all.neighbours.total + all.galaxy.total - k.neighbours.total - k.galaxy.total;
+        }
+        assert!(
+            dropped > 0,
+            "{fx}: some of the galaxy is unexplored ({shown} shown)"
+        );
+    }
+}
+
+/// Defence platforms are in the brief even when Economy lists the other stations.
+#[test]
+fn brief_counts_defence_platforms() {
+    let Some(g) = game() else { return };
+    let s = snap(MID);
+    let n = s.stations.get("shipclass_military_station").copied();
+    let md = stellaris_export::render(&s, g, &ExportConfig::default(), Format::Markdown);
+    let line = md
+        .lines()
+        .find(|l| l.starts_with("Stations (not fleets): "));
+    match n {
+        Some(n) if n > 0 => {
+            let line = line.expect("the stations line is there");
+            assert!(line.ends_with(&format!(" x{n}")), "{line}");
+            assert!(!line.contains("Mining"), "said once, in Economy: {line}");
+        }
+        _ => assert!(line.is_none(), "{line:?}"),
+    }
 }
 
 #[test]
@@ -460,8 +570,15 @@ fn intel_brief_keeps_to_what_you_know() {
     if let Ok(p) = std::env::var("BRIEF_DUMP") {
         std::fs::write(format!("{p}/all.md"), &all).unwrap();
     }
-    // (only unmet empires' names are taken out, e.g. who holds a megastructure site)
-    let cut = |t: &str| t.split("## Empires").next().unwrap().to_string();
+    // (unmet empires' names are taken out, e.g. who holds a megastructure site, and so are
+    // the sites in systems you don't know)
+    let cut = |t: &str| {
+        let t = t.split("## Empires").next().unwrap();
+        t.lines()
+            .filter(|l| !l.starts_with("  - Best in "))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
     let mut names: Vec<String> = unmet.iter().map(|n| n.to_string()).collect();
     names.sort_by_key(|n| std::cmp::Reverse(n.len()));
     assert_eq!(

@@ -19,7 +19,7 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 use stellaris_core::ids::LeaderId;
-use stellaris_gamedata::cond::{Cond, Evaluator, Tri};
+use stellaris_gamedata::cond::{nomadic, Cond, Evaluator, Tri, NOMAD_ORIGINS};
 use stellaris_gamedata::modifiers::{HeldMods, Triggered};
 use stellaris_gamedata::GameData;
 use stellaris_save::Snapshot;
@@ -452,6 +452,8 @@ impl<'a> Ctx<'a> {
             leader_traits: snap
                 .leaders
                 .values()
+                // the others are candidates in the recruitment pool
+                .filter(|l| l.owned)
                 .flat_map(|l| l.traits.iter().map(|t| t.as_str()))
                 .collect(),
             councilor_traits,
@@ -468,18 +470,21 @@ impl<'a> Ctx<'a> {
             .is_some_and(|l| l.traits.iter().any(|x| x == t))
     }
 
-    /// Nomadic empires seat a nomadic defence councilor and start with a nomad origin.
+    /// Whether the empire is nomadic: from its techs, else from a nomadic council seat or origin.
     fn nomadic(&self) -> bool {
-        self.snap
-            .council
-            .iter()
-            .any(|c| c.position.contains("nomadic"))
-            || self
-                .snap
-                .empire
-                .origin
-                .as_deref()
-                .is_some_and(|o| o.contains("nomad") && !o.contains("settled"))
+        let techs = &self.snap.research.researched;
+        nomadic(|t| techs.iter().any(|x| x.tech == t)).unwrap_or_else(|| {
+            self.snap
+                .council
+                .iter()
+                .any(|c| c.position.contains("nomadic"))
+                || self
+                    .snap
+                    .empire
+                    .origin
+                    .as_deref()
+                    .is_some_and(|o| NOMAD_ORIGINS.contains(&o))
+        })
     }
 
     /// Whether the empire is on a crisis path: only those have crisis levels,

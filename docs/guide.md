@@ -121,7 +121,7 @@ Its foot shows your version and how updates arrive.
 
 **Start from a starting point.** Across the top: **Everything**, **Economy**, **War**, **Expansion**, or **Custom** for your own last picks. If you change something by hand and it ends up matching a starting point, that one lights up again.
 
-**Then pick the parts.** Each section is a column you can switch on or off, by click or with `1`–`8`, and each part inside it has its own switch, with its size in characters beside it:
+**Then pick the parts.** Each section is a column you can switch on or off, by click or with `1`–`9`, and each part inside it has its own switch, with its size in characters beside it:
 
 | Section | Parts you can pick |
 |---|---|

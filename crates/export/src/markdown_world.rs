@@ -824,7 +824,7 @@ pub(crate) fn empires(o: &mut String, e: &EmpiresSection, cfg: &ExportConfig) {
         }
     );
     let _ = writeln!(o, "- Fleet power counts warships only, as the game does; starbases and defence platforms are not in it.");
-    if e.groups.is_empty() && e.listed > 0 {
+    if e.groups.is_empty() && e.limited {
         let _ = writeln!(o, "- Other empires are left out of this brief.");
     }
     let _ = writeln!(o);

@@ -85,6 +85,10 @@ pub struct Snapshot {
     /// no empire has ideology tenets.
     #[serde(default)]
     pub ideologies: usize,
+    /// The systems whose planets and deposits the player knows: medium intel or better, now or
+    /// before (`highest_intel_level` of 2 or more). None when the save has no such list.
+    #[serde(skip)]
+    pub surveyed_systems: Option<std::collections::BTreeSet<u64>>,
     /// Every empire, federations, subject terms, pacts and wars.
     pub diplomacy: crate::extract::empires::Diplomacy,
     /// Things that could not be read, for the user to know.

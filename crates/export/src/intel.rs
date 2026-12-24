@@ -175,14 +175,25 @@ pub fn limit(r: &mut Report, others: Others) -> (Vec<String>, &'static str) {
     } else {
         "an unidentified empire"
     };
-    let Some(e) = r.empires.as_mut() else {
-        return (Vec::new(), with);
-    };
     if others == Others::All {
         return (Vec::new(), with);
     }
+    // where a megastructure could go: in the systems you know, or only in your own
+    for c in r.megastructures.iter_mut().flat_map(|m| &mut m.catalog) {
+        if others == Others::Intel {
+            c.places = c.known_places.take();
+        } else if let Some(p) = c.places.as_mut() {
+            p.neighbours = Default::default();
+            p.galaxy = Default::default();
+        }
+    }
+    let Some(e) = r.empires.as_mut() else {
+        return (Vec::new(), with);
+    };
     let me = e.you.id;
     e.limited = true;
+    // how many there are in all is not something your empire knows
+    e.listed = if others == Others::Intel { e.met } else { 0 };
     let k = Known {
         others,
         me,

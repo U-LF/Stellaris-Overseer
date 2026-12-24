@@ -8,6 +8,8 @@
   MF.VIEWS.push(['map', 'MAP']);
   const X = window.GAL = {esc};
   X.isMe = o => o != null && String(o) === X.ME;
+  X.n = (n, one, many) => `${n} ${n === 1 ? one : many || one + 's'}`;
+  X.lastSys = null;   // the system open in the drawer, kept over a new save of the same campaign
   X.lastSw = {names: false, blocs: false};   // the map's two switches, carried over a change of the Other empires setting
   X.k = v => v == null ? '–' : Math.abs(v) >= 1000 ? (v / 1000).toFixed(Math.abs(v) >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(Math.round(v));
   X.sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + X.k(Math.abs(v));
@@ -18,11 +20,14 @@
   let loading = null, loadedMode = null;
   /* wire control's "Other empires": all · intel (only what your intel shows, as in the game) · off (none met) */
   X.mode = () => (MF.pref ? MF.pref('intel') : 'all');
-  X.load = () => loading || (loading = (m => (loadedMode = m, fetch('/api/map' + (m === 'all' ? '' : '?view=' + m), {cache: 'no-store'})).then(r => r.json()).then(d => {
+  let asked = 0;
+  X.load = () => loading || (loading = ((m, st, n) => (loadedMode = m, fetch('/api/map' + (m === 'all' ? '' : '?view=' + m), {cache: 'no-store'})).then(r => r.json()).then(d => {
+    if (n !== asked) return X.load();   // reset meanwhile, and asked for again
+    if (MF.S.st !== st || X.mode() !== m) { loading = null; return X.load(); }   // another save or setting by now: this galaxy is the old one's
     if (!d || d.error) throw new Error(d && d.error || 'No map data');
     X.data = prep(d);
     return X.data;
-  }))(X.mode()));
+  }))(X.mode(), MF.S.st, ++asked));
   X.loadedMode = () => loadedMode;
   /* the galaxy as another "Other empires" setting shows it, for Copy brief: the map's own data
      when that is the one asked for, else fetched and kept apart from the view's */
@@ -59,6 +64,7 @@
     d.fortSet = new Set(d.forts.map(f => f.sys));
     d.levels = {fortify: d.board.filter(b => b.level === 'fortify'), watch: d.board.filter(b => b.level === 'watch'), ignore: d.board.filter(b => b.level === 'ignore')};
     d.closedSet = new Set(d.closed.map(String));
+    d.raiders = new Set((d.marauders || []).filter(c => c.hostile).map(c => String(c.id)));   // clans that attack anyone who comes in
     d.feSet = new Set(Object.keys(d.empires).filter(id => d.empires[id].kind === 'fallen_empire'));
     d.mine = d.systems.filter(s => X.isMe(s.o)).map(s => s.id);
     d.megaById = new Map(d.megas.map(m => [m.id, m]));
@@ -160,7 +166,7 @@
     if (m.lanes) h += X.shrink('Lanes into your space', m.lanes[0], m.lanes[1]);
     if (m.claim_cost != null) h += `<div class="g-cost"><span>Claims to make</span><b>${m.claim_cost} influence</b><small>you have ${d.you.influence}</small></div>`;
     if (m.route && m.route.to.length) h += `<div class="g-sub">The way there</div><div class="g-routebox" data-routefor="${m.id}"></div>`;
-    if (m.rows) h += `<ul class="g-skip">${m.rows.map(r => `<li><b>${esc(r.name)}</b><span>${esc(r.owner)} · ${r.jumps} jumps</span><em>${esc(r.why)}</em></li>`).join('')}</ul>`;
+    if (m.rows) h += `<ul class="g-skip">${m.rows.map(r => `<li><b>${esc(r.name)}</b><span>${esc(r.owner)} · ${X.n(r.jumps, 'jump')}</span><em>${esc(r.why)}</em></li>`).join('')}</ul>`;
     h += X.facts(m.facts);
     return h;
   };
@@ -241,10 +247,10 @@
   /* Entering a system costs 1 plus its lane length; any fight there costs more the closer it is to your fleet's strength.
      Closed borders and fallen empires block the way unless you are at war with the owner; fights you would lose block it too. */
   X.resist = (i, war) => {
-    const x = X.data.sxBy.get(i) || {}, out = [];
-    if (x.sb && war.has(String(x.sb.o)) && x.sb.unseen) out.push({what: `${x.sb.lvl}`, who: x.sb.o, power: X.data.you.power * .5, unknown: true});
-    else if (x.sb && war.has(String(x.sb.o)) && x.sb.def > 0) out.push({what: `${x.sb.lvl}`, who: x.sb.o, power: x.sb.def});
-    for (const f of x.fl || []) if (war.has(String(f[0])) && f[1] > 0) out.push({what: f[3], who: f[0], power: f[1]});
+    const x = X.data.sxBy.get(i) || {}, out = [], foe = o => war.has(String(o)) || X.data.raiders.has(String(o));
+    if (x.sb && foe(x.sb.o) && x.sb.unseen) out.push({what: `${x.sb.lvl}`, who: x.sb.o, power: X.data.you.power * .5, unknown: true});
+    else if (x.sb && foe(x.sb.o) && x.sb.def > 0) out.push({what: `${x.sb.lvl}`, who: x.sb.o, power: x.sb.def});
+    for (const f of x.fl || []) if (foe(f[0]) && f[1] > 0) out.push({what: f[3], who: f[0], power: f[1]});
     for (const m of x.mon || []) if (m[3] && m[2] > 0) out.push({what: m[1], who: 'm' + m[0], power: m[2], monster: true});
     return out;
   };
@@ -375,7 +381,7 @@
     P.sb = h; h = '';
     if ((x.fl || []).length || (x.mon || []).length) {
       h += `<div class="g-sub">Ships here</div><ul class="g-fl">`;
-      for (const f of x.fl || []) h += `<li>${X.sw(f[0])}<span>${esc(f[3])}<small>${esc(X.empName(f[0]))} · ${f[2]} ship${f[2] === 1 ? '' : 's'}</small></span><em>${X.k(f[1])}</em></li>`;
+      for (const f of x.fl || []) { const od = d.raiders.has(String(f[0])) ? X.odds(f[1]) : null; h += `<li${od ? ` class="mon ${od[0]}"` : ''}>${X.sw(f[0])}<span>${esc(f[3])}<small>${esc(X.empName(f[0]))} · ${f[2]} ship${f[2] === 1 ? '' : 's'}${od ? ' · ' + od[1] : ''}</small></span><em>${X.k(f[1])}</em></li>`; }
       for (const m of x.mon || []) { const [c, w] = X.odds(m[2]); h += `<li class="mon ${m[3] ? c : 'o-calm'}"><i class="g-mo"></i><span>${esc(m[1])}<small>${m[3] ? w : 'Leaves you alone'}</small></span><em>${X.k(m[2])}</em></li>`; }
       h += '</ul>';
     }
@@ -1059,7 +1065,7 @@
       kl.addEventListener('keydown', e => { const o = opener(e); if (!o) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (kpPin && kpFor === o) popClose(); else { kpPin = false; popOpen(o, true); } } else if (e.key === 'Escape') { popClose(); o.focus(); } });
       kpop.addEventListener('mouseenter', () => clearTimeout(kpT));
       kpop.addEventListener('mouseleave', popLater);
-      document.addEventListener('pointerdown', e => { if (kpPin && !kpop.contains(e.target) && !(kpFor && kpFor.contains(e.target))) popClose(); });
+      document.addEventListener('pointerdown', e => { if (kpPin && !kpop.contains(e.target) && !(kpFor && kpFor.contains(e.target))) popClose(); }, {signal: X.life.signal});
     }
     if (opts.keyHost) {
       keyHost.classList.add('g-keyb');
@@ -1679,14 +1685,14 @@
       const x = d.sxBy.get(f.sys) || {}, cols = (x.pl || []).filter(p => p.pop), pops = cols.reduce((a, p) => a + p.pop, 0);
       const front = f.roles.find(r => r.role === 'front' && d.defBy.get(r.t).rating !== 'event'), back = f.roles.find(r => r.role === 'backup' && d.defBy.get(r.t).rating !== 'event');
       let why = '';
-      if (front) why = `Stops ${esc(tn(front.t))} at the door: ${front.colonies} colonies, ${X.k(front.pops)} pops behind it.`;
-      else if (back) why = `If the front falls, this still keeps ${back.colonies} colonies (${X.k(back.pops)} pops) safe from ${esc(tn(back.t))}.`;
+      if (front) why = `Stops ${esc(tn(front.t))} at the door: ${X.n(front.colonies, 'colony', 'colonies')}, ${X.k(front.pops)} pops behind it.`;
+      else if (back) why = `If the front falls, this still keeps ${X.n(back.colonies, 'colony', 'colonies')} (${X.k(back.pops)} pops) safe from ${esc(tn(back.t))}.`;
       else why = `Needed only if ${f.roles.map(r => esc(tn(r.t))).filter((v, i, a) => a.indexOf(v) === i).join(' or ')} happens.`;
       const lvl = f.heavy ? 'Star Fortress or more, with defence platforms: a colony sits in it' : front ? 'Starport or more: your FTL inhibitor stops them passing' : 'Starport, upgrade when the front is under attack';
       return `<li class="g-fp ${f.when === 'now' ? f.slot : 'ev'}" data-go="${f.sys}">
         <span class="ic">${X.shieldIcon(f.when === 'now' ? (f.slot === 'free' ? 'k-plan' : 'k-over') : 'k-ev')}</span>
         <span class="n"><b>${esc(X.sname(f.sys))}${f.heavy ? ' <em class="hvy">HEAVY</em>' : ''}</b><small>${roleTxt(f)}</small></span>
-        <span class="w">${why}<i>${lvl}${cols.length ? ` · ${cols.length} colony, ${X.k(pops)} pops inside` : f.val ? '' : ' · nothing of value in it'}</i></span></li>`;
+        <span class="w">${why}<i>${lvl}${cols.length ? ` · ${X.n(cols.length, 'colony', 'colonies')}, ${X.k(pops)} pops inside` : f.val ? '' : ' · nothing of value in it'}</i></span></li>`;
     };
     let h = `<div class="g-cap"><span>Starbases</span>${'<b class="u"></b>'.repeat(fp.used)}${'<b class="f"></b>'.repeat(fp.free)}<em>${fp.used} of ${fp.cap} used · ${fp.free} free</em></div>`;
     h += `<div class="g-gh go">Build now <b>${now.filter(x => x.slot === 'free').length}</b></div><ul class="g-fps">${now.filter(x => x.slot === 'free').map(site).join('')}</ul>`;
@@ -1698,7 +1704,7 @@
     h += `<div class="g-gh ev">Only if an event fires <b>${ev.length}</b></div><ul class="g-fps">${ev.map(site).join('')}</ul>`;
     h += `<div class="g-gh by">Line by line, per threat</div>`;
     for (const t of d.def) {
-      h += `<section class="g-th lv-${t.rating}" data-def="${t.id}"><button class="g-thh"><b>${esc(tn(t.id))}</b>${X.chip(t.rating)}<small>${t.now.colonies} colonies, ${X.k(t.now.pops)} pops in reach today</small></button>
+      h += `<section class="g-th lv-${t.rating}" data-def="${t.id}"><button class="g-thh"><b>${esc(tn(t.id))}</b>${X.chip(t.rating)}<small>${X.n(t.now.colonies, 'colony', 'colonies')}, ${X.k(t.now.pops)} pops in reach today</small></button>
         <div class="g-thb"></div></section>`;
     }
     return h;
@@ -1711,7 +1717,7 @@
     let h = `<div class="g-seg">${new1.length || stop.length ? o('front', 'Front line') : ''}${has ? o('layered', 'Front + backup') : ''}${has ? o('deep', 'Backup only') : ''}</div>`;
     const fl = new1.length ? `New fort${new1.length > 1 ? 's' : ''} at ${new1.map(i => X.sysBtn(i)).join(' ')}` : '';
     const st = stop.length ? `your fort${stop.length > 1 ? 's' : ''} at ${stop.map(i => X.sysBtn(i)).join(' ')} already in the way` : '';
-    if (opt === 'front') h += `<p class="g-one">${[fl, st].filter(Boolean).join(', with ')}. Keeps all ${t.now.colonies} colonies (${X.k(t.now.pops)} pops) out of reach.</p><p class="g-risk">If one fort falls there is nothing behind it.</p>`;
+    if (opt === 'front') h += `<p class="g-one">${[fl, st].filter(Boolean).join(', with ')}. Keeps ${t.now.colonies === 1 ? 'your one colony there' : `all ${t.now.colonies} colonies`} (${X.k(t.now.pops)} pops) out of reach.</p><p class="g-risk">If one fort falls there is nothing behind it.</p>`;
     if (opt === 'layered') h += `<p class="g-one">${[fl, st].filter(Boolean).join(', with ')}, and a backup at ${t.backup.map(i => X.sysBtn(i)).join(' ')}.</p>
       <div class="g-two"><div><b>${X.k(t.now.pops)}</b><span>pops safe while the front holds</span></div><div><b>${X.k((t.backup_saves || {}).pops || 0)}</b><span>still safe if the front falls</span></div></div>
       <p class="g-risk">Between the lines (hatched): ${t.between_sum.systems} systems, ${t.between_sum.colonies} colon${t.between_sum.colonies === 1 ? 'y' : 'ies'}, ${X.k(t.between_sum.pops)} pops.</p>`;
@@ -1754,7 +1760,7 @@
     const row = ([i, v], n, mx) => `<li data-go="${i}"><span class="r">${n + 1}</span><span class="n"><b>${esc(X.sname(i))}</b><small>${esc(X.shortName(X.empName(d.sys.get(i).o)))}</small></span><span class="bar"><b style="width:${(100 * v / mx).toFixed(1)}%"></b></span><em>${X.k(v)}</em></li>`;
     const mx = vals.length ? vals[0][1] : 1;
     let h = `<div class="g-rpick">${d.res.filter(r => vals.length || r.key === key).map(r => `<button data-res="${r.key}" class="${r.key === key ? 'on' : ''}" title="${esc(r.name)}">${X.ico(r.key)}</button>`).join('')}</div>`;
-    h += `<div class="g-rh">${X.ico(key, 'g-ri l')}<b>${esc(d.resName.get(key))}</b><span>${X.k(tot)} a month across the galaxy · you make ${tot ? Math.round(100 * mine.reduce((a, v) => a + v[1], 0) / tot) : 0}%</span></div>`;
+    h += `<div class="g-resh">${X.ico(key, 'g-ri l')}<b>${esc(d.resName.get(key))}</b><span>${X.k(tot)} a month across the galaxy · you make ${tot ? Math.round(100 * mine.reduce((a, v) => a + v[1], 0) / tot) : 0}%</span></div>`;
     h += `<div class="g-gh tp">Top systems in the galaxy</div><ol class="g-top">${vals.slice(0, 10).map((v, n) => row(v, n, mx)).join('')}</ol>`;
     h += `<div class="g-gh you">Your top systems</div><ol class="g-top">${mine.slice(0, 8).map((v, n) => row(v, n, mx)).join('') || '<li class="none">None of your systems make it</li>'}</ol>`;
     h += `<div class="g-gh un">Not mined yet, near you</div><ol class="g-top">${unt.map(([i, v], n) => `<li data-go="${i}"><span class="r">${n + 1}</span><span class="n"><b>${esc(X.sname(i))}</b><small>${X.isMe(d.sys.get(i).o) ? 'yours: build a station' : `unclaimed · ${d.jumps.get(i)} jump${d.jumps.get(i) === 1 ? '' : 's'}`}</small></span><em>${X.k(v)}</em></li>`).join('') || '<li class="none">Nothing left near you</li>'}</ol>`;
@@ -1964,12 +1970,12 @@
 
   X.panel.gates = () => {
     const d = X.data, G2 = d.gates, N = G2.notes || {};
-    const dist = i => d.jumps.has(i) ? d.jumps.get(i) : 99;
+    const dist = i => d.jumps.has(i) ? d.jumps.get(i) : Infinity, away = n => n === Infinity ? 'no known way' : X.n(n, 'jump');
     const ev = d.evBy.get('voidworms'), worm = ev && (ev.spots || []).find(x => x.kind === 'worm') ? ev.spots.find(x => x.kind === 'worm').sys : null;
     const worms = d.wormPairs;
-    let h = `<div class="g-gh worm">Wormholes <b>${worms.length}</b></div><p class="g-note">${esc(N.worm || '')}</p><ul class="g-gl2">${worms.map(w => `<li><b class="pnumb" title="The number on both ends on the map">${w.n}</b><button data-go="${w.a}">${esc(X.sname(w.a))}</button><i>⇄</i><button data-go="${w.b}">${esc(X.sname(w.b))}</button><em>${Math.min(dist(w.a), dist(w.b))} jumps</em>${[w.a, w.b].includes(worm) ? '<small>Voidworm home on the far side</small>' : ''}</li>`).join('')}</ul>`;
-    h += `<div class="g-gh lg">L-Gates <b>${G2.lgate.length}</b></div><p class="g-note">${esc(N.lgate || '')}</p><ul class="g-gl2">${G2.lgate.sort((a, b) => dist(a.sys) - dist(b.sys)).map(g => `<li><button data-go="${g.sys}">${esc(X.sname(g.sys))}</button><small>${g.owner ? esc(X.empName(g.owner)) : 'unclaimed'}</small><em>${dist(g.sys)} jumps</em></li>`).join('')}</ul>`;
-    h += `<div class="g-gh gwy">Gateways <b>${G2.gateway.length}</b></div><p class="g-note">${esc(N.gateway || '')}</p><ul class="g-gl2">${G2.gateway.sort((a, b) => dist(a.sys) - dist(b.sys)).map(g => `<li><button data-go="${g.sys}">${esc(X.sname(g.sys))}</button><small>${esc(X.empName(g.o))}${g.ruined ? ' · ruined' : ''}</small><em>${dist(g.sys)} jumps</em></li>`).join('')}</ul>`;
+    let h = `<div class="g-gh worm">Wormholes <b>${worms.length}</b></div><p class="g-note">${esc(N.worm || '')}</p><ul class="g-gl2">${worms.map(w => `<li><b class="pnumb" title="The number on both ends on the map">${w.n}</b><button data-go="${w.a}">${esc(X.sname(w.a))}</button><i>⇄</i><button data-go="${w.b}">${esc(X.sname(w.b))}</button><em>${away(Math.min(dist(w.a), dist(w.b)))}</em>${[w.a, w.b].includes(worm) ? '<small>Voidworm home on the far side</small>' : ''}</li>`).join('')}</ul>`;
+    h += `<div class="g-gh lg">L-Gates <b>${G2.lgate.length}</b></div><p class="g-note">${esc(N.lgate || '')}</p><ul class="g-gl2">${G2.lgate.sort((a, b) => (dist(a.sys) === dist(b.sys) ? 0 : dist(a.sys) - dist(b.sys))).map(g => `<li><button data-go="${g.sys}">${esc(X.sname(g.sys))}</button><small>${g.owner ? esc(X.empName(g.owner)) : 'unclaimed'}</small><em>${away(dist(g.sys))}</em></li>`).join('')}</ul>`;
+    h += `<div class="g-gh gwy">Gateways <b>${G2.gateway.length}</b></div><p class="g-note">${esc(N.gateway || '')}</p><ul class="g-gl2">${G2.gateway.sort((a, b) => (dist(a.sys) === dist(b.sys) ? 0 : dist(a.sys) - dist(b.sys))).map(g => `<li><button data-go="${g.sys}">${esc(X.sname(g.sys))}</button><small>${esc(X.empName(g.o))}${g.ruined ? ' · ruined' : ''}</small><em>${away(dist(g.sys))}</em></li>`).join('')}</ul>`;
     h += `<div class="g-gh rl">Hyper Relays <b>${G2.relay.length}</b></div><p class="g-note">Relays next to each other are joined by thick teal relay lanes on the map; a relay with no relay next to it keeps its triangle.</p>`;
     return h;
   };
@@ -2183,19 +2189,27 @@
 
   // ------------------------------------------------------------------ view shell
   let builtFor = null;
+  // the campaign and the empire on show: another one's open system means nothing here
+  const whose = () => { const st = MF.S.st; return st.save.name.replace(/[^\\/]*$/, '') + '|' + (st.viewing ? st.viewing.country : ''); };
   X.view = render => {
     MF.views.map = {
       render(el) {
-        if (builtFor && builtFor !== MF.S.st) { X.reset(); builtFor = null; el.dataset.built = '0'; }
-        else if ((X.data || X.err) && loadedMode !== X.mode()) { X.keep = X.lastLayer; X.keepSw = X.lastSw; X.reset(); el.dataset.built = '0'; }
+        // a new save or another "Other empires" setting: a fresh galaxy, but the reader stays where they were
+        const other = builtFor && builtFor !== MF.S.st;
+        if (other || ((X.data || X.err) && loadedMode !== X.mode())) {
+          X.keep = X.lastLayer; X.keepSw = X.lastSw; X.keepSys = whose() === X.lastWhose ? X.lastSys : null;
+          X.reset(); el.dataset.built = '0'; if (other) builtFor = null;
+        }
         if (X.err) { el.innerHTML = `<div class="g-load err"><b>The map could not be drawn</b><span>${esc(X.err)}</span></div>`; return; }
         if (!X.data) {
           el.innerHTML = '<div class="g-load">Loading the galaxy…</div>'; el.dataset.built = '0';
-          X.load().then(() => MF.S.view === 'map' && MF.renderView('map', true), e => { X.err = e.message || String(e); loading = null; MF.S.view === 'map' && MF.renderView('map', true); });
+          X.load().then(() => MF.S.view === 'map' && MF.renderView('map', true), e => { X.err = e.message || String(e); loading = null; builtFor = MF.S.st; MF.S.view === 'map' && MF.renderView('map', true); });
           return;
         }
         if (el.dataset.built === '1') return;
-        el.dataset.built = '1'; builtFor = MF.S.st;
+        el.dataset.built = '1'; builtFor = MF.S.st; X.lastWhose = whose();
+        if (X.life) X.life.abort();   // the last map's listeners on the page
+        X.life = new AbortController();
         render(el, X.data);
       }
     };
@@ -2218,6 +2232,7 @@
     const api = {
       openSys(i) {
         if (drawer.hidden) prev = map.sel;
+        X.lastSys = i;
         cin.innerHTML = `<div class="g-card wide">${X.sysCard(i, {close: true, wide: true})}</div>`;
         dh.replaceChildren(cin.querySelector('.g-ch'));   /* the header stays put while the rest scrolls */
         drawer.hidden = false; cin.scrollTop = 0;
@@ -2234,10 +2249,10 @@
       const go = e.target.closest('[data-go]'); if (go) return api.openSys(+go.dataset.go);
       const mg = e.target.closest('[data-megaid]'); if (mg) return setLayer('megas');
     });
-    function closeDrawer() { if (drawer.hidden) return; drawer.hidden = true; map.show(prev, true); }
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !drawer.hidden && el.isConnected) closeDrawer(); });
+    function closeDrawer() { if (drawer.hidden) return; drawer.hidden = true; X.lastSys = null; map.show(prev, true); }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !drawer.hidden && el.isConnected) closeDrawer(); }, {signal: X.life.signal});
     function setLayer(k, arg) {
-      cur = k; X.lastLayer = k;
+      cur = k; X.lastLayer = k; X.lastSys = null;
       el.querySelectorAll('.vc-rail [data-l]').forEach(b => { b.classList.toggle('on', b.dataset.l === k); b.setAttribute('aria-selected', b.dataset.l === k); });
       el.querySelector('.vc-t').textContent = k === 'threats' ? 'THE GALAXY AND YOU' : X.LAYERS.find(l => l[0] === k)[1].toUpperCase();
       el.querySelector('.vc-d').textContent = X.LDESC[k];
@@ -2252,5 +2267,7 @@
     const sw = X.keepSw || {}; X.keepSw = null; X.lastSw = {names: false, blocs: false};
     if (sw.names) map.names(true);
     if (sw.blocs) map.blocs(true);
+    const at = X.keepSys; X.keepSys = null;
+    if (at != null && d.sys.has(at)) requestAnimationFrame(() => el.dataset.built === '1' && api.openSys(at));
   });
 })();

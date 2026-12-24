@@ -473,11 +473,14 @@ pub fn render(r: &Report, cfg: &ExportConfig) -> String {
             }
             let _ = writeln!(o);
         }
-        // said once: Economy lists the orbital stations, the Starbases section counts the starbases
-        let in_economy = cfg.economy.show_empire_stats
-            && r.economy
-                .as_ref()
-                .is_some_and(|e| !e.orbital_stations.is_empty());
+        // said once: Economy lists the mining, research and observation stations, the Starbases
+        // section counts the starbases
+        let in_economy = |key: &str| {
+            cfg.economy.show_empire_stats
+                && r.economy
+                    .as_ref()
+                    .is_some_and(|e| e.orbital_stations.iter().any(|(n, _)| n.key == key))
+        };
         let parts: Vec<String> = fl
             .stations
             .iter()
@@ -485,7 +488,7 @@ pub fn render(r: &Report, cfg: &ExportConfig) -> String {
                 if k.key == "starbase" || k.key.contains("starbase") {
                     r.starbases.is_none()
                 } else {
-                    !in_economy
+                    !in_economy(&k.key)
                 }
             })
             .map(|(k, c)| format!("{} x{c}", k.name))

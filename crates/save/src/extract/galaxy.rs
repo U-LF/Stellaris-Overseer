@@ -789,7 +789,7 @@ fn read(gs: &Gamestate, ctx: &Ctx, player: u64) -> Result<Galaxy> {
 }
 
 /// The fog of war the game keeps on a country.
-fn sight(c: &Block) -> GSight {
+pub(crate) fn sight(c: &Block) -> GSight {
     let levels = |k: &str| -> Vec<u8> {
         c.block(k)
             .map(|b| b.items_u64().into_iter().map(|v| v.min(4) as u8).collect())

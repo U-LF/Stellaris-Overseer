@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{mpsc, Arc, Condvar, Mutex};
 use std::time::{Duration, Instant, SystemTime};
 
 use anyhow::{bail, Context as _, Result};
@@ -300,7 +300,9 @@ pub fn serve(cfg: ResolvedConfig, opts: Options) -> Result<()> {
             eprintln!("could not open the browser ({e}); open {url} yourself");
         }
     }
+    let nudge = nudger(port);
     for req in server.incoming_requests() {
+        let _ = nudge.send(());
         let app = app.clone();
         std::thread::spawn(move || {
             if let Err(e) = handle(&app, req, port) {
@@ -308,6 +310,7 @@ pub fn serve(cfg: ResolvedConfig, opts: Options) -> Result<()> {
             }
         });
     }
+    drop(nudge);
     if !app.restart.load(Ordering::SeqCst) {
         return Ok(());
     }
@@ -330,6 +333,26 @@ pub fn serve(cfg: ResolvedConfig, opts: Options) -> Result<()> {
     app.updates
         .start_new(&[(RESUME_ENV, resume.to_string())])
         .context("the new version is in place but didn't start; start Stellaris Overseer again")
+}
+
+/// Frees connections that tiny_http left waiting. Send to it for every request.
+///
+/// tiny_http gives a new connection to a pool thread it believes is idle, but still counts a
+/// thread as idle until it has woken up. Of the handful a browser opens at the same moment, one
+/// can end up queued behind connections that stay open for minutes, and the script it asked
+/// for never arrives. A thread takes queued connections once it is done with its own, and with
+/// no idle thread left a new connection starts one: so shortly after each burst of requests,
+/// open one and close it again.
+fn nudger(port: u16) -> mpsc::Sender<()> {
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        while rx.recv().is_ok() {
+            std::thread::sleep(Duration::from_millis(100));
+            while rx.try_recv().is_ok() {}
+            let _ = std::net::TcpStream::connect(("127.0.0.1", port));
+        }
+    });
+    tx
 }
 
 /// Listens on `port`, or the next free one. After an update the old version is still
@@ -392,7 +415,15 @@ fn loader(app: Arc<App>) {
                 if force || last_sig.as_ref() != Some(&sig) {
                     app.lock().loading = Some(info.display_name());
                     let started = Instant::now();
-                    let result = build(&app.cfg, &info, country);
+                    // a save that trips a bug says so on the page; the watcher lives on
+                    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        build(&app.cfg, &info, country)
+                    }))
+                    .unwrap_or_else(|_| {
+                        Err(anyhow::anyhow!(
+                            "this save could not be worked through (a bug)"
+                        ))
+                    });
                     let mut s = app.lock();
                     s.loading = None;
                     match result {
@@ -1189,9 +1220,8 @@ fn handle(app: &Arc<App>, mut req: tiny_http::Request, port: u16) -> Result<()> 
                     )
                 }
             };
-            let report = stellaris_export::build(&b.snap, &b.game, &cfg);
             let brief = stellaris_export::Brief { others, colonies };
-            let text = stellaris_export::render_report(report, &cfg, format, &brief);
+            let text = stellaris_export::brief(&b.snap, &b.game, &cfg, format, &brief);
             let ctype = if format == Format::Json {
                 "application/json; charset=utf-8"
             } else {
@@ -1382,6 +1412,46 @@ mod tests {
         assert!(query("/api/export").is_empty());
     }
 
+    /// Connections made at the same moment and kept open, as a browser does, all get an answer.
+    #[test]
+    fn no_connection_is_left_waiting() {
+        use std::io::Write as _;
+        use std::net::{TcpListener, TcpStream};
+        for round in 0..200 {
+            // a burst waits at the door before the server starts letting them in
+            let door = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+            let port = door.local_addr().unwrap().port();
+            let mut open: Vec<_> = (0..12)
+                .map(|_| {
+                    let mut c = TcpStream::connect(("127.0.0.1", port)).unwrap();
+                    c.write_all(b"GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+                        .unwrap();
+                    c
+                })
+                .collect();
+            let server = Arc::new(tiny_http::Server::from_listener(door, None).unwrap());
+            let srv = server.clone();
+            let answering = std::thread::spawn(move || {
+                let nudge = nudger(port);
+                for req in srv.incoming_requests() {
+                    let _ = nudge.send(());
+                    let _ = req.respond(tiny_http::Response::from_string("ok"));
+                }
+            });
+            for (i, c) in open.iter_mut().enumerate() {
+                c.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+                let n = c.read(&mut [0; 512]);
+                assert!(
+                    matches!(n, Ok(n) if n > 0),
+                    "round {round}: connection {i} was never answered"
+                );
+            }
+            drop(open);
+            server.unblock();
+            answering.join().unwrap();
+        }
+    }
+
     /// Builds what the UI serves for the 2264 fixture (needs the game install).
     #[test]
     fn bundle_for_fixture() {
@@ -1534,6 +1604,65 @@ mod tests {
         assert!(!all.contains("BEST FOR CHAT"));
         // views are drawn from the JSON report, not from rendered Markdown
         assert!(!all.contains("mdToHtml"));
+    }
+
+    /// Every rule's selectors in a stylesheet, without the ones inside `@keyframes`.
+    fn selectors(css: &str) -> Vec<String> {
+        let mut text = String::new();
+        let mut rest = css;
+        while let Some(i) = rest.find("/*") {
+            text.push_str(&rest[..i]);
+            rest = rest[i..].find("*/").map_or("", |j| &rest[i + j + 2..]);
+        }
+        text.push_str(rest);
+        let (mut out, mut open, mut buf) = (Vec::new(), Vec::new(), String::new());
+        for ch in text.chars() {
+            match ch {
+                '{' => {
+                    let head = std::mem::take(&mut buf).trim().to_string();
+                    let frames = open.iter().any(|h: &String| h.starts_with("@keyframes"));
+                    if !head.starts_with('@') && !frames {
+                        // commas inside `:is(...)` don't part selectors
+                        let mut depth = 0;
+                        let parts = head.split(|c| {
+                            depth += i32::from(c == '(') - i32::from(c == ')');
+                            c == ',' && depth == 0
+                        });
+                        out.extend(parts.map(|p| p.trim().to_string()));
+                    }
+                    open.push(head);
+                }
+                '}' => {
+                    open.pop();
+                    buf.clear();
+                }
+                ';' => buf.clear(),
+                c => buf.push(c),
+            }
+        }
+        out
+    }
+
+    /// All the stylesheets are loaded at once, so a bare `.row` in one page's file restyles
+    /// every other page. Each page's own file may only name that page's own classes.
+    #[test]
+    fn page_styles_stay_on_their_page() {
+        let own: [(&str, &[&str]); 3] = [
+            ("map.css", &[".g-", ".map-view", ":root", "html"]),
+            ("people.css", &[".pp-", ".ppl"]),
+            ("pace.css", &[".pc-"]),
+        ];
+        for (file, marks) in own {
+            let css = ASSETS.iter().find(|(n, _, _)| *n == file).unwrap().2;
+            let all = selectors(css);
+            assert!(all.len() > 50, "{file}: only {} selectors read", all.len());
+            for s in all {
+                assert!(
+                    marks.iter().any(|m| s.contains(m)),
+                    "{file}: `{s}` would restyle other pages; give it one of {marks:?}"
+                );
+            }
+        }
     }
 
     #[test]

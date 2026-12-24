@@ -1002,6 +1002,10 @@ pub struct MegaFamily {
     pub ladder: Vec<StageRow>,
     /// Places it could go, for megastructures that need a particular place.
     pub places: Option<Places>,
+    /// The same with only the systems whose planets and deposits you know, for a brief that
+    /// keeps to your intel.
+    #[serde(skip)]
+    pub known_places: Option<Places>,
     /// The game's build cap for it and how many the game counts as yours: [cap, count].
     pub cap: Option<[f64; 2]>,
 }
@@ -1980,6 +1984,20 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
                 .filter_map(|(k, v)| pct_of(*v, income.get(k).copied()).map(|p| (k.clone(), p)))
                 .filter(|(_, p)| *p >= 0.5)
                 .collect();
+            // research, unity...: no market price, judged by its share of your income
+            let by_share = || {
+                let best = untradable
+                    .iter()
+                    .filter_map(|k| pct_of(out_map[k], income.get(k).copied()))
+                    .fold(0.0_f64, f64::max);
+                if best >= 5.0 {
+                    ("Good value", "good")
+                } else if best >= 1.0 {
+                    ("Pays its way", "ok")
+                } else {
+                    ("Low value", "waste")
+                }
+            };
             if ov > 0.0 {
                 let mult = if uv > 0.0 { Some(ov / uv) } else { None };
                 match mult {
@@ -1996,6 +2014,8 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
                     Some(x) if x >= 8.0 => ("Best value", "best"),
                     Some(x) if x >= 3.0 => ("Good value", "good"),
                     Some(x) if x >= 1.0 => ("Pays its way", "ok"),
+                    // the market part alone doesn't cover the upkeep, but it isn't all it makes
+                    _ if !untradable.is_empty() => by_share(),
                     _ => ("Costs more than it gives", "waste"),
                 };
                 if fam == "dyson_swarm" && mult.is_some_and(|x| x < 3.0) {
@@ -2003,18 +2023,7 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
                 }
                 (v.to_string(), c.to_string(), mult)
             } else {
-                // research, unity...: no market price, judged by its share of your income
-                let best = untradable
-                    .iter()
-                    .filter_map(|k| pct_of(out_map[k], income.get(k).copied()))
-                    .fold(0.0_f64, f64::max);
-                let (v, c) = if best >= 5.0 {
-                    ("Good value", "good")
-                } else if best >= 1.0 {
-                    ("Pays its way", "ok")
-                } else {
-                    ("Low value", "waste")
-                };
+                let (v, c) = by_share();
                 (v.to_string(), c.to_string(), None)
             }
         } else if matches!(fam.as_str(), "gateway" | "hyper_relay") || !effects.is_empty() {
@@ -2510,10 +2519,11 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
             }
         };
         let (cost_value, _) = market(&prices, &cost);
-        let places: Option<Places> = if *rule == "any" {
-            None
+        let (places, known_places): (Option<Places>, Option<Places>) = if *rule == "any" {
+            (None, None)
         } else {
             let mut zones: [Vec<MegaSite>; 3] = [Vec::new(), Vec::new(), Vec::new()];
+            let mut known: [Vec<MegaSite>; 3] = [Vec::new(), Vec::new(), Vec::new()];
             // one place per system: the body there that gives the most
             let mut best_in: BTreeMap<u64, BestSite> = BTreeMap::new();
             for b in all_bodies.iter().copied().filter(|b| site_ok(rule, b)) {
@@ -2533,7 +2543,7 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
                     continue;
                 }
                 let z = zone_of(b);
-                zones[z].push(MegaSite {
+                let site = MegaSite {
                     system: sys_label(b),
                     body: body_label(b),
                     owner: if z == 0 {
@@ -2548,7 +2558,12 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
                         .map(|v| cost_value / v),
                     full_value: full,
                     ladder,
-                });
+                };
+                let seen = snap.surveyed_systems.as_ref();
+                if z == 0 || seen.is_none_or(|s| s.contains(&sys_of(b))) {
+                    known[z].push(site.clone());
+                }
+                zones[z].push(site);
             }
             let finish = |mut v: Vec<MegaSite>, keep: usize| -> SiteZone {
                 if site_valued {
@@ -2564,12 +2579,14 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
                 v.truncate(keep);
                 SiteZone { total, sites: v }
             };
-            let [y, nz, g] = zones;
-            Some(Places {
-                yours: finish(y, 12),
-                neighbours: finish(nz, 8),
-                galaxy: finish(g, 8),
-            })
+            let all = |[y, nz, g]: [Vec<MegaSite>; 3]| {
+                Some(Places {
+                    yours: finish(y, 12),
+                    neighbours: finish(nz, 8),
+                    galaxy: finish(g, 8),
+                })
+            };
+            (all(zones), all(known))
         };
         if site_valued {
             for b in all_bodies
@@ -2640,7 +2657,7 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
                 *r = format!("Upkeep {} a month.", amounts_text(game, &potential_upkeep));
             }
         }
-        let (pot_value, _) = market(&prices, &potential);
+        let (pot_value, unpriced_out) = market(&prices, &potential);
         let (up_value, _) = market(&prices, &potential_upkeep);
         let payback_months = (pot_value - up_value > 0.0 && cost_value > 0.0)
             .then(|| cost_value / (pot_value - up_value));
@@ -2649,8 +2666,11 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
             Some(m) if m <= 300.0 => "Good value".to_string(),
             Some(_) => "Slow payback".to_string(),
             // it makes something, but at today's prices less than its upkeep: it never pays back,
-            // whatever its family is usually good for
-            None if pot_value > 0.0 && cost_value > 0.0 => "Costs more than it gives".to_string(),
+            // whatever its family is usually good for (unless it also makes something the market
+            // doesn't price, such as research)
+            None if pot_value > 0.0 && cost_value > 0.0 && unpriced_out.is_empty() => {
+                "Costs more than it gives".to_string()
+            }
             None => verdict,
         };
         if let Some(m) = payback_months {
@@ -2752,6 +2772,7 @@ pub fn megastructures(snap: &Snapshot, game: &GameData) -> Megastructures {
             why: plain_why(fam, payback_months, snap, game),
             ladder,
             places,
+            known_places,
             cap: cap.map(|(l, c)| [l, c]),
         });
     }
@@ -2928,11 +2949,7 @@ fn judge(
             Some(m) => format!(
                 "Costs {} alloys in total: {} of your net alloy income.",
                 num_text(alloys.round()),
-                if m >= 24.0 {
-                    format!("{} years", num_text((m / 12.0 * 10.0).round() / 10.0))
-                } else {
-                    format!("{} months", num_text(m.round().max(1.0)))
-                }
+                crate::years_months(m.round() as i64)
             ),
             None => format!("Costs {} alloys in total.", num_text(alloys.round())),
         });

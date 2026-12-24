@@ -111,8 +111,32 @@ pub enum Tri {
     Unknown,
 }
 
-/// The country type of nomadic empires (`common/country_types`).
-const NOMAD: &str = "nomad";
+/// Whether an empire is nomadic, told from its techs; None when it has neither.
+///
+/// `is_nomadic` is an engine trigger and the save has no field for it, but the game starts
+/// every settled empire with `tech_starbase_1` and every nomadic one with `tech_waystation_1`
+/// (each has `is_nomadic` in its `starting_potential`), and gives a nomadic empire that
+/// settles the starbase tech as well (`common/scripted_effects/nomads_effects.txt`). The
+/// country type `nomad` is not it: that is the wandering traders, and playable nomads are
+/// `default` like everyone else.
+pub fn nomadic(has_tech: impl Fn(&str) -> bool) -> Option<bool> {
+    if has_tech("tech_starbase_1") {
+        Some(false)
+    } else if has_tech("tech_waystation_1") {
+        Some(true)
+    } else {
+        None
+    }
+}
+
+/// The origins only a nomadic empire can have (`is_nomadic = yes` in their `possible`), for
+/// empires whose techs aren't read. An empire that settled keeps its origin.
+pub const NOMAD_ORIGINS: [&str; 4] = [
+    "origin_default_nomads",
+    "origin_sacred_path",
+    "origin_heirs_of_the_khan",
+    "origin_forever_cruise",
+];
 
 impl From<bool> for Tri {
     fn from(b: bool) -> Tri {
@@ -362,10 +386,9 @@ impl<'a> Evaluator<'a> {
             "has_global_flag" => self.set_has(&f.global_flags, value),
             "has_policy_flag" => self.set_has(&f.policy_flags, value),
             "is_country_type" => self.opt_is(&f.country_type, value, ""),
-            // an engine trigger: nomadic empires are their own country type
-            "is_nomadic" => match (f.country_type.as_deref(), value) {
-                (Some(t), "yes") => Tri::from(t == NOMAD),
-                (Some(t), "no") => Tri::from(t != NOMAD),
+            "is_nomadic" => match (nomadic(|t| f.technologies.contains(t)), value) {
+                (Some(n), "yes") => Tri::from(n),
+                (Some(n), "no") => Tri::from(!n),
                 _ => self.evidence_value(key, value),
             },
             "host_has_dlc" => {
@@ -597,18 +620,22 @@ mod tests {
     }
 
     #[test]
-    fn nomadic_follows_the_country_type() {
+    fn nomadic_follows_the_starting_techs() {
         let triggers = BTreeMap::new();
         let mut f = facts();
+        // the country type says nothing: playable nomads are `default` too
+        f.country_type = Some("default".into());
         let e = Evaluator::new(&triggers, &f, None);
         assert_eq!(e.eval(&cond("is_nomadic = no")).value, Tri::Unknown);
-        f.country_type = Some("default".into());
+        f.technologies.insert("tech_waystation_1".into());
+        let e = Evaluator::new(&triggers, &f, None);
+        assert_eq!(e.eval(&cond("is_nomadic = yes")).value, Tri::Yes);
+        assert_eq!(e.eval(&cond("is_nomadic = no")).value, Tri::No);
+        // settled: the game hands it the starbase tech
+        f.technologies.insert("tech_starbase_1".into());
         let e = Evaluator::new(&triggers, &f, None);
         assert_eq!(e.eval(&cond("is_nomadic = no")).value, Tri::Yes);
         assert_eq!(e.eval(&cond("is_nomadic = yes")).value, Tri::No);
-        f.country_type = Some("nomad".into());
-        let e = Evaluator::new(&triggers, &f, None);
-        assert_eq!(e.eval(&cond("is_nomadic = yes")).value, Tri::Yes);
     }
 
     #[test]

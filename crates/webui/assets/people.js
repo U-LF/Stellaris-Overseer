@@ -175,12 +175,13 @@
   let lastSave = null;
   MF.people = function (st) {
     const P = st.report.people;
-    // another save file: close whatever was open
-    if (st.save && st.save.name !== lastSave) { lastSave = st.save.name; openFix = null; openLv = null; }
+    // another save file or empire: close whatever was open
+    const who = st.save ? st.save.name + '|' + (st.viewing ? st.viewing.country : '') : null;
+    if (who !== lastSave) { lastSave = who; openFix = null; openLv = null; }
     if (!P) return '<div class="temp">NO POP DATA IN THIS SAVE.</div>';
     const gov = new Set(((st.report.header || {}).ethics || []).map(e => axisOf(e.key)));
     const sw = `<span class="seg mini pp-cm" role="group" aria-label="Seat colour">${[['faction', 'BY ETHIC'], ['approval', 'BY APPROVAL']].map(([v, l]) => `<button data-cm="${v}" class="${cmode() === v ? 'on' : ''}" aria-pressed="${cmode() === v}">${l}</button>`).join('')}</span>`;
-    return `<div class="pp">
+    return `<div class="ppl">
       <section class="box">${H.ttl('The chamber', sw)}${chamber(P, st)}</section>
       <div class="pp-g2">
         <section class="box">${H.ttl('What to fix', '<span class="pp-hd">BIGGEST PAYOFF FIRST · CLICK FOR HOW</span>')}${fixes(P)}</section>

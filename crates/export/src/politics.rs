@@ -19,7 +19,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
 use stellaris_core::ids::*;
-use stellaris_gamedata::cond::{Cond, Evaluator, Tri};
+use stellaris_gamedata::cond::{nomadic, Cond, Evaluator, Tri, NOMAD_ORIGINS};
 use stellaris_gamedata::modifiers::Fields;
 use stellaris_gamedata::politics::is_attraction_field;
 use stellaris_gamedata::GameData;
@@ -582,7 +582,15 @@ impl<'a> Ev<'a> {
                 });
                 match key {
                     "is_country_type" => ctype.map(|t| tri(t == v)),
-                    "is_nomadic" => ctype.map(|t| yn(t == "nomad")),
+                    // its techs aren't read: a nomad origin says yes, a save without the
+                    // Nomads DLC says no, anything else stays open
+                    "is_nomadic" => {
+                        let nomad = e
+                            .and_then(|e| e.header.origin.as_deref())
+                            .is_some_and(|o| NOMAD_ORIGINS.contains(&o));
+                        (nomad || !s.gating.required_dlcs.iter().any(|d| d == "Nomads"))
+                            .then(|| yn(nomad))
+                    }
                     // `= root.owner`: a scope, not yes/no
                     "has_diplo_migration_treaty" | "has_migration_access" => e
                         .and_then(|e| e.player_view.as_ref())
@@ -668,7 +676,9 @@ impl<'a> Ev<'a> {
             "has_tradition" => has(&s.traditions.picks),
             "is_country_type" => tri(s.gating.country_type.as_deref() == Some(v)),
             "has_federation" => yn(self.federation.is_some()),
-            "is_nomadic" => yn(s.gating.country_type.as_deref() == Some("nomad")),
+            "is_nomadic" => yn(nomadic(|t| {
+                s.research.researched.iter().any(|x| x.tech == t)
+            })?),
             "has_diplo_migration_treaty" | "has_migration_access" => {
                 let o = self.last_other.get()?;
                 let r = self.country_rec(o)?.player_view.as_ref()?;

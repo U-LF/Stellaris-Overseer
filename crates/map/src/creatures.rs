@@ -5,6 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Serialize;
+use stellaris_gamedata::cond::{nomadic, NOMAD_ORIGINS};
 use stellaris_gamedata::world::{CombatStats, ComponentDef};
 
 use crate::systems::{creature_hostile, is_creature};
@@ -525,8 +526,13 @@ pub fn creatures(
                 "nocontact".into()
             }
         },
-        nomadic: h.origin.as_ref().is_some_and(|o| o.key.contains("nomad"))
-            || h.civics.iter().any(|c| c.key.contains("nomad")),
+        nomadic: nomadic(|t| snap.research.researched.iter().any(|x| x.tech == t)).unwrap_or_else(
+            || {
+                h.origin
+                    .as_ref()
+                    .is_some_and(|o| NOMAD_ORIGINS.contains(&o.key.as_str()))
+            },
+        ),
         founder_class: gp.founder_class.clone(),
         menace: gp.menace.clone(),
         fc: gp

@@ -76,7 +76,7 @@ pub fn sizes(
             others: b.others,
             colonies: cols,
         };
-        render_report(build(snap, game, c), c, format, &brief).len()
+        crate::brief(snap, game, c, format, &brief).len()
     };
     let flip = |v: &Value, path: (&str, &str)| {
         let mut o = v.clone();

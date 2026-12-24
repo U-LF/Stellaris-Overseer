@@ -1078,7 +1078,7 @@ counts as active, and for other DLCs the `[dlc]` section of
 stellaris-overseer.toml decides (`not_owned`, `assume_others_owned`).
 
 Conditions the save cannot answer (for example `uses_ship_category`,
-`is_nomadic`, scope changes like `any_owned_planet = { ... }`, comparisons like
+scope changes like `any_owned_planet = { ... }`, comparisons like
 `days_passed > 100`) are "unknown". One more source of facts is used for
 those: a tech that is **currently offered, being researched or researched** had
 its `potential` met. Each `key = yes/no` at the top level of such a tech's
@@ -1272,10 +1272,14 @@ The Military page's war chest sets what you make today against a war:
   armor and fire rate; consumer goods: research jobs a third to three
   quarters less).
 
-Ethics' `triggered_country_modifier` blocks gated on `is_nomadic = no` now
-count: `is_nomadic` is read from the country `type` (`nomad`). That brings
-in Fanatic Militarist's claim discount and Xenophobe's starbase influence
-discount, so the map's claim costs are lower than before.
+Ethics' `triggered_country_modifier` blocks gated on `is_nomadic = no`
+count too: Fanatic Militarist's claim discount, Xenophobe's starbase
+influence discount. The save has no field for `is_nomadic`, but the techs
+tell: every settled empire starts with `tech_starbase_1` and every nomadic
+one with `tech_waystation_1` (their `starting_potential`), and a nomadic
+empire that settles is given the starbase tech
+(`common/scripted_effects/nomads_effects.txt`). The country `type` doesn't
+tell: playable nomads are `default`, and `nomad` is the wandering traders.
 
 ## Empire modifiers (game files and save)
 

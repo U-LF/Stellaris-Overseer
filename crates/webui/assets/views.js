@@ -121,7 +121,7 @@
 
     // ---- colonies
     const cols = pl.map((p, i) => [p, i]).sort((a, b) => (b[0].pops || 0) - (a[0].pops || 0));
-    out.push(`<section class="box col cols">${H.ttl('Colonies', `<a data-act="view:planets" href="#planets">${pl.length} ▸</a>`)}
+    out.push(`<section class="box col cols">${H.ttl('Colonies', `<a data-act="colonies" href="#planets">${pl.length} ▸</a>`)}
       <div class="hd"><span>COLONY</span><span>STABILITY</span><span></span><span>POPS</span></div>
       ${cols.map(([p, i]) => { const lv = lvOfStab(p.stability); return `<div class="row" data-act="planet:${i}" tabindex="0" role="button" title="${esc(p.name)} · stability ${A.num(p.stability)} · ${A.num(p.pops, 0)} pops"><span class="nm">${esc(p.name)}<small>${esc(up(named(p.designation)))}</small></span>${H.bar((p.stability || 0) / 100, lv === 'good' ? '' : 'hot', stabCh(lv))}<span class="v ${lv !== 'good' ? 'hot' : ''}">${H.n(p.stability)}</span><span class="v b1">${H.sh(p.pops)}</span></div>`; }).join('') || '<div class="empty">No colonies</div>'}
     </section>`);

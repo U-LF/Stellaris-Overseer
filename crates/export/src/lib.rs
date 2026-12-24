@@ -65,6 +65,20 @@ pub struct Brief {
     pub colonies: Option<Vec<u64>>,
 }
 
+/// Writes the brief `cfg` and `b` ask for.
+pub fn brief(
+    snap: &Snapshot,
+    game: &GameData,
+    cfg: &ExportConfig,
+    format: Format,
+    b: &Brief,
+) -> String {
+    let mut full = cfg.clone();
+    // the names to keep back are read from the list of empires, whether the brief shows it or not
+    full.sections.empires |= b.others != intel::Others::All;
+    render_report(build(snap, game, &full), cfg, format, b)
+}
+
 /// Renders a report built with `cfg` (see [`build`]) as a brief.
 pub fn render_report(mut report: Report, cfg: &ExportConfig, format: Format, b: &Brief) -> String {
     if let (Some(ids), Some(pl)) = (&b.colonies, report.planets.as_mut()) {
@@ -76,6 +90,9 @@ pub fn render_report(mut report: Report, cfg: &ExportConfig, format: Format, b: 
         cfg.empires.include_unmet = false;
     }
     let (hidden, with) = intel::limit(&mut report, b.others);
+    if !cfg.sections.empires {
+        report.empires = None;
+    }
     let text = match format {
         Format::Markdown => markdown::render(&report, &cfg),
         Format::Json => {
