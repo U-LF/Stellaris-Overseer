@@ -893,6 +893,91 @@ html[data-paper=blackout]{--lane:color-mix(in srgb,var(--phys-tx) 50%,var(--ink)
   .g-cw.n3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .g-cw.n3>div:nth-child(3){grid-column:1/-1;border-left:0;padding-left:0;margin-top:10px;border-top:1px solid var(--rule2)}}
 
+/* ---------------------------------------------------------------- a fallen empire's record card, over the map's right side: a box like any
+   other, with the planet record's picture frame, stamp and list. The zoom buttons step aside for it. */
+.g-fc{position:absolute;z-index:5;right:16px;top:26px;width:352px;max-height:calc(100% - 42px);display:flex;flex-direction:column;padding:16px 16px 12px;box-shadow:3px 3px 0 var(--ink)}
+.g-fc[hidden]{display:none}
+.vc-mapin:has(.g-fc:not([hidden])) .g-zoom{right:386px}
+.g-fc>.g-x{right:10px;top:16px;z-index:4}
+.g-fc>.seg{align-self:flex-start;flex:none;margin-bottom:12px}
+.g-fc-side{overflow:auto;overscroll-behavior:contain;min-height:0;margin:0 -8px 0 -4px;padding:10px 8px 2px 10px}
+.g-fc-side[hidden]{display:none}
+.g-fc .scene{margin:0 8px 0 0}
+.g-fc .scene :is(img,.ph-none){display:grid;width:100%;height:auto;aspect-ratio:330/168;object-fit:cover}
+.g-fc .scene .stamp.des{font-size:16px}
+.g-fc .pname{margin:20px 0 6px;font:400 26px/.95 var(--head);text-transform:uppercase;color:var(--ink)}
+.g-fc .g-one{margin:0 0 8px}
+.g-fc .kv2{margin:4px 0 0;align-items:center}
+.g-fc .kv2 dd{display:flex;align-items:center;gap:10px;font:600 13px/1.4 var(--mono)}
+.g-fc-pips{display:inline-flex;gap:2px}
+.g-fc-pips i{width:12px;height:11px;transform:skewX(-14deg);box-shadow:inset 0 0 0 1.5px var(--ink4)}
+.g-fc-pips .f{background:var(--ink);box-shadow:none}
+.g-fc-rule{margin:13px 0 0;padding:10px 12px 11px;background:var(--slab);color:var(--on-slab)}
+.g-fc-rule small{font:700 11.5px/1 var(--cond);letter-spacing:.14em;color:var(--gold-on-slab)}
+.g-fc-rule>b{display:block;margin-top:6px;font:700 17px/1.15 var(--semi)}
+.g-fc-rule p{margin:5px 0 0;font:13.5px/1.42 var(--ui)}
+.g-fc-rule .g-sysc{margin-top:7px}
+.g-fc-rule .g-sysc button{color:var(--on-slab);background:none;border-color:rgba(var(--on-slab-rgb),.55)}
+.g-fc-rule .g-sysc button:hover{background:var(--acc);color:var(--on-acc)}
+.g-fc-ln{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;margin:12px 0 0;padding-top:2px}
+.g-fc-ln dt{display:flex;gap:7px;align-items:center;align-self:start;font:700 11.5px/1.5 var(--cond);letter-spacing:.14em;color:var(--ink3)}
+.g-fc-ln svg{width:17px;height:17px;flex:none;fill:none;stroke:var(--ink);stroke-width:1.9;stroke-linecap:square;stroke-linejoin:miter}
+.g-fc-ln svg .f{fill:var(--ink);stroke:none}
+.g-fc-ln dd{margin:0;font:14px/1.42 var(--ui)}
+.g-fc-ln dd b{font:700 14.5px/1.3 var(--semi)}
+.g-fc-ln dd span{display:block;color:var(--ink2)}
+.g-fc .g-fc-bad{color:var(--red-tx)}
+.g-fc .g-fc-good{color:var(--soc-tx)}
+.g-fc .sub{margin:12px 0 5px}
+.g-fc-side>.sub:first-child{margin-top:0}
+.g-fc-big{display:flex;align-items:baseline;gap:11px;margin:2px 0 4px}
+.g-fc-big strong{font:400 38px/1 var(--num);color:var(--ink);white-space:nowrap}
+.g-fc-big span{max-width:190px;font:14px/1.3 var(--ui);color:var(--ink2)}
+.g-fc-ey{display:flex;align-items:center;gap:13px;margin:9px 0 4px}
+.g-fc-ey .stamp{flex:none;font-size:17px;transform:rotate(-3deg);-webkit-mask-image:none;mask-image:none}
+.g-fc-ey p{margin:0;font:14px/1.42 var(--ui)}
+.g-fc-ck{margin:0;padding:0;list-style:none}
+.g-fc-ck li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 10px;align-items:center;padding:6px 0 5px;border-bottom:1px dotted var(--rule)}
+.g-fc-ck b{font:700 13.5px/1.25 var(--semi)}
+.g-fc-ck span{grid-row:2;font:12px/1.35 var(--mono);color:var(--ink3)}
+.g-fc-ck em{grid-row:1/3;grid-column:2;font-style:normal}
+.g-fc-ck+.g-one{margin-top:8px}
+.g-fc-ct{display:flex;gap:6px;flex:none;margin-top:10px;padding-top:10px;border-top:1.5px solid var(--ink)}
+.g-fc-ct button{flex:1;height:28px;background:var(--slab);color:var(--on-slab);font:700 12.5px/1 var(--cond);letter-spacing:.12em;text-align:center;cursor:pointer}
+.g-fc-ct button:hover{background:var(--acc);color:var(--on-acc)}
+/* a laptop, or any short window: smaller, so the front still fits whole */
+@media (max-width:1500px),(max-height:900px){
+  .g-fc{right:10px;top:18px;width:318px;max-height:calc(100% - 24px);padding:13px 10px 8px}
+  .vc-mapin:has(.g-fc:not([hidden])) .g-zoom{right:340px}
+  .g-fc>.g-x{right:8px;top:13px;width:30px;height:30px}
+  .g-fc>.seg{margin-bottom:3px}
+  .g-fc>.seg button{height:27px;padding:0 7px;letter-spacing:.06em}
+  .g-fc-side{padding:9px 8px 0 10px}
+  .g-fc .scene{box-shadow:6px 6px 0 var(--acc)}
+  .g-fc .scene :is(img,.ph-none){aspect-ratio:330/70}
+  .g-fc .scene .stamp.des{top:7px;font-size:14px;padding:4px 7px 3px;border-width:2.5px}
+  .g-fc .pname{margin:10px 0 1px;font-size:20px}
+  .g-fc .g-one{margin-bottom:2px;font-size:13px;line-height:1.35}
+  .g-fc .kv2{gap:0 12px;margin-top:1px}
+  .g-fc .kv2 :is(dt,dd){line-height:1.3}
+  .g-fc-rule{margin-top:6px;padding:6px 9px 7px}
+  .g-fc-rule>b{margin-top:3px;font-size:14.5px}
+  .g-fc-rule p{margin-top:3px;font-size:12.5px;line-height:1.35}
+  .g-fc-rule .g-sysc{margin-top:5px;gap:3px}
+  .g-fc-rule .g-sysc button{padding:3px 5px 2px;font-size:11.5px}
+  .g-fc-ln{gap:2px 10px;margin-top:5px}
+  .g-fc-ln dd{font-size:12.5px;line-height:1.32}
+  .g-fc-ln dd b{font-size:13.5px}
+  .g-fc .sub{margin:9px 0 4px}
+  .g-fc-big strong{font-size:30px}
+  .g-fc-big span,.g-fc-ey p{font-size:13px}
+  .g-fc-ey{margin:6px 0 3px}
+  .g-fc-ck li{padding:4px 0 3px}
+  .g-fc-ct{margin-top:4px;padding-top:6px}
+  .g-fc-ct button{height:25px}}
+.g-ofile{padding:4px 8px 3px;border:1.5px solid var(--ink);background:var(--bone);font:700 12px/1 var(--cond);letter-spacing:.05em;text-transform:uppercase;color:var(--ink);cursor:pointer}
+.g-ofile:hover{background:var(--slab);color:var(--on-slab)}
+
 .g-load.err{display:flex;flex-direction:column;gap:8px;color:var(--red-tx)}
 .g-load.err span{font:500 13px var(--sans,inherit);letter-spacing:0;color:var(--ink2)}
 

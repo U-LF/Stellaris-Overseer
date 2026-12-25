@@ -350,6 +350,8 @@ struct Actor {
     plans_war: Option<String>,
     worm: bool,
     route: bool,
+    /// No forts are planned against it: a friend, or an awakened empire too far off to come soon.
+    no_forts: bool,
     rating: String,
     reason: String,
     motive: Vec<String>,
@@ -944,6 +946,7 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
             plans_war,
             worm,
             route,
+            no_forts: false,
             rating: String::new(),
             reason: String::new(),
             motive: Vec::new(),
@@ -965,7 +968,39 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
         }
         let ids: Vec<u64> = a.side.iter().map(|x| x.0).collect();
         let p = cx.fleet_text(&ids, a.side_power);
-        let (r, why) = if a.near > 8 {
+        // a fallen empire that has woken is never one to ignore, however far or quiet it is
+        let woken =
+            cx.g.countries
+                .get(&a.id)
+                .filter(|c| c.kind == "awakened_fallen_empire")
+                .filter(|_| cx.fog.is_none_or(|f| f.met(a.id)))
+                .map(crate::fallen::awake_stance);
+        let (r, why) = if let Some((stance, hostile)) = woken {
+            let ours = dip
+                .subjects
+                .iter()
+                .any(|s| s.overlord.0 == a.id && s.subject.0 == me);
+            a.no_forts = ours || !hostile || a.near > 8;
+            if ours {
+                ("watch", "Awake. You are their subject".to_string())
+            } else if !hostile {
+                ("watch", stance.to_string())
+            } else if let Some(t) = &a.truce {
+                (
+                    "watch",
+                    format!("Awake, but a truce holds until {}", month_text_long(t)),
+                )
+            } else if a.near > 8 {
+                ("watch", format!("{stance}. {}", away(a.near)))
+            } else if !a.route {
+                ("watch", format!("{stance}. No way into your space yet"))
+            } else {
+                (
+                    "fortify",
+                    format!("{stance}. They have {}", crate::fallen::fleet(cx, a.id).2),
+                )
+            }
+        } else if a.near > 8 {
             ("ignore", away(a.near))
         } else if !a.route {
             ("ignore", "Has no way into your space".to_string())
@@ -1046,7 +1081,10 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
 
     // ---------------------------------------------------------- threats to plan forts against
     let mut ts: Vec<Threat> = Vec::new();
-    for a in actors.iter().filter(|a| a.rating != "ignore") {
+    for a in actors
+        .iter()
+        .filter(|a| a.rating != "ignore" && !a.no_forts)
+    {
         ts.push(Threat {
             id: a.id.to_string(),
             name: if a.side.len() > 1 {
@@ -2234,7 +2272,7 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
         });
     }
     // sleeping xenophobe fallen empires near you
-    let mut fe_board: BTreeMap<u64, (String, Vec<u64>)> = BTreeMap::new();
+    let mut fe_board: BTreeMap<u64, (String, Vec<u64>, bool, Option<String>)> = BTreeMap::new();
     for (&id, c) in &cx.g.countries {
         if c.kind != "fallen_empire" || c.personality.as_deref() != Some("fallen_empire_xenophobe")
         {
@@ -2257,54 +2295,57 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
             .collect();
         nogo.sort_by_key(|&i| bd[i]);
         let name = cx.ename(Some(id));
-        let mut facts = vec![
+        let touching = joined(
+            &touching_us
+                .iter()
+                .map(|&i| cx.name_of(i))
+                .collect::<Vec<_>>(),
+        );
+        let facts = vec![
             match cx.pword(id).as_deref() {
-                None => format!(
-                    "A sleeping xenophobe fallen empire with {} fleet power",
-                    k(cx.power_of(id))
-                ),
-                Some("Unknown") => format!(
-                    "A sleeping xenophobe fallen empire; its fleet is unknown ({})",
-                    cx.unknown_why()
-                ),
-                Some(w) => format!(
-                    "A sleeping xenophobe fallen empire; its fleet is {} ({w})",
-                    crate::fog::meaning(w)
-                ),
+                None => format!("Their fleet is {}", k(cx.power_of(id))),
+                Some("Unknown") => format!("Their fleet is unknown ({})", cx.unknown_why()),
+                Some(w) => format!("Their fleet is {} ({w})", crate::fog::meaning(w)),
             },
-            "If any system of yours touches theirs, they turn hostile and demand you destroy every colony and starbase next to them; refusing means war".into(),
             if touching_us.is_empty() {
-                "Today none of yours touch them".into()
+                "You hold no system next to them".into()
             } else {
                 format!(
-                    "{} of yours already {} them: {}",
-                    plural(touching_us.len(), "system", "systems"),
-                    if touching_us.len() == 1 { "touches" } else { "touch" },
-                    joined(&touching_us.iter().map(|&i| cx.name_of(i)).collect::<Vec<_>>())
+                    "{touching} {} right next to them",
+                    if touching_us.len() == 1 {
+                        "sits"
+                    } else {
+                        "sit"
+                    }
                 )
             },
+            "Claim one, even with an outpost, and they order you out. Refuse, and they may attack"
+                .into(),
         ];
-        if let Some(e) = end {
-            facts.push(format!("It cannot wake before {}", e as i64));
-        }
         let eid = format!("fe_{id}");
-        let act = nogo.first().map(|&i| {
-            format!(
-                "Never put an outpost on {}: it touches their space",
-                cx.name_of(i)
-            )
-        });
-        fe_board.insert(id, (eid.clone(), nogo.iter().map(|&i| g.ids[i]).collect()));
+        let act = if !touching_us.is_empty() {
+            Some(format!("Leave {touching}, or expect an order any month"))
+        } else {
+            let all: Vec<String> = nogo.iter().map(|&i| cx.name_of(i)).collect();
+            (!all.is_empty()).then(|| format!("Never claim {}", joined(&all)))
+        };
+        fe_board.insert(
+            id,
+            (
+                eid.clone(),
+                nogo.iter().map(|&i| g.ids[i]).collect(),
+                !touching_us.is_empty(),
+                act.clone(),
+            ),
+        );
         events.push(Event {
             id: eid,
-            title: format!("{} wakes or turns on you", short_name(&name)),
+            title: format!("{} turns on you", short_name(&name)),
             level: "watch".into(),
-            when: match end {
-                Some(e) => format!(
-                    "Demands: any time you touch their border. Waking: not before {}",
-                    e as i64
-                ),
-                None => "Any time you touch their border".into(),
+            when: if touching_us.is_empty() {
+                "Any time you claim a system next to them".into()
+            } else {
+                "Any month now: you hold a system next to them".into()
             },
             r#where: capitals.get(&id).copied().into_iter().collect(),
             jumps: jumps_opt(near),
@@ -2317,7 +2358,7 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
                 .map(|&i| Spot {
                     sys: g.ids[i],
                     kind: "nogo".into(),
-                    label: format!("Never settle: touches {}", short_name(&name)),
+                    label: format!("Never claim: next to {}", short_name(&name)),
                 })
                 .collect(),
             no_go: nogo
@@ -2351,10 +2392,17 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
             facts.push("At least one has already woken".into());
         }
         if let Some(e) = end {
-            facts.push(format!(
-                "None can wake before {}, the end-game year",
-                e as i64
-            ));
+            facts.push(if e > cx.year {
+                format!(
+                    "By themselves they can wake from {}, the end-game year",
+                    e as i64
+                )
+            } else {
+                "By themselves they can wake any year now".into()
+            });
+            facts.push(
+                "A crisis, or someone ruining a Holy World, can wake some of them sooner".into(),
+            );
         }
         events.push(Event {
             id: "fe_wake".into(),
@@ -2365,7 +2413,13 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
                 "ignore".into()
             },
             when: end
-                .map(|e| format!("Not before {}", e as i64))
+                .map(|e| {
+                    if e > cx.year {
+                        format!("By themselves, from {}", e as i64)
+                    } else {
+                        "Any year now".to_string()
+                    }
+                })
                 .unwrap_or_default(),
             facts,
             tint: fes.iter().map(|x| x.to_string()).collect(),
@@ -2571,7 +2625,7 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
                 ));
             }
         }
-        if a.rating == "fortify" && a.plans_war.is_none() {
+        if a.rating == "fortify" && a.plans_war.is_none() && !a.motive.is_empty() {
             facts.push("Not preparing a war on you yet".into());
         }
         let group =
@@ -2617,19 +2671,23 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
         let near = near_of(id);
         let (kind, level, why, event, facts, act, map) = match c.kind.as_str() {
             "fallen_empire" => {
-                if let Some((eid, nogo)) = fe_board.get(&id) {
+                if let Some((eid, nogo, broken, act)) = fe_board.get(&id) {
                     (
                         "fallen",
                         "watch".to_string(),
-                        "Sleeping giant. Touch its border and it demands your systems".to_string(),
+                        if *broken {
+                            "Asleep, but angry: you hold a system next to them"
+                        } else {
+                            "Asleep. Never claim a system next to them"
+                        }
+                        .to_string(),
                         Some(eid.clone()),
                         events
                             .iter()
                             .find(|e| &e.id == eid)
                             .map(|e| e.facts.clone())
                             .unwrap_or_default(),
-                        nogo.first()
-                            .map(|s| format!("Never settle {}", cx.sys_name[s])),
+                        act.clone(),
                         Some(BoardMap {
                             nogo: nogo.clone(),
                             ..Default::default()

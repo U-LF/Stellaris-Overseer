@@ -16,6 +16,7 @@ use stellaris_save::extract::territory::guest_station;
 use stellaris_save::Snapshot;
 
 pub mod creatures;
+pub mod fallen;
 pub mod fog;
 pub mod geometry;
 pub mod graph;
@@ -56,6 +57,9 @@ pub struct MapBrief {
     pub creatures: Vec<creatures::Creature>,
     /// Marauder clans: their fleets, what hurts them and what you can do with them.
     pub marauders: Vec<creatures::Creature>,
+    /// Fallen and awakened empires you have met: how they behave, what sets them off, when
+    /// they wake.
+    pub fallen: Vec<fallen::FallenCard>,
     pub res: Vec<ResName>,
     /// What one unit of each resource is worth today, in energy (research priced as energy):
     /// the map sorts a system's output by it.
@@ -677,7 +681,15 @@ fn build_from(
         .collect();
     let gates = politics::gates(&cx, &sx, &megas);
     let (can, techname) = politics::mega_techs(&cx);
-    let (creatures, marauders, lore, mefacts, names) = creatures::creatures(&cx);
+    let creatures::Creatures {
+        creatures,
+        marauders,
+        fallen,
+        lore,
+        me: mefacts,
+        names,
+    } = creatures::creatures(&cx);
+    let fallen = fallen::cards(&cx, fallen);
 
     let econ = report.economy.as_ref();
     let influence = econ
@@ -770,6 +782,7 @@ fn build_from(
         gates,
         creatures,
         marauders,
+        fallen,
         res,
         prices,
         lore,

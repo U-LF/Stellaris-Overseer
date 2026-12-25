@@ -59,7 +59,7 @@ cargo fmt --all --check
 | `crates/save` | Safe save loading (temp copy, retry) and extraction into a snapshot |
 | `crates/gamedata` | Game files: localisation, technologies, conditions, megastructures, art, cache |
 | `crates/export` | Report building, Markdown and JSON rendering, `export.toml` |
-| `crates/map` | The galaxy map: system cells and borders, threats, forts and chokepoints, politics, resources, megastructures, creatures and their options (`data/creatures.json`), gates |
+| `crates/map` | The galaxy map: system cells and borders, threats, forts and chokepoints, politics, resources, megastructures, creatures and their options (`data/creatures.json`), fallen empires (`fallen.rs`), gates |
 | `crates/history` | A campaign's history: what each save said, kept in one file per campaign, leaving out saves from a game you went back on |
 | `crates/techtree` | Tech states for an empire, dangerous techs, text view, offline HTML page |
 | `crates/webui` | Local web server and the dashboard |

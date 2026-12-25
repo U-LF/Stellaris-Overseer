@@ -42,12 +42,18 @@ pub struct Galaxy {
     pub player: GPlayer,
     /// Who closed borders to whom, who rivals whom, alliances.
     pub relations: GRelations,
-    /// Ships of the countries that are not empires (space creatures, guardians...).
+    /// Ships of the countries that are not empires (space creatures, guardians...), and of
+    /// the marauder clans and fallen empires.
     pub creature_ships: BTreeMap<u64, GShip>,
     /// Their ship designs.
     pub creature_designs: BTreeMap<u64, GDesign>,
     /// What the map's country knows of the galaxy: its fog of war.
     pub sight: GSight,
+    /// The hive fragment that would wake (`saved_event_target` named `strongest_fragment`).
+    pub strongest_fragment: Option<u64>,
+    /// Fleets left guarding Last Thought, the system between the hive fragments (those of the
+    /// country `saved_event_target` names `fallen_empire_hive_forgotten`).
+    pub last_thought_guards: Option<usize>,
 }
 
 /// What the map's country knows of the galaxy, as the game keeps it on that country.
@@ -194,6 +200,39 @@ pub struct GCountry {
     pub techs: Vec<String>,
     /// `military_power`
     pub military_power: Option<f64>,
+    /// Fallen and awakened empires only: their ways, and their dealings with the map's country.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fallen: Option<GFallen>,
+}
+
+/// What the save records about a fallen or awakened empire beyond any other country.
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct GFallen {
+    /// `flags` keys (which hive fragment it is, the machine's roll at game start...).
+    pub flags: Vec<String>,
+    /// Pops on its colonies (`species_information.<species>.num_pops`), when the save has them.
+    pub pops: Option<f64>,
+    /// Those that are enslaved (`species_information.<species>.num_enslaved`).
+    pub enslaved: f64,
+    /// Its opinion modifiers of the map's country (`relation.modifier[]`).
+    pub opinions: Vec<GOpinion>,
+    /// Awake ones: `last_changed_country_type`, the day it woke.
+    pub woke: Option<String>,
+}
+
+/// One lasting opinion modifier a country holds towards another.
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct GOpinion {
+    pub modifier: String,
+    /// `start_date`
+    pub date: Option<String>,
+    /// `value`: what is left of it today.
+    pub value: Option<f64>,
+}
+
+/// Country types of the fallen empires, asleep and awake.
+pub fn is_fallen(kind: &str) -> bool {
+    matches!(kind, "fallen_empire" | "awakened_fallen_empire")
 }
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -263,6 +302,8 @@ pub struct GSite {
 pub struct GPlayer {
     /// `ascension_perks`
     pub perks: Vec<String>,
+    /// `relics`
+    pub relics: Vec<String>,
     /// `menace_perks`
     pub menace: Vec<String>,
     /// Special projects still open (`events.special_project`).
@@ -474,6 +515,7 @@ fn read(gs: &Gamestate, ctx: &Ctx, player: u64) -> Result<Galaxy> {
         } else {
             Vec::new()
         };
+        let fallen = is_fallen(&kind).then(|| fallen_facts(&c, player));
         g.countries.insert(
             id,
             GCountry {
@@ -488,6 +530,7 @@ fn read(gs: &Gamestate, ctx: &Ctx, player: u64) -> Result<Galaxy> {
                 war_plan,
                 techs,
                 military_power: c.f64("military_power"),
+                fallen,
             },
         );
         if let Some(rm) = c.block("relations_manager") {
@@ -599,6 +642,20 @@ fn read(gs: &Gamestate, ctx: &Ctx, player: u64) -> Result<Galaxy> {
         // the colony entry has no owner: the planet it sits on records it
         let owner =
             block_of(ctx.planets.get(planet).ok().flatten()).and_then(|p| some_id(p.u64("owner")));
+        if let Some(f) = owner
+            .and_then(|o| g.countries.get_mut(&o))
+            .and_then(|c| c.fallen.as_mut())
+        {
+            for sp in col
+                .block("species_information")
+                .into_iter()
+                .flat_map(|i| i.fields.iter())
+                .filter_map(|x| x.value.as_block())
+            {
+                *f.pops.get_or_insert(0.0) += sp.f64("num_pops").unwrap_or(0.0);
+                f.enslaved += sp.f64("num_enslaved").unwrap_or(0.0);
+            }
+        }
         g.colonies.insert(
             planet,
             GColony {
@@ -643,12 +700,16 @@ fn read(gs: &Gamestate, ctx: &Ctx, player: u64) -> Result<Galaxy> {
         }
     }
 
-    // ---- creature ships and their designs, and the marauder clans': the map shows what
-    // their fleets are made of and what hurts them the same way
+    // ---- creature ships and their designs, and the marauder clans' and fallen empires': the
+    // map shows what their fleets are made of and what hurts them the same way
     let creature_owner: std::collections::BTreeSet<u64> = g
         .countries
         .values()
-        .filter(|c| !EMPIRE_TYPES.contains(&c.kind.as_str()) || c.kind == "dormant_marauders")
+        .filter(|c| {
+            !EMPIRE_TYPES.contains(&c.kind.as_str())
+                || c.kind == "dormant_marauders"
+                || is_fallen(&c.kind)
+        })
         .map(|c| c.id)
         .collect();
     let design_db = gs.optional_database(&["ship_design"])?;
@@ -710,6 +771,21 @@ fn read(gs: &Gamestate, ctx: &Ctx, player: u64) -> Result<Galaxy> {
         }
     }
 
+    // ---- the hive fragment that would wake for the three of them
+    let mut hive_guards = None;
+    for n in gs.parse_top_all("saved_event_target")? {
+        let Some(b) = n.as_block() else { continue };
+        if b.str("name") == Some("strongest_fragment") && b.str("type") == Some("country") {
+            g.strongest_fragment = b.u64("id");
+        }
+        if b.str("name") == Some("fallen_empire_hive_forgotten") {
+            hive_guards = b.u64("id");
+        }
+    }
+    g.last_thought_guards = hive_guards
+        .and_then(|id| g.countries.get(&id))
+        .map(|c| c.fleets.len());
+
     // ---- galactic community
     if let Some(Node::Block(b)) = gs.parse_path(&["galactic_community", "members"])? {
         g.community = b.items_u64();
@@ -719,6 +795,7 @@ fn read(gs: &Gamestate, ctx: &Ctx, player: u64) -> Result<Galaxy> {
     if let Some(c) = player_block {
         let mut p = GPlayer {
             perks: strings_of(c.block("ascension_perks")),
+            relics: strings_of(c.block("relics")),
             menace: strings_of(c.block("menace_perks")),
             ..Default::default()
         };
@@ -786,6 +863,35 @@ fn read(gs: &Gamestate, ctx: &Ctx, player: u64) -> Result<Galaxy> {
         g.sight = sight(&c);
     }
     Ok(g)
+}
+
+/// A fallen empire's flags and opinion modifiers of `player`; its pops are added as
+/// its colonies are read.
+fn fallen_facts(c: &Block, player: u64) -> GFallen {
+    let mut f = GFallen {
+        flags: keys_of(c.block("flags")),
+        woke: c
+            .string("last_changed_country_type")
+            .filter(|_| c.str("type") == Some("awakened_fallen_empire")),
+        ..Default::default()
+    };
+    let of_player = c.block("relations_manager").and_then(|rm| {
+        rm.get_all("relation")
+            .filter_map(|n| n.as_block())
+            .find(|r| r.u64("country") == Some(player))
+    });
+    if let Some(r) = of_player {
+        for m in r.get_all("modifier").filter_map(|n| n.as_block()) {
+            if let Some(k) = m.string("modifier") {
+                f.opinions.push(GOpinion {
+                    modifier: k,
+                    date: m.string("start_date"),
+                    value: m.f64("value"),
+                });
+            }
+        }
+    }
+    f
 }
 
 /// The fog of war the game keeps on a country.

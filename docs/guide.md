@@ -78,6 +78,22 @@ The whole galaxy from your save, in layers for what you're using it for:
 | ![Map: threats](screenshots/map-threats.png) **Threats**: who to fortify against, watch or ignore, what to do next, and what's coming. | ![Map: defence](screenshots/map-defence.png) **Defence**: your forts by role, and the chokepoints and backups to hold. |
 | ![Map: politics](screenshots/map-politics.png) **Politics**: every war and war plan, and who stands on which side. | ![Map: monsters](screenshots/map-monsters.png) **Monsters**: how strong they are, what hurts them, and what your empire can do with them. |
 
+### Fallen empires
+
+![A fallen empire's record card](screenshots/map-fallen.png)
+
+Click a fallen empire's space on any layer, its row under Threats, or a system it owns, to open its record card:
+
+- **At a glance:** what they are like, their fleet next to yours, how easily they take offence and how cruel they are. Below that, the one rule not to break, with the systems it's about: click one to see it on the map. The last two lines say when they can wake by themselves, and whether anything can wake them earlier.
+- **Waking up:** the year, whether they can wake early and why, each thing it takes with where it stands now, and what they do once awake.
+- **If angered:** what else offends them, the order they then give, what obeying and refusing cost, how they fight, how they treat others, and what favours you can expect.
+
+If you have already offended them, the front says how: a system next to them, a Holy World, a rivalry, an insult or an order you refused. Once one has woken, the last two tabs become **How long** (when they start to weaken) and **Your options**. **Prev** and **Next** turn to the other fallen empires you know.
+
+The rules come from the game's own scripts for 4.6, and everything about your campaign from your save. The temper meter follows the game's own aggressiveness for each kind; the cruelty meter is our own reading of their laws. With other empires set to your intel only, you get a card for those you have met, without what your intel can't see. If all other empires are shown, the cards also give away two things the game keeps secret: whether the old machine will help or turn on everyone, and which piece of the broken hive mind would wake.
+
+### Finding your way
+
 Pick a layer on the left; the map opens on the same one next time. Click a system, empire, move or creature to zoom to it; `Esc` closes the system card, which shows what's in the system and the safest route there.
 
 The key above the map lists what the layer draws, in groups that stay in place while you move the map, pick something or flip a switch; what you pick is added at the end. Where the words don't fit, a group shows just its icons: point at it, or click it, for the words.

@@ -168,6 +168,10 @@ pub struct ComponentDef {
     /// `modifier` / `ship_modifier`: `ship_evasion_add` and `ship_evasion_mult`.
     #[serde(default)]
     pub evasion: (f64, f64),
+    /// `ship_shield_hardening_add` and `ship_armor_hardening_add`: the share of a weapon's
+    /// shield or armour penetration it cancels.
+    #[serde(default)]
+    pub hardening: (f64, f64),
     /// `resources.cost`: what one costs to build, by resource, for an empire
     /// without bio ships.
     #[serde(default)]
@@ -580,6 +584,7 @@ impl WorldDefs {
                     _ => None,
                 };
                 let mut evasion = (0.0, 0.0);
+                let mut hardening = (0.0, 0.0);
                 for m in ["modifier", "ship_modifier"]
                     .iter()
                     .filter_map(|k| b.block(k))
@@ -588,6 +593,8 @@ impl WorldDefs {
                         match k.as_str() {
                             "ship_evasion_add" => evasion.0 += v,
                             "ship_evasion_mult" => evasion.1 += v,
+                            "ship_shield_hardening_add" => hardening.0 += v,
+                            "ship_armor_hardening_add" => hardening.1 += v,
                             _ => {}
                         }
                     }
@@ -610,6 +617,7 @@ impl WorldDefs {
                             .map(|p| p.items_str().into_iter().map(String::from).collect())
                             .unwrap_or_default(),
                         evasion,
+                        hardening,
                     },
                 );
             }

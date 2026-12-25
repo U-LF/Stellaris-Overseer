@@ -32,6 +32,7 @@ pub const CATEGORIES: &[&str] = &[
     "zones",
     "planets",
     "planet_scenes",
+    "events",
     "globes",
     "ethics",
     "civics",
@@ -260,6 +261,8 @@ pub fn resolve(
         "zones" => i(format!("zones/{key}.dds")).or_else(|| sprite(format!("GFX_{key}"))),
         "planets" => i(format!("planet_backgrounds/{key}.dds")).or_else(|| scene(game, key)),
         "planet_scenes" => scene(game, key),
+        // the pictures of the game's event windows
+        "events" => file(format!("gfx/event_pictures/{key}.dds")),
         "ethics" => i(format!("ethics/{key}.dds")).or_else(|| sprite(format!("GFX_{key}"))),
         "civics" => {
             i(format!("governments/civics/{key}.dds")).or_else(|| sprite(format!("GFX_{key}")))
@@ -416,6 +419,7 @@ pub fn render_source(src: &Source, min_side: u32) -> Option<Vec<u8>> {
 pub fn min_side(cat: &str) -> u32 {
     match cat {
         "planet_scenes" => 990,
+        "events" => 900,
         "globes" => 228,
         "emblem" => 384,
         _ => 160,

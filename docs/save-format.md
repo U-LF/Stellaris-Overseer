@@ -960,6 +960,31 @@ For the player's own country it also reads `ascension_perks`, `menace_perks`,
 `first_contacts.contacts.<id>.country` / `.status`. These decide which
 creature options (study, hunt, tame…) the empire can still take.
 
+#### Fallen empires
+
+Read for every country whose `type` is `fallen_empire` or
+`awakened_fallen_empire`, and checked in 4.6.2 saves and the 4.5.4 save we have
+(only hive fragments there).
+
+| Field | Meaning |
+|-------|---------|
+| `personality` | Which kind it is: `fallen_empire_xenophobe`, `…_xenophile`, `…_spiritualist`, `…_materialist`, `…_machine`, `…_hive_mind`; `awakened_…` once awake. The machine that turns on everyone is `berserk_fallen_empire_machine`. |
+| `flags` | Which hive fragment it is (`fallen_empire_hive_growth`, `_war`, `_control`); `fallen_machine_empire_awaken_1` (will help against the Contingency) or `_2` (will attack everyone), rolled when the game begins; `fallen_empire_lost_war` (makes no more demands); `sleepers_awake_ancient_rival` (picked as the rival of the one that woke); `fe_task_<task>_origin` while a task it gave is open. |
+| `relations_manager.relation[].modifier[]` | Its lasting opinion modifiers of that country: `modifier`, `start_date` and `value`, what is left of it. `opinion_accepted_fallen_empire_request` and so on record what has passed between them. An `opinion_insult` still below −99, or any `opinion_refused_fallen_empire_demand`, `opinion_angered_fallen_machine_empire` or `opinion_majorly_failed_fallen_empire_task`, is held against you. |
+| `last_changed_country_type` | Once awake: the day it woke. |
+
+Its pops and slaves are the sums of `num_pops` and `num_enslaved` in its
+colonies' `species_information`. Robots in servitude are not in `num_enslaved`.
+
+| Elsewhere | Meaning |
+|-----------|---------|
+| `saved_event_target` (top level, many) | Each has a `name`, a `type` and an `id`. `strongest_fragment` is the hive fragment that would wake. `fallen_empire_hive_forgotten` is the country whose fleets guard Last Thought, the system between the three; once it has none left, that fragment wakes ten times sooner. |
+| `flags` (top level) | `sleepers_awake_happened`: one has woken on its own, and no other will. `guardians_of_the_galaxy_happened`: one woke to fight a crisis, and no other will. `sleepers_awake_rival_waking`: the rival of the first is on its way, which also rules out a crisis waking one. |
+| planet `flags` `fallen_empire_world`, planet modifier `holy_planet` | A world that belonged to a fallen empire at the start, and a Holy World. |
+| `country.<id>.relics` | `r_severed_head`: Zarqlan's Head, which lets its owner settle Holy Worlds. |
+
+Its ships and designs are read the way creatures' are, to work out what hurts them.
+
 #### What the player's empire knows
 
 When wire control's **Other empires** is set to *Intel* or *Hidden*, the map

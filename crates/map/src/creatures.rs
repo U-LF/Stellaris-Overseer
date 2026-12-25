@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::Serialize;
 use stellaris_gamedata::cond::{nomadic, NOMAD_ORIGINS};
 use stellaris_gamedata::world::{CombatStats, ComponentDef};
+use stellaris_save::extract::galaxy::is_fallen;
 
 use crate::systems::{creature_hostile, is_creature};
 use crate::Ctx;
@@ -207,38 +208,80 @@ fn line_option(
     }
 }
 
+/// Damage a weapon must deal to bring down the hull. Of each shot the share `ps` slips past
+/// standing shields, and of what gets that far the share `pa` slips past standing armour; a
+/// layer that is gone stops nothing.
+fn strip(s: &CombatStats, p: &Pools, ps: f64, pa: f64) -> f64 {
+    let (mut shield, mut armor, mut hull) = (p.shield, p.armor, p.hull);
+    let mut dealt = 0.0;
+    // each round ends with a layer gone, so there are three at most
+    for _ in 0..3 {
+        let on_shield = if shield > 0.0 { 1.0 - ps } else { 0.0 };
+        let on_armor = if armor > 0.0 {
+            (1.0 - on_shield) * (1.0 - pa)
+        } else {
+            0.0
+        };
+        let rates = [
+            (shield, on_shield * s.shield_damage.max(0.05)),
+            (armor, on_armor * s.armor_damage.max(0.05)),
+            (hull, (1.0 - on_shield - on_armor) * s.hull_damage.max(0.05)),
+        ];
+        let step = rates
+            .iter()
+            .filter(|(left, rate)| *left > 0.0 && *rate > 1e-9)
+            .map(|(left, rate)| left / rate)
+            .fold(f64::INFINITY, f64::min);
+        if !step.is_finite() {
+            break;
+        }
+        dealt += step;
+        // what the shortest layer had left goes to exactly nothing
+        let after = |(left, rate): (f64, f64)| {
+            let l = left - rate * step;
+            if l <= left * 1e-9 {
+                0.0
+            } else {
+                l
+            }
+        };
+        (shield, armor, hull) = (after(rates[0]), after(rates[1]), after(rates[2]));
+        if hull <= 0.0 {
+            break;
+        }
+    }
+    dealt
+}
+
 /// How fast a weapon strips a target's layers, relative to plain damage, and how often it hits.
-fn score(s: &CombatStats, p: &Pools) -> (f64, f64, f64) {
-    let (ps, pa) = (s.shield_penetration, s.armor_penetration);
-    let mut t = 0.0;
-    if ps < 1.0 {
-        t += p.shield * (1.0 - ps) / s.shield_damage.max(0.05);
-    }
-    if pa < 1.0 {
-        t += p.armor * (1.0 - pa) / s.armor_damage.max(0.05);
-    }
-    t += p.hull / s.hull_damage.max(0.05);
-    let mult = (p.hull + p.armor + p.shield) / t.max(1e-9);
+/// `hard` is the target's shield and armour hardening: the share of penetration it cancels.
+fn score(s: &CombatStats, p: &Pools, hard: (f64, f64)) -> (f64, f64, f64) {
+    let ps = s.shield_penetration * (1.0 - hard.0);
+    let pa = s.armor_penetration * (1.0 - hard.1);
+    let mult = (p.hull + p.armor + p.shield) / strip(s, p, ps, pa).max(1e-9);
     let acc = if s.accuracy > 0.0 { s.accuracy } else { 0.8 };
     let hit = (acc - (p.evasion / 100.0 - s.tracking).max(0.0)).clamp(0.0, 1.0);
     let r2 = |v: f64| (v * 100.0).round() / 100.0;
     (r2(mult), r2(hit), r2(mult * hit))
 }
 
-/// Space creatures, then the marauder clans: marauders are empires, not monsters, but their
-/// fleets are fought the same way and their lore lists what you can do with them.
 /// The country type of a marauder clan that hasn't risen as the Great Khan.
 pub const MARAUDERS: &str = "dormant_marauders";
 
-pub fn creatures(
-    cx: &Ctx,
-) -> (
-    Vec<Creature>,
-    Vec<Creature>,
-    serde_json::Value,
-    MeFacts,
-    BTreeMap<String, String>,
-) {
+/// Every fleet the map sizes up, and what your options against them depend on.
+pub struct Creatures {
+    pub creatures: Vec<Creature>,
+    /// Marauder clans are empires, not monsters, but their fleets are fought the same way and
+    /// their lore lists what you can do with them.
+    pub marauders: Vec<Creature>,
+    /// Fallen and awakened empires: their fleets go in their files.
+    pub fallen: Vec<Creature>,
+    pub lore: serde_json::Value,
+    pub me: MeFacts,
+    pub names: BTreeMap<String, String>,
+}
+
+pub fn creatures(cx: &Ctx) -> Creatures {
     let g = cx.g;
     let w = &cx.game.world;
     let options: Vec<LineOption> = LINES
@@ -247,7 +290,9 @@ pub fn creatures(
         .collect();
     let mut out = Vec::new();
     for (&id, c) in &g.countries {
-        if !(is_creature(cx, id) || c.kind == MARAUDERS) || c.fleets.is_empty() {
+        if !(is_creature(cx, id) || c.kind == MARAUDERS || is_fallen(&c.kind))
+            || c.fleets.is_empty()
+        {
             continue;
         }
         let mut fleets = Vec::new();
@@ -310,8 +355,17 @@ pub fn creatures(
         // pools: everything they have, evasion weighted by how much there is to strip
         let mut p = Pools::default();
         let mut evw = 0.0;
-        for (cnt, h, a, s, ev, _) in designs.values() {
+        // hardening, weighted by the shields and armour it covers
+        let mut hard = (0.0, 0.0);
+        for (cnt, h, a, s, ev, parts) in designs.values() {
             let n = *cnt as f64;
+            let (mut hs, mut ha) = (0.0, 0.0);
+            for cd in parts.iter().filter_map(|x| w.components.get(x)) {
+                hs += cd.hardening.0;
+                ha += cd.hardening.1;
+            }
+            hard.0 += n * s * hs.min(1.0);
+            hard.1 += n * a * ha.min(1.0);
             p.hull += n * h;
             p.armor += n * a;
             p.shield += n * s;
@@ -320,6 +374,7 @@ pub fn creatures(
         }
         let tot = p.hull + p.armor + p.shield;
         p.evasion = ((evw / tot.max(1.0)) * 10.0).round() / 10.0;
+        let hard = (hard.0 / p.shield.max(1.0), hard.1 / p.armor.max(1.0));
         // their damage, by share
         let mut dmg: BTreeMap<&str, f64> = BTreeMap::new();
         for (n, _, _, _, _, parts) in designs.values() {
@@ -368,7 +423,7 @@ pub fn creatures(
             .iter()
             .filter_map(|o| {
                 let st = o.stats.as_ref()?;
-                let (mult, hit, value) = score(st, &p);
+                let (mult, hit, value) = score(st, &p, hard);
                 Some(HitWith {
                     mult,
                     hit,
@@ -556,7 +611,76 @@ pub fn creatures(
             .entry(p.clone())
             .or_insert_with(|| cx.game.loc.display(p));
     }
+    let (fallen, out): (Vec<Creature>, Vec<Creature>) =
+        out.into_iter().partition(|c| is_fallen(&c.kind));
     let (clans, out): (Vec<Creature>, Vec<Creature>) =
         out.into_iter().partition(|c| c.kind == MARAUDERS);
-    (out, clans, lore, me, names)
+    Creatures {
+        creatures: out,
+        marauders: clans,
+        fallen,
+        lore,
+        me,
+        names,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn weapon(pen: f64) -> CombatStats {
+        CombatStats {
+            min_damage: 1.0,
+            max_damage: 1.0,
+            hull_damage: 1.0,
+            shield_damage: 1.0,
+            shield_penetration: pen,
+            armor_damage: 1.0,
+            armor_penetration: 0.0,
+            accuracy: 1.0,
+            tracking: 1.0,
+            range: 0.0,
+            cooldown: 1.0,
+            count: 1.0,
+        }
+    }
+
+    fn target(shield: f64, armor: f64, hull: f64) -> Pools {
+        Pools {
+            shield,
+            armor,
+            hull,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_plain_weapon_takes_every_layer_down_in_turn() {
+        assert_eq!(
+            strip(&weapon(0.0), &target(300.0, 200.0, 100.0), 0.0, 0.0),
+            600.0
+        );
+        // full penetration never touches the shields
+        assert_eq!(
+            strip(&weapon(1.0), &target(300.0, 200.0, 100.0), 1.0, 0.0),
+            300.0
+        );
+    }
+
+    #[test]
+    fn what_slips_past_shields_can_win_before_they_fall() {
+        // half of every shot gets by: 200 dealt for 100 hull, with shields still up
+        assert!((strip(&weapon(0.5), &target(1000.0, 0.0, 100.0), 0.5, 0.0) - 200.0).abs() < 1e-6);
+        // thin shields fall first, and then the whole target has been stripped
+        assert!((strip(&weapon(0.5), &target(50.0, 0.0, 1000.0), 0.5, 0.0) - 1050.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn hardening_takes_the_edge_off_penetration() {
+        let (w, p) = (weapon(1.0), target(700.0, 0.0, 100.0));
+        assert_eq!(score(&w, &p, (0.0, 0.0)).0, 8.0);
+        assert_eq!(score(&w, &p, (0.5, 0.0)).0, 4.0);
+        assert_eq!(score(&w, &p, (1.0, 0.0)).0, 1.0);
+    }
 }

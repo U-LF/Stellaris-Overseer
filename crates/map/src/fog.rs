@@ -455,6 +455,8 @@ pub fn limit(
     });
 
     // ---- countries
+    g2.strongest_fragment = None;
+    g2.last_thought_guards = None;
     for (&id, c) in g2.countries.iter_mut() {
         if !fog.rules(id) {
             continue;
@@ -463,6 +465,17 @@ pub fn limit(
             c.name = None;
             c.colors.clear();
             c.personality = None;
+            c.fallen = None;
+        }
+        if let Some(f) = c.fallen.as_mut() {
+            // rolled in secret when the game began, or while the galaxy waits for the rival
+            f.flags.retain(|x| {
+                !x.starts_with("fallen_machine_empire_awaken") && !x.starts_with("sleepers_awake")
+            });
+            if !fog.sees_economy(id) {
+                f.pops = None;
+                f.enslaved = 0.0;
+            }
         }
         if !fog.sees_capital(id) {
             c.capital_planet = None;

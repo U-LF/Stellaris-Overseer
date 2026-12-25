@@ -31,7 +31,7 @@ Plan megastructures, find worlds to settle, check who would fight a war, read th
 - **Megastructures:** what each one is worth, what to build next and the best place for it.
 - **Empires and war check:** every empire's fleets and designs, and who would fight on each side if you declared war.
 - **War chest:** whether you can afford a war: income now and at war, how long your stores last, what rebuilding your navy costs, and claims.
-- **Galaxy map:** threats, chokepoints, wars and the blocs that would fight together, megastructures worth taking, space creatures and what hurts them.
+- **Galaxy map:** threats, chokepoints, wars and the blocs that would fight together, megastructures worth taking, space creatures and what hurts them, and what each fallen empire is like, what never to do near it, and when it can wake.
 - **History:** every empire's rise and fall as one chart, a map that plays through the years, your story in chapters, and what each war cost.
 - **Research and tech tree:** real cost and time for your empire, whether you're ahead or behind empires your size, what each tech unlocks, and why some aren't available.
 - **Your intel only:** show other empires only as far as your intel reaches in-game, or hide them.

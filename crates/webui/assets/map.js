@@ -10,6 +10,8 @@
   X.isMe = o => o != null && String(o) === X.ME;
   X.n = (n, one, many) => `${n} ${n === 1 ? one : many || one + 's'}`;
   X.lastSys = null;   // the system open in the drawer, kept over a new save of the same campaign
+  X.lastFile = null;  // or the fallen empire
+  X.fileTab = 'glance';   // the part of its record on show
   X.lastSw = {names: false, blocs: false};   // the map's two switches, carried over a change of the Other empires setting
   X.k = v => v == null ? '–' : Math.abs(v) >= 1000 ? (v / 1000).toFixed(Math.abs(v) >= 10000 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(Math.round(v));
   X.sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + X.k(Math.abs(v));
@@ -69,6 +71,7 @@
     d.mine = d.systems.filter(s => X.isMe(s.o)).map(s => s.id);
     d.megaById = new Map(d.megas.map(m => [m.id, m]));
     d.creBy = new Map(d.creatures.map(c => [String(c.id), c]));
+    d.fileBy = new Map((d.fallen || []).map(f => [String(f.id), f]));   // fallen empires you know enough about
     d.defBy = new Map(d.def.map(t => [t.id, t]));
     const holdSys = new Set((d.fortplan.hold || []).map(x => x.sys));
     const bastDef = Math.max(0, ...d.forts.map(f => { const sb = (d.sxBy.get(f.sys) || {}).sb; return sb && sb.role && sb.role.k === 'fort' ? sb.def : 0; }));
@@ -152,6 +155,7 @@
     // a marauder clan is an empire, not a monster: its fleets, what hurts them and what you can do with it live here
     const clan = b.kind === 'marauders' && (d.marauders || []).find(c => String(c.id) === String(b.id));
     if (clan) h += X.creBody(clan);
+    if (d.fileBy.has(String(b.id))) h += `<button class="g-link" data-file="${b.id}">Open their record →</button>`;
     return h;
   };
   /* -------- one move: now with exact targets and the way there */
@@ -211,6 +215,11 @@
       return {spots: s, links, focus: focus.length ? focus : s.map(x => x.sys), focusMine: e.id === 'lgates' || e.id === 'endgame', tint: e.tint || []};
     },
     news() { const d = X.data, ids = [...new Set(d.pol.plans.flatMap(p => [String(p.a), String(p.b)]))]; return {tint: ids, focus: d.systems.filter(x => ids.includes(String(x.o))).map(x => x.id)}; },
+    /* a fallen empire: its space, what never to settle around it, its Holy Worlds or what you broke its rule with */
+    file(f) {
+      const own = X.data.systems.filter(s => String(s.o) === String(f.id)).map(s => s.id);
+      return {tint: [String(f.id)], nogo: f.nogo, pins: f.pins.map(p => ({sys: p.sys, label: p.name})), focus: own.concat(f.nogo, f.pins.map(p => p.sys))};
+    },
     /* one threat's defence: front line, backup line, what falls between, the ways in */
     def(t, opt) {
       opt = opt || 'layered';
@@ -337,7 +346,7 @@
     const megas = (x.mg || []).map(id => d.megaById.get(id)).filter(Boolean);
     const P = {};
     P.head = `<header class="g-ch"><div><b>${esc(s.n)}</b><small>${esc(x.star || '')}${x.home ? ' · capital system' : ''}</small></div>
-      <div class="g-own">${own != null ? X.sw(own) : ''}<span>${esc(X.empName(own))}</span>${lv && lv !== 'you' ? X.chip(lv) : ''}${X.isMe(own) ? '' : `<em>${esc(X.jumpsTxt(i))}</em>`}</div>
+      <div class="g-own">${own != null ? X.sw(own) : ''}<span>${esc(X.empName(own))}</span>${d.fileBy.has(own) ? `<button class="g-ofile" data-file="${own}">Their record →</button>` : ''}${lv && lv !== 'you' ? X.chip(lv) : ''}${X.isMe(own) ? '' : `<em>${esc(X.jumpsTxt(i))}</em>`}</div>
       ${opts && opts.close ? '<button class="g-x" data-close aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>' : ''}</header>`;
     let h = '';
     // the headline numbers
@@ -424,7 +433,7 @@
     relay: '<path d="M0-6L5.5 4H-5.5z" fill="none" stroke-width="2.2"/>',
     paw: '<circle cx="0" cy="2.4" r="3.2"/><circle cx="-4.6" cy="-2" r="1.7"/><circle cx="-1.6" cy="-5" r="1.7"/><circle cx="1.6" cy="-5" r="1.7"/><circle cx="4.6" cy="-2" r="1.7"/>'
   };
-  const SPOT_NAME = {khan: 'The Great Khan could rise here', khan_far: 'Another marauder clan', worm: 'Voidworm home', worm_door: 'Your end of the wormhole', nogo: 'Never settle: touches a fallen empire',
+  const SPOT_NAME = {khan: 'The Great Khan could rise here', khan_far: 'Another marauder clan', worm: 'Voidworm home', worm_door: 'Your end of the wormhole', nogo: 'Never claim: touches a fallen empire',
     hub: 'Contingency hub', cetana: 'Cetana would strike here', rim: 'Rim system: the Prethoryn can land here', lgate: 'L-Gate'};
   /* starbase jobs, each its own silhouette: shield = Bastion, cog = Shipyard, anchor = Anchorage, coin = Trade Hub, dish = Detection Array, gem = Mining Hub */
   const SBG = {
@@ -790,7 +799,7 @@
     // ---------------------------------------------------------------- the key: only what is on screen right now
     const keyHost = opts.keyHost || host.querySelector('.g-key');
     if (opts.keyHost) { host.querySelector('.g-key').remove(); host.querySelector('[data-z="names"]').remove(); }
-    const KEYNAME = {khan: 'Khan could rise', khan_far: 'Other clans', worm: 'Voidworms', worm_door: 'Wormhole end', nogo: 'Never settle', hub: 'Contingency', cetana: 'Cetana', rim: 'Prethoryn landing', lgate: 'L-Gate'};
+    const KEYNAME = {khan: 'Khan could rise', khan_far: 'Other clans', worm: 'Voidworms', worm_door: 'Wormhole end', nogo: 'Never claim', hub: 'Contingency', cetana: 'Cetana', rim: 'Prethoryn landing', lgate: 'L-Gate'};
     const sw = c => `<i class="k-sw ${c}"></i>`;
     /* a short line drawn with the map's own classes, so it looks exactly like the line on the map */
     const ln = (paths, wrap, head) => ({line: true, html: `<g class="${wrap || ''}">${paths.map(c => `<path class="${c}" d="M2 7H${head ? 20 : 26}"/>`).join('')}${head ? `<path class="${head}" d="M20 7l-6-3.6v7.2z"/>` : ''}</g>`});
@@ -1635,7 +1644,7 @@
         if (X.isMe(t.id)) return `<b>${esc(d.you.name)}</b><span>You · fleet ${X.k(d.you.power)}</span>`;
         const b = d.boardBy.get(t.id), em = d.empires[t.id] || {};
         const known = em.met === false ? `<span class="g-et">${d.fog && d.fog.view === 'off' ? 'Hidden by your display setting' : 'Not met'}${em.pw ? ' · fleet unknown' : ''}</span>` : em.intel != null ? `<span class="g-et">Intel ${em.intel}${em.pw ? ' · fleet ' + esc(em.pw.toLowerCase()) : ''}</span>` : '';
-        return `<b>${esc(em.name || 'Unknown')}</b>${em.etype ? `<span class="g-et">${esc(em.etype)}</span>` : ''}${known}${b ? X.chip(b.level) + `<span>${esc(b.why)}</span>` : '<span>No contact</span>'}`;
+        return `<b>${esc(em.name || 'Unknown')}</b>${em.etype ? `<span class="g-et">${esc(em.etype)}</span>` : ''}${known}${b ? X.chip(b.level) + `<span>${esc(b.why)}</span>` : '<span>No contact</span>'}${d.fileBy.has(String(t.id)) ? '<small class="g-cl">Click to open their record</small>' : ''}`;
       }
       const side = xs => xs.map(x => `<span class="g-ts">${X.sw(x.id || x)}${esc(X.shortName(X.empName(x.id || x)))}${x.w ? X.pwTag(x.w) : x.power != null ? `<em>${X.k(x.power)}</em>` : ''}</span>`).join('');
       if (t.kind === 'war') { const w = d.pol.wars[t.idx]; return `<b>War ${t.idx + 1} · ${esc(w.name)}</b><span>${esc(w.goal)} · since ${esc(w.since)}</span><div class="g-tw"><div class="a"><small>Attacking</small>${side(w.a)}</div><div class="d"><small>Defending</small>${side(w.d)}</div></div><small class="g-cl">Click to see both sides</small>`; }
@@ -1830,6 +1839,44 @@
     if (rows.length) h += `<div class="g-sub">Protect your ships with</div><ul class="g-why">${rows.map(([k, v, w]) => `<li class="${v}"><b>${v === 'yes' ? '✓' : '✕'}</b><span>${k}</span><small>${esc(w)}</small></li>`).join('')}</ul>`;
     return h;
   };
+  // ------------------------------------------------------------------ a fallen empire's record card: what they are like, when they wake, what not to do
+  const FIC = {
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6.4V12l4 2.6"/>',
+    eye: '<path d="M1.8 12S5.6 5.4 12 5.4 22.2 12 22.2 12 18.4 18.6 12 18.6 1.8 12 1.8 12z"/><circle cx="12" cy="12" r="3.2" class="f"/>',
+    fire: '<path class="f" d="M12.4 1.6c.8 4.4 6.4 6.4 6.4 12.6a6.8 6.8 0 0 1-13.6 0c0-3.2 1.8-5 3-6.6.4 1.8 1 2.6 2 3.2.2-3.4.4-6 2.2-9.2z"/>'
+  };
+  const TONE = {bad: 'g-fc-bad', good: 'g-fc-good'};
+  X.feCard = f => {
+    const d = X.data, it = f.base === 'machine', awake = f.mood === 'awake', all = [...d.fileBy.keys()], at = all.indexOf(String(f.id)), w = f.wake;
+    const sub = s => `<div class="sub">${s}</div>`, p = s => `<p class="g-one">${esc(s)}</p>`, U = s => esc(s.toUpperCase());
+    const tabs = [['glance', 'At a glance'], ['wake', awake ? 'How long' : 'Waking up'], ['back', awake ? 'Your options' : 'If angered']];
+    if (!tabs.some(x => x[0] === X.fileTab)) X.fileTab = 'glance';
+    const side = (k, h) => `<div class="g-fc-side" role="tabpanel" data-side="${k}"${k === X.fileTab ? '' : ' hidden'}>${h}</div>`;
+    const pips = m => `<span class="g-fc-pips" role="img" aria-label="${m.n ? `${m.n} out of 5` : 'Unknown'}">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= m.n ? 'f' : ''}"></i>`).join('')}</span>`;
+    const places = f.rule.places.length ? `<div class="g-sysc">${f.rule.places.map(x => `<button data-see="${x.sys}" title="Show it on the map">${esc(x.name)}</button>`).join('')}</div>` : '';
+    const glance = `<div class="scene"><i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i><img src="/gfx/events/${f.pic}.png?v=${encodeURIComponent(((MF.S.st || {}).art || {}).v || '')}" alt="" draggable="false"><span class="stamp des">${{calm: 'Asleep', angry: 'Angry', awake: 'Awake'}[f.mood]}</span><span class="cap">${U(f.tag)}</span></div>
+      <h2 class="pname">${esc(f.name)}</h2>${p(f.line)}
+      <dl class="kv2">${f.meters.map(m => `<dt>${U(m.t)}</dt><dd>${pips(m)}<span>${esc(m.v)}</span></dd>`).join('')}</dl>
+      <div class="g-fc-rule"><small>${U(f.rule.head)}</small><b>${esc(f.rule.text)}</b>${f.rule.why ? `<p>${esc(f.rule.why)}</p>` : ''}${places}</div>
+      <dl class="g-fc-ln">${f.short.map(l => `<dt><svg viewBox="0 0 24 24" aria-hidden="true">${FIC[l.icon] || ''}</svg>${U(l.t)}</dt><dd><b class="${TONE[l.tone] || ''}">${esc(l.b)}</b>${l.v ? `<span>${esc(l.v)}</span>` : ''}</dd>`).join('')}</dl>`;
+    const mark = ok => ok == null ? '<em class="stamp mini dim">Unknown</em>' : ok ? '<em class="stamp mini ink">Done</em>' : '<em class="stamp mini g-fc-good">Not yet</em>';
+    let wake = '';
+    if (w.big) wake += `<div class="g-fc-big"><strong>${esc(w.big[0])}</strong><span>${esc(w.big[1])}</span></div>`;
+    if (w.early) wake += sub(U(w.early.ask)) + `<div class="g-fc-ey"><span class="stamp ${TONE[w.early.tone] || 'ink'}">${esc(w.early.w)}</span><p>${esc(w.early.line)}</p></div>`;
+    if (w.checks.length) wake += sub('WHAT IT TAKES') + `<ul class="g-fc-ck">${w.checks.map(c => `<li><b>${esc(c.t)}</b><span>${esc(c.v)}</span>${mark(c.ok)}</li>`).join('')}</ul>`;
+    if (w.odds) wake += `<p class="g-note">${esc(w.odds)}</p>`;
+    if (w.facts.length) wake += `<ul class="g-fc-ck">${w.facts.map(c => `<li><b>${esc(c.t)}</b><span>${esc(c.v)}</span></li>`).join('')}</ul>`;
+    if (w.then.length) wake += (awake ? '' : sub(it ? 'ONCE IT IS AWAKE' : 'ONCE THEY ARE AWAKE')) + w.then.map(p).join('');
+    let back = f.back.map(x => sub(U(x.t)) + p(x.v)).join('');
+    if (f.log.length) back += sub('BETWEEN YOU') + `<ul class="g-fc-ck">${f.log.map(l => `<li><b>${esc(l.t)}</b><span>${esc(l.date)}</span></li>`).join('')}</ul>`;
+    const to = n => all[(at + n + all.length) % all.length];
+    return `<div class="ttl"><span>FALLEN EMPIRE</span></div>${all.length > 1 ? `<div class="ttr">${at + 1} / ${all.length}</div>` : ''}
+      <button class="g-x" data-close aria-label="Close" title="Close (Esc)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
+      <div class="seg mini" role="tablist" aria-label="Parts of this record">${tabs.map(([k, n]) => `<button role="tab" data-ft="${k}" aria-selected="${k === X.fileTab}" class="${k === X.fileTab ? 'on' : ''}">${U(n)}</button>`).join('')}</div>
+      ${side('glance', glance)}${side('wake', wake)}${side('back', back)}
+      ${all.length > 1 ? `<div class="g-fc-ct"><button data-turn="prev" data-file="${to(-1)}">◀ PREV</button><button data-turn="next" data-file="${to(1)}">NEXT ▶</button></div>` : ''}`;
+  };
+
   /* ---------- who can use a creature option: its rule paths from the game files, checked against our empire.
      open = you can do it now; later = you need a tech, perk or event first; used = done already; closed = not possible for your empire */
   const ROOT = id => String(id).replace(/^ethic_(fanatic|absolute)_/, 'ethic_');
@@ -2061,17 +2108,17 @@
     };
     const toggle = (node, body, html, sel) => {
       const was = node.classList.contains('open');
-      closeAll();
+      closeAll(); if (api.shut) api.shut();
       if (was) { map.home(); return; }
       node.classList.add('open'); node.querySelector(body).innerHTML = html; X.fillRoutes(node, map);
       node.scrollIntoView({block: 'nearest', behavior: 'smooth'});
       map.show(sel);
     };
     const ctl = {
-      tab: t => { closeAll(); map.home(); tab(t); },
+      tab: t => { closeAll(); if (api.shut) api.shut(); map.home(); tab(t); },
       openMove(id) { tab('moves'); const n = box.querySelector(`.wm-mv[data-move="${id}"]`), m = d.moveBy.get(id); if (!n.classList.contains('open')) toggle(n, '.wm-mb', X.moveBody(m), X.sel.move(m)); },
       openEv(id) { tab('coming'); const n = box.querySelector(`[data-ev="${id}"]`) || box.querySelector(`.wm-tl li[data-tl="${d.timeline.findIndex(t => t.ref === id)}"]`), e = d.evBy.get(id); if (n && !n.classList.contains('open')) toggle(n, '.wm-tb', X.evBody(e), X.sel.ev(e)); },
-      openBoard(id) { const b = d.boardBy.get(id); if (!b) return; tab('who'); const row = box.querySelector(`.g-row[data-b="${b.id}"]`); if (row.closest('details')) row.closest('details').open = true; if (!row.classList.contains('open')) toggle(row, '.g-rb', X.boardBody(b), X.sel.board(b)); }
+      openBoard(id) { const b = d.boardBy.get(id); if (!b) return; tab('who'); const row = box.querySelector(`.g-row[data-b="${b.id}"]`); if (row.closest('details')) row.closest('details').open = true; if (!row.classList.contains('open')) toggle(row, '.g-rb', X.boardBody(b), X.sel.board(b)); if (api.file && d.fileBy.has(String(id))) api.file(id); }
     };
     box._h = e => {
       const t = e.target.closest('[data-t]'); if (t && !api.tabsOutside) return ctl.tab(t.dataset.t);
@@ -2103,6 +2150,7 @@
         if (e.target.closest('[data-showroute]')) { const b = e.target.closest('[data-routeto]'); const i = +e.target.closest('[data-showroute]').dataset.showroute; return map.show({pin: i, route: X.route(i), focus: X.route(i).path}); }
         if (box._h && box._h(e) !== 'unhandled') return;
         const go = e.target.closest('[data-go]'); if (go) { e.stopPropagation(); return api.openSys(+go.dataset.go); }
+        const fe = e.target.closest('[data-file]'); if (fe && api.file) return api.file(fe.dataset.file);
         if (box._h2) box._h2(e);
       });
     }
@@ -2197,7 +2245,7 @@
         // a new save or another "Other empires" setting: a fresh galaxy, but the reader stays where they were
         const other = builtFor && builtFor !== MF.S.st;
         if (other || ((X.data || X.err) && loadedMode !== X.mode())) {
-          X.keep = X.lastLayer; X.keepSw = X.lastSw; X.keepSys = whose() === X.lastWhose ? X.lastSys : null;
+          X.keep = X.lastLayer; X.keepSw = X.lastSw; X.keepSys = whose() === X.lastWhose ? X.lastSys : null; X.keepFile = whose() === X.lastWhose ? X.lastFile : null;
           X.reset(); el.dataset.built = '0'; if (other) builtFor = null;
         }
         if (X.err) { el.innerHTML = `<div class="g-load err"><b>The map could not be drawn</b><span>${esc(X.err)}</span></div>`; return; }
@@ -2237,39 +2285,74 @@
     el.innerHTML = `<div class="wm vc">
       <aside class="wm-side box"><div class="ttl"><span class="vc-t">THE GALAXY AND YOU</span></div>${MF.findBox('mq', 'system or empire', 'Find a system or an empire', 'side')}<p class="vc-d"></p><div class="vc-body"></div></aside>
       <div class="vc-main"><nav class="vc-rail" role="tablist" aria-label="Map layers">${X.LAYERS.map(([k, n]) => `<button role="tab" data-l="${k}">${X.licon(k)}<span>${k === 'megas' ? 'Megas' : n}</span></button>`).join('')}</nav>
-        <div class="vc-mapbox"><div class="vc-key"></div><div class="vc-mapin"><div class="wm-map"></div><section class="vc-drawer" hidden aria-label="System"><div class="vc-dh"></div><div class="vc-cin"></div></section></div></div></div></div>`;
-    const body = el.querySelector('.vc-body'), drawer = el.querySelector('.vc-drawer'), cin = el.querySelector('.vc-cin'), dh = el.querySelector('.vc-dh');
-    const map = X.map(el.querySelector('.wm-map'), {start: 'me', keyHost: el.querySelector('.vc-key'), inset: () => ({r: 52, b: drawer.hidden ? 0 : drawer.offsetHeight + 14})});
+        <div class="vc-mapbox"><div class="vc-key"></div><div class="vc-mapin"><div class="wm-map"></div><section class="vc-drawer" hidden aria-label="System"><div class="vc-dh"></div><div class="vc-cin"></div></section><section class="box g-fc" hidden aria-label="Fallen empire"></section></div></div></div></div>`;
+    const body = el.querySelector('.vc-body'), drawer = el.querySelector('.vc-drawer'), cin = el.querySelector('.vc-cin'), dh = el.querySelector('.vc-dh'), card = el.querySelector('.g-fc');
+    const map = X.map(el.querySelector('.wm-map'), {start: 'me', keyHost: el.querySelector('.vc-key'), inset: () => ({r: card.hidden ? 52 : card.offsetWidth + 34, b: drawer.hidden ? 0 : drawer.offsetHeight + 14})});
     let cur = null, threats = null, prev = null;
+    let under = null, own = null;   // the record a system was opened over, back when that one closes; what the open card or drawer itself put on the map
+    const show = s => map.show(own = s);
     const api = {
       openSys(i) {
-        if (drawer.hidden) prev = map.sel;
-        X.lastSys = i;
+        if (!card.hidden) { under = X.lastFile; card.hidden = true; } else if (drawer.hidden) { prev = map.sel; under = null; }
+        X.lastSys = i; X.lastFile = null;
         cin.innerHTML = `<div class="g-card wide">${X.sysCard(i, {close: true, wide: true})}</div>`;
         dh.replaceChildren(cin.querySelector('.g-ch'));   /* the header stays put while the rest scrolls */
         drawer.hidden = false; cin.scrollTop = 0;
-        X.fillRoutes(cin, map); map.show(X.sel.sys(i));
+        X.fillRoutes(cin, map); show(X.sel.sys(i));
       },
+      /* a fallen empire's record, on whatever layer you are */
+      file(id) {
+        const f = d.fileBy.get(String(id)); if (!f) return;
+        if (drawer.hidden && card.hidden) prev = map.sel;
+        drawer.hidden = true; under = null; X.lastSys = null; X.lastFile = String(id);
+        card.innerHTML = X.feCard(f); card.hidden = false;
+        const pic = card.querySelector('.scene img');   // no such picture in this install: say so, as a planet does
+        pic.addEventListener('error', () => { const no = document.createElement('div'); no.className = 'ph-none'; no.textContent = 'NO IMAGERY'; pic.replaceWith(no); });
+        show(X.sel.file(f));
+      },
+      shut() { under = null; if (!card.hidden) { card.hidden = true; X.lastFile = null; } },
       layer: k => setLayer(k), layerTo: (k, arg) => setLayer(k, arg),
       gotoDef: id => setLayer('defence', id),
-      empire: id => { if (cur !== 'threats') setLayer('threats'); threats.openBoard(id); },
+      empire: id => { if (cur !== 'threats' && d.fileBy.has(String(id))) return api.file(id); if (cur !== 'threats') setLayer('threats'); threats.openBoard(id); },
       cre: id => setLayer('monsters', id)
     };
     drawer.addEventListener('click', e => {
       if (e.target.closest('[data-close]')) return closeDrawer();
-      const sr = e.target.closest('[data-showroute]'); if (sr) { const r = X.route(+sr.dataset.showroute); return map.show({pin: r.to, route: r, focus: r.path}); }
+      const sr = e.target.closest('[data-showroute]'); if (sr) { const r = X.route(+sr.dataset.showroute); return show({pin: r.to, route: r, focus: r.path}); }
       const go = e.target.closest('[data-go]'); if (go) return api.openSys(+go.dataset.go);
+      const fe = e.target.closest('[data-file]'); if (fe) return api.file(fe.dataset.file);
       const mg = e.target.closest('[data-megaid]'); if (mg) return setLayer('megas');
     });
-    function closeDrawer() { if (drawer.hidden) return; drawer.hidden = true; X.lastSys = null; map.show(prev, true); }
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !drawer.hidden && el.isConnected) closeDrawer(); }, {signal: X.life.signal});
+    card.addEventListener('click', e => {
+      if (e.target.closest('[data-close]')) return closeDrawer();
+      const ft = e.target.closest('[data-ft]'); if (ft) {
+        X.fileTab = ft.dataset.ft;
+        card.querySelectorAll('[data-ft]').forEach(b => { b.classList.toggle('on', b === ft); b.setAttribute('aria-selected', b === ft); });
+        return card.querySelectorAll('[data-side]').forEach(s => { s.hidden = s.dataset.side !== X.fileTab; });
+      }
+      const f = d.fileBy.get(X.lastFile), see = e.target.closest('[data-see]');
+      if (see) return show(Object.assign(X.sel.file(f), {pin: +see.dataset.see, focus: [+see.dataset.see]}));
+      const turn = e.target.closest('[data-turn]'); if (turn) {
+        api.empire(turn.dataset.file);   // on Threats its row opens with it
+        const b = card.querySelector(`[data-turn="${turn.dataset.turn}"]`); if (b) b.focus({preventScroll: true});
+      }
+    });
+    function closeDrawer() {
+      if (!drawer.hidden && under) return api.file(under);
+      if (drawer.hidden && card.hidden) return;
+      drawer.hidden = card.hidden = true; X.lastSys = null; X.lastFile = null;
+      if (map.sel === own) map.show(prev, true);   // unless something else has been picked since
+    }
+    // picking something else in the panel puts the record away
+    el.querySelector('.wm-side').addEventListener('click', () => { if (!card.hidden && map.sel !== own) api.shut(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && MF.S.view === 'map' && el.isConnected) closeDrawer(); }, {signal: X.life.signal});
     function setLayer(k, arg) {
-      cur = k; X.lastLayer = k; X.lastSys = null; remember();
+      cur = k; X.lastLayer = k; X.lastSys = null; X.lastFile = null; remember();
       el.querySelectorAll('.vc-rail [data-l]').forEach(b => { b.classList.toggle('on', b.dataset.l === k); b.setAttribute('aria-selected', b.dataset.l === k); });
       el.querySelector('.vc-t').textContent = k === 'threats' ? 'THE GALAXY AND YOU' : X.LAYERS.find(l => l[0] === k)[1].toUpperCase();
       el.querySelector('.vc-d').textContent = X.LDESC[k];
       body.classList.toggle('thr', k === 'threats');
-      drawer.hidden = true; body.scrollTop = 0;
+      drawer.hidden = card.hidden = true; under = null; body.scrollTop = 0;
       const r = X.mountLayer(body, k, map, api, arg);
       if (k === 'threats') { threats = r; map.home(); }
     }
@@ -2295,11 +2378,13 @@
       pick: x => {
         if (x.emp == null) return api.openSys(x.sys);
         if (d.boardBy.has(x.emp)) return api.empire(x.emp);
-        if (!drawer.hidden) { drawer.hidden = true; X.lastSys = null; }
+        drawer.hidden = card.hidden = true; under = null; X.lastSys = null; X.lastFile = null;
         map.show(X.sel.group([x.emp]));   // you, and the few that aren't on the threat list
       }
     });
     const at = X.keepSys; X.keepSys = null;
     if (at != null && d.sys.has(at)) requestAnimationFrame(() => el.dataset.built === '1' && api.openSys(at));
+    const was2 = X.keepFile; X.keepFile = null;
+    if (was2 != null && d.fileBy.has(was2)) requestAnimationFrame(() => el.dataset.built === '1' && api.file(was2));
   });
 })();
