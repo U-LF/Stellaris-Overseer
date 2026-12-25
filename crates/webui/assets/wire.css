@@ -1733,7 +1733,7 @@ pre.pv{margin:10px 0 0;max-height:280px;overflow:auto;padding:12px 14px;font:12p
   .pw{grid-template-columns:280px minmax(0,1fr)}
   .tctl .rt{margin-left:0}
   .lk-t span{max-width:150px}
-  .menu .mr{display:none}
+  .menu a{padding:0 11px 0 8px;gap:7px;letter-spacing:.07em}
   .wnx .chip{padding:1px;gap:4px}
   .wnx .chip b{margin-right:5px}
   .wnx .chip>span:not(.ti){display:none}
@@ -1902,3 +1902,13 @@ body.booting .app{visibility:hidden}
 
 /* Blackout: a black slab on charcoal is too quiet to show what is selected, so selected slabs get a bone keyline */
 html[data-paper=blackout] :is(.ear-c:hover,.ear-c[data-on],.menu a.on .c,.chipb.on,.pick-r.now,.mine1-c:hover,.seg button.on,.rsel .row.on,.rarea .rh .ar.on,.zoom button:hover,.tres .sr.on,.fold:hover,.erow.on,.erow.you.on,.wbtn:hover,.wbtn.on,.wce-new:hover){outline:1.5px solid rgba(var(--on-slab-rgb),.7);outline-offset:-3px}
+
+/* ten sections: the key hints give way first, then the spacing, then the keys */
+@media (min-width:1501px) and (max-width:1700px){.menu a{padding:0 14px 0 10px;font-size:15px;letter-spacing:.09em}.menu a.on{padding-right:28px}}
+@media (min-width:1501px) and (max-width:1590px){.menu .mr .opt{display:none}}
+@media (max-width:1440px){.menu .mr{display:none}}
+@media (max-width:1180px){
+  .menu a{padding:0 8px 0 5px;gap:5px;font-size:13px;letter-spacing:.04em}
+  .menu a.on{padding-right:20px}
+}
+@media (max-width:1020px){.menu a>.k{display:none}.menu a{padding:0 8px}}

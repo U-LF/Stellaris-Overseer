@@ -46,10 +46,20 @@ fn megastructure_types(gs: &Gamestate) -> Result<BTreeMap<u64, Vec<String>>> {
     Ok(out)
 }
 
+/// Whether a starbase of this `level` can stand in a system that belongs to someone else.
+pub fn guest_station(level: Option<&str>) -> bool {
+    level.is_some_and(|l| {
+        ["enclave", "voidworm", "caravaneer"]
+            .iter()
+            .any(|k| l.contains(k))
+    })
+}
+
 /// system id → owning country: the country whose fleets hold the system's starbase
 /// (`galactic_object.<id>.starbases` → `starbase_mgr.starbases.<id>.station` (a ship) →
 /// `ships.<id>.fleet` → the country listing that fleet in `fleets_manager.owned_fleets`).
-/// Sectors are not used: they do not list every owned system.
+/// Sectors are not used: they do not list every owned system. An enclave, voidworms or the
+/// Caravaneers can have a station in an empire's system; the empire's own decides then.
 fn system_owners(gs: &Gamestate, ctx: &Ctx) -> Result<BTreeMap<u64, u64>> {
     let mut fleet_owner: BTreeMap<u64, u64> = BTreeMap::new();
     if let Ok(db) = gs.database(&["country"]) {
@@ -66,6 +76,7 @@ fn system_owners(gs: &Gamestate, ctx: &Ctx) -> Result<BTreeMap<u64, u64>> {
         }
     }
     let mut out = BTreeMap::new();
+    let mut guests = BTreeMap::new();
     for key in ctx.systems.keys() {
         let Ok(sys) = key.parse::<u64>() else {
             continue;
@@ -85,18 +96,27 @@ fn system_owners(gs: &Gamestate, ctx: &Ctx) -> Result<BTreeMap<u64, u64>> {
             .map(|x| x.items_u64())
             .unwrap_or_default()
         {
-            let Some(station) = block_of(ctx.starbases.get(sb)?).and_then(|s| s.u64("station"))
-            else {
+            let Some(base) = block_of(ctx.starbases.get(sb)?) else {
+                continue;
+            };
+            let Some(station) = base.u64("station") else {
                 continue;
             };
             let Some(fleet) = block_of(ctx.ships.get(station)?).and_then(|s| s.u64("fleet")) else {
                 continue;
             };
             if let Some(o) = fleet_owner.get(&fleet) {
+                if guest_station(base.str("level")) {
+                    guests.entry(sys).or_insert(*o);
+                    continue;
+                }
                 out.insert(sys, *o);
                 break;
             }
         }
+    }
+    for (sys, o) in guests {
+        out.entry(sys).or_insert(o);
     }
     Ok(out)
 }

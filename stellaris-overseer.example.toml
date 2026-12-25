@@ -31,6 +31,13 @@ open_browser = true
 [updates]
 check = true
 
+# Keep figures from every save of the campaign you play, for history and charts.
+# The game overwrites old autosaves; what is recorded stays. Each save is read
+# once, into %LOCALAPPDATA%\stellaris-overseer\history unless dir says otherwise.
+[history]
+record = true
+# dir = 'history'
+
 # DLCs you do NOT own, by in-game name. Used to tell which techs your empire
 # can get. DLCs recorded in the save always count as owned.
 [dlc]

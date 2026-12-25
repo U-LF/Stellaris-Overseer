@@ -23,7 +23,9 @@ use stellaris_save::extract::EmpireFlag;
 use stellaris_save::{find_saves, load_save, newest_save, SaveFileInfo, Snapshot};
 use stellaris_techtree::TechTree;
 
+mod history;
 mod updates;
+use history::History;
 use updates::Updates;
 
 /// Set on the new process by an update: the pinned save and the chosen empire to pick up.
@@ -118,6 +120,21 @@ const ASSETS: &[(&str, &str, &str)] = &[
         "text/css; charset=utf-8",
         include_str!("../assets/pace.css"),
     ),
+    (
+        "history.js",
+        "text/javascript; charset=utf-8",
+        include_str!("../assets/history.js"),
+    ),
+    (
+        "stage.js",
+        "text/javascript; charset=utf-8",
+        include_str!("../assets/stage.js"),
+    ),
+    (
+        "history.css",
+        "text/css; charset=utf-8",
+        include_str!("../assets/history.css"),
+    ),
 ];
 
 /// Export sections the copy dialog offers.
@@ -152,6 +169,8 @@ struct Bundle {
     /// galaxy, as the shown empire's intel shows it, and with other empires unmet (the
     /// three settings of "Other empires").
     map_json: [String; 3],
+    /// Every star, for the history's map.
+    stars: Vec<stellaris_map::Star>,
     /// The empire flag (256 px) and its emblem alone, as PNG.
     flag_png: Option<Vec<u8>>,
     emblem_png: Option<Vec<u8>>,
@@ -159,6 +178,12 @@ struct Bundle {
     banner_png: Option<Vec<u8>>,
     /// Goes into art URLs, so a different game version gets fresh images.
     art_version: String,
+    /// The same for the empires' flags: they differ from campaign to campaign.
+    flags_version: String,
+    /// The shown save's file.
+    save: SaveFileInfo,
+    /// `player_country` from the config.
+    player_country: Option<u64>,
     /// The folder of the shown save: an empire choice holds for that campaign only.
     campaign: Option<PathBuf>,
     /// The empire chosen on the page couldn't be shown (the save's player is shown instead).
@@ -185,6 +210,7 @@ struct App {
     /// Rendered art by URL path and version.
     art: Mutex<HashMap<String, Arc<Vec<u8>>>>,
     updates: Arc<Updates>,
+    history: History,
     /// The listener, so an update can stop it and hand the port to the new version.
     server: Mutex<Option<Arc<tiny_http::Server>>>,
     restart: AtomicBool,
@@ -257,8 +283,10 @@ pub fn serve(cfg: ResolvedConfig, opts: Options) -> Result<()> {
     let empire = resume
         .get("empire")
         .and_then(|e| Some((PathBuf::from(e.get(0)?.as_str()?), e.get(1)?.as_u64()?)));
+    stellaris_save::loader::clear_leftovers(&std::env::temp_dir());
     let app = Arc::new(App {
         updates: Arc::new(Updates::new(!cfg.raw.updates.check)),
+        history: History::new(&cfg),
         cfg,
         shared: Mutex::new(Shared {
             pinned,
@@ -276,6 +304,13 @@ pub fn serve(cfg: ResolvedConfig, opts: Options) -> Result<()> {
             .name("save-loader".into())
             .spawn(move || loader(app))
             .context("starting the save loader")?;
+    }
+    {
+        let app = app.clone();
+        std::thread::Builder::new()
+            .name("history".into())
+            .spawn(move || app.history.run(&app))
+            .context("starting the history recorder")?;
     }
     {
         let up = app.updates.clone();
@@ -502,12 +537,12 @@ fn build(cfg: &ResolvedConfig, info: &SaveFileInfo, country: Option<u64>) -> Res
     // The views always get every section; copying follows export.toml.
     let overview = stellaris_export::build(&snap, &game, &ExportConfig::default());
     // the galaxy map is built beside the tech tree; if it fails the rest still loads
-    let (tree, map_json) = std::thread::scope(|sc| {
+    let (tree, (map_json, stars)) = std::thread::scope(|sc| {
         let map = sc.spawn(|| map_json(&save, &snap, &overview, &game));
         let tree = stellaris_techtree::analyse(Some(&snap), &game, &cfg.raw.dlc);
         let map = map.join().unwrap_or_else(|_| {
             let err = json!({ "error": "The map could not be built from this save" }).to_string();
-            [err.clone(), err.clone(), err]
+            ([err.clone(), err.clone(), err], Vec::new())
         });
         (tree, map)
     });
@@ -529,6 +564,14 @@ fn build(cfg: &ResolvedConfig, info: &SaveFileInfo, country: Option<u64>) -> Res
         }
     })
     .collect();
+    let flags_version = {
+        use std::hash::{Hash as _, Hasher as _};
+        let mut h = std::hash::DefaultHasher::new();
+        for e in &snap.diplomacy.empires {
+            (e.header.country.0, format!("{:?}", e.header.flag)).hash(&mut h);
+        }
+        format!("{art_version}-{:x}", h.finish())
+    };
     let report_json = serde_json::to_value(&overview).context("report as JSON")?;
     let index = art_index(&game, &report_json);
     let (flag_png, emblem_png, banner_png, flag_colors) =
@@ -567,6 +610,7 @@ fn build(cfg: &ResolvedConfig, info: &SaveFileInfo, country: Option<u64>) -> Res
         "export_toml": cfg.export_config.as_ref().map(|p| p.display().to_string()),
         "art": {
             "v": art_version,
+            "fv": flags_version,
             "index": index,
             "flag": flag_png.is_some(),
             "emblem": emblem_png.is_some(),
@@ -582,43 +626,51 @@ fn build(cfg: &ResolvedConfig, info: &SaveFileInfo, country: Option<u64>) -> Res
         tree_html,
         tree_json,
         map_json,
+        stars,
         flag_png,
         emblem_png,
         banner_png,
         art_version,
+        flags_version,
+        save: info.clone(),
+        player_country: cfg.raw.player_country,
         campaign: info.path.parent().map(Path::to_path_buf),
         choice_failed: country.is_some() && note.is_some(),
     })
 }
 
 /// The galaxy map's data as JSON, from the shown empire's side, for each setting of
-/// "Other empires": everything, your intel, none met.
+/// "Other empires": everything, your intel, none met. And where every star is.
 fn map_json(
     save: &stellaris_save::LoadedSave,
     snap: &Snapshot,
     report: &stellaris_export::Report,
     game: &GameData,
-) -> [String; 3] {
+) -> ([String; 3], Vec<stellaris_map::Star>) {
     use stellaris_map::fog::View;
     match stellaris_save::extract::galaxy::galaxy(save, snap.player.country.0) {
-        Ok(g) => [View::All, View::Intel, View::Hidden].map(|v| {
-            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                stellaris_map::view_json(v, &g, snap, report, game)
-            }))
-            .map_err(|_| "it failed partway".to_string())
-            .and_then(|r| r.map_err(|e| e.to_string()))
-            .unwrap_or_else(|e| {
-                tracing::warn!("galaxy map ({}): {e}", v.key());
-                json!({ "error": format!("The map could not be built from this save: {e}") })
-                    .to_string()
-            })
-        }),
+        Ok(g) => {
+            let stars = stellaris_map::stars(&g, game);
+            let views = [View::All, View::Intel, View::Hidden].map(|v| {
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    stellaris_map::view_json(v, &g, snap, report, game)
+                }))
+                .map_err(|_| "it failed partway".to_string())
+                .and_then(|r| r.map_err(|e| e.to_string()))
+                .unwrap_or_else(|e| {
+                    tracing::warn!("galaxy map ({}): {e}", v.key());
+                    json!({ "error": format!("The map could not be built from this save: {e}") })
+                        .to_string()
+                })
+            });
+            (views, stars)
+        }
         Err(e) => {
             tracing::warn!("galaxy map: {e:#}");
             let err =
                 json!({ "error": format!("The galaxy could not be read from this save: {e}") })
                     .to_string();
-            [err.clone(), err.clone(), err]
+            ([err.clone(), err.clone(), err], Vec::new())
         }
     }
 }
@@ -949,7 +1001,11 @@ fn game_art(app: &App, b: &Bundle, cat: &str, key: &str) -> Option<Arc<Vec<u8>>>
     if !art::safe_name(key) {
         return None;
     }
-    let id = id_key(&b.art_version, cat, key);
+    let version = match cat {
+        "flags" => &b.flags_version,
+        _ => &b.art_version,
+    };
+    let id = id_key(version, cat, key);
     if let Some(png) = app.art.lock().unwrap_or_else(|e| e.into_inner()).get(&id) {
         return Some(png.clone());
     }
@@ -965,7 +1021,7 @@ fn game_art(app: &App, b: &Bundle, cat: &str, key: &str) -> Option<Arc<Vec<u8>>>
             .find(|e| e.header.country.0 == id)?;
         let png = Arc::new(flag_png(game, e.header.flag.as_ref()?, 160)?);
         let mut cache = app.art.lock().unwrap_or_else(|e| e.into_inner());
-        cache.insert(id_key(&b.art_version, cat, key), png.clone());
+        cache.insert(id_key(&b.flags_version, cat, key), png.clone());
         return Some(png);
     }
     let (src, min) = if cat == "tech" {
@@ -1100,12 +1156,32 @@ fn handle(app: &Arc<App>, mut req: tiny_http::Request, port: u16) -> Result<()> 
                 None => send_json(req, 503, &json!({ "error": "no save loaded yet" })),
             }
         }
+        // what is recorded, and the History page's data
+        (Get, "/api/history" | "/api/history/story") => {
+            let b = app.lock().bundle.clone();
+            let Some(b) = b else {
+                return send_json(req, 503, &json!({ "error": "no save loaded yet" }));
+            };
+            if path == "/api/history" {
+                return send_json(req, 200, &app.history.status(&b));
+            }
+            match app.history.story(&b) {
+                Ok(s) => send(
+                    req,
+                    200,
+                    "application/json; charset=utf-8",
+                    s.as_bytes().to_vec(),
+                ),
+                Err(e) => send_json(req, 500, &json!({ "error": format!("{e:#}") })),
+            }
+        }
         (Get, "/api/poll") => {
             let s = app.lock();
             let mut v = json!({ "gen": s.gen, "loading": s.loading, "error": s.error, "pinned": s.pinned.as_ref().map(|p| p.display().to_string()) });
             drop(s);
             v["version"] = json!(stellaris_update::VERSION);
             v["upd"] = app.updates.poll();
+            v["history"] = app.history.pulse();
             send_json(req, 200, &v)
         }
         (Get, "/api/state") => {
@@ -1647,10 +1723,11 @@ mod tests {
     /// every other page. Each page's own file may only name that page's own classes.
     #[test]
     fn page_styles_stay_on_their_page() {
-        let own: [(&str, &[&str]); 3] = [
+        let own: [(&str, &[&str]); 4] = [
             ("map.css", &[".g-", ".map-view", ":root", "html"]),
             ("people.css", &[".pp-", ".ppl"]),
             ("pace.css", &[".pc-"]),
+            ("history.css", &[".hy-", "#v-history"]),
         ];
         for (file, marks) in own {
             let css = ASSETS.iter().find(|(n, _, _)| *n == file).unwrap().2;

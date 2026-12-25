@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 use stellaris_export::report::Names;
 use stellaris_save::extract::galaxy::EMPIRE_TYPES;
+use stellaris_save::extract::territory::guest_station;
 use stellaris_save::model::Body;
 
 use crate::Ctx;
@@ -494,6 +495,10 @@ pub fn system_info(cx: &Ctx) -> BTreeMap<u64, SystemInfo> {
         };
         let Some(x) = out.get_mut(&s) else { continue };
         let level = sb.level.clone().unwrap_or_default();
+        // an enclave's or the voidworms' station beside an empire's own doesn't stand for the system
+        if x.sb.is_some() && guest_station(Some(&level)) {
+            continue;
+        }
         let (pn, pp) = plat.get(&(s, o)).copied().unwrap_or((0, 0.0));
         // beyond your sensors and military intel: its level shows, what is fitted in it doesn't
         let unseen = cx.fog.is_some_and(|f| !f.sees_station(o, s));

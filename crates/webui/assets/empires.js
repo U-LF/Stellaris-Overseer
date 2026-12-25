@@ -14,7 +14,7 @@
   S.emp = LS.emp != null ? +LS.emp : null;
   S.ewar = false;
 
-  const artV = () => encodeURIComponent(((S.st && S.st.art) || {}).v || '');
+  const artV = () => encodeURIComponent(((S.st && S.st.art) || {}).fv || '');
   function flag(c, px, cls) {
     const st = `width:${px}px;height:${px}px`;
     if (c && c.you && A.flag()) return `<img class="efg ${cls || ''}" src="${A.flag()}" style="${st}" alt="" draggable="false">`;
@@ -54,6 +54,7 @@
   };
   const intelOf = c => (c && c.met && c.intel != null ? c.intel : 0);
   const needAt = k => LV[NEED[k][0]][NEED[k][1] - 1];
+  MF.intelNeed = needAt;   // the history goes by the same levels
   const sees = (c, k) => !c || c.you || imode() !== 'intel' || LV[NEED[k][0]].filter(t => intelOf(c) >= t).length >= NEED[k][1];
   // an empire you haven't met has no name or flag yet
   const known = c => !c || c.you || imode() !== 'intel' || c.met;

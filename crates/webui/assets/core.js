@@ -18,6 +18,8 @@
 
   const VIEWS = [['overview', 'OVERVIEW'], ['economy', 'ECONOMY'], ['planets', 'PLANETS'], ['megastructures', 'MEGASTRUCTURES'], ['military', 'MILITARY'], ['empires', 'EMPIRES'], ['research', 'RESEARCH'], ['techtree', 'TECH TREE']];
   MF.VIEWS = VIEWS;
+  // the key that opens each: 1 to 9, then 0
+  const keyOf = i => (i + 1) % 10;
   const S = MF.S = {
     view: null, st: null, status: A.status(),
     res: LS.res || 'energy', planet: null, overlay: null, ptab: LS.ptab === 'new' || LS.ptab === 'people' ? LS.ptab : 'colonies',
@@ -272,6 +274,7 @@
     return {acc, hi, lt};
   }
   MF.empireAccent = empireAccent;
+  MF.colour = {toLch, inGamut};   // for the history's lines, in the empires' own colours
   // the accent made lighter, keeping its hue, until it has this contrast with a dark colour
   function lightenTo(acc, dark, need) {
     let [L, C, h] = toLch(acc), c = acc;
@@ -312,8 +315,8 @@
     const worst = al[0];
     $('#menu').innerHTML = VIEWS.map(([k, n], i) => {
       const c = k === 'overview' && al.length ? `<span class="c ${worst.lv}" title="${al.length} need attention">${H.g(worst.lv)}${al.length}</span>` : '';
-      return `<a href="#${k}" data-v="${k}" data-act="view:${k}" class="${S.view === k ? 'on' : ''}"><span class="k">${i + 1}</span><span class="l">${esc(n)}</span>${c}</a>`;
-    }).join('') + `<span class="mr"><span><kbd>1</kbd>–<kbd>${VIEWS.length}</kbd> views</span><span class="opt" id="kFind"><kbd>/</kbd> find</span><span><kbd>?</kbd> manual</span></span>`;
+      return `<a href="#${k}" data-v="${k}" data-act="view:${k}" class="${S.view === k ? 'on' : ''}"><span class="k">${keyOf(i)}</span><span class="l">${esc(n)}</span>${c}</a>`;
+    }).join('') + `<span class="mr"><span><kbd>1</kbd>–<kbd>${keyOf(VIEWS.length - 1)}</kbd> views</span><span class="opt" id="kFind"><kbd>/</kbd> find</span><span><kbd>?</kbd> manual</span></span>`;
     paintFind();
   }
 
@@ -440,7 +443,7 @@
     $('#w-help').innerHTML = `${winTitle('MANUAL', 'WIRE OPERATOR MANUAL', 'KEYS AND MARKS')}
       <div class="wb" data-autofocus tabindex="-1"><div class="hlp">
         <div><div class="sub">KEYS</div><dl>
-          <dt><kbd>1</kbd>–<kbd>${VIEWS.length}</kbd></dt><dd>switch view: ${VIEWS.map(v => v[1].toLowerCase()).join(' · ')}</dd>
+          <dt><kbd>1</kbd>–<kbd>${keyOf(VIEWS.length - 1)}</kbd></dt><dd>switch view: ${VIEWS.map(v => v[1].toLowerCase()).join(' · ')}</dd>
           <dt><kbd>O</kbd></dt><dd>wire control: which save, whose empire, how things are shown, Day or Blackout paper</dd>
           <dt><kbd>G</kbd></dt><dd>game setup: the galaxy settings of this save</dd>
           <dt><kbd>E</kbd></dt><dd>edition: this program's version, what's new and how it updates</dd>
@@ -448,7 +451,8 @@
           <dt><kbd>ESC</kbd></dt><dd>close the top window · clear the tech selection</dd>
           <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>previous / next planet in a planet record</dd>
           <dt><kbd>?</kbd></dt><dd>this manual</dd>
-          <dt><kbd>CTRL</kbd>+wheel</dt><dd>zoom the tech tree · drag to pan</dd>
+          <dt><kbd>SPACE</kbd> <kbd>,</kbd> <kbd>.</kbd></dt><dd>on History: play or pause · slower · faster</dd>
+          <dt><kbd>CTRL</kbd>+wheel</dt><dd>zoom the tech tree · drag to pan. The chart and map on History zoom without <kbd>CTRL</kbd></dd>
           <dt><kbd>1</kbd>–<kbd>9</kbd> <kbd>M</kbd> <kbd>J</kbd> <kbd>P</kbd></dt><dd>in Copy brief: sections · markdown · JSON · preview; <kbd>ENTER</kbd> copies</dd>
         </dl></div>
         <div><div class="sub">ALERTS</div><dl>
@@ -524,7 +528,7 @@
   }
   // the pages it does work on, each with its key
   const findPages = () => 'It works on ' + (S.view === 'planets' ? '<span>Your colonies</span>' : '') + ['planets', 'empires', 'techtree', 'map'].filter(v => v !== S.view)
-    .map(v => [VIEWS.findIndex(x => x[0] === v), v]).filter(([i]) => i >= 0).map(([i, v]) => `<span><kbd>${i + 1}</kbd> ${pageName(v)}</span>`).join('');
+    .map(v => [VIEWS.findIndex(x => x[0] === v), v]).filter(([i]) => i >= 0).map(([i, v]) => `<span><kbd>${keyOf(i)}</kbd> ${pageName(v)}</span>`).join('');
   // the hint beside the menu fades where there is nothing to find
   function paintFind() {
     const el = $('#kFind'); if (!el) return;
@@ -560,7 +564,7 @@
       return;
     }
     if (inField) return;
-    if (/^[1-9]$/.test(e.key) && VIEWS[+e.key - 1]) { e.preventDefault(); closeOverlay(true); go(VIEWS[+e.key - 1][0]); return; }
+    if (/^[0-9]$/.test(e.key) && VIEWS[(+e.key + 9) % 10]) { e.preventDefault(); closeOverlay(true); go(VIEWS[(+e.key + 9) % 10][0]); return; }
     if (e.key === 'g' || e.key === 'G') { e.preventDefault(); openOverlay('galaxy'); return; }
     if ((e.key === 'e' || e.key === 'E') && MF.ed) { e.preventDefault(); if (MF.ctl && MF.ctl.isOpen()) MF.ctl.esc(); openOverlay('ed'); return; }
     if ((e.key === 'o' || e.key === 'O') && MF.ctl) { e.preventDefault(); closeOverlay(true); MF.ctl.toggle(); return; }

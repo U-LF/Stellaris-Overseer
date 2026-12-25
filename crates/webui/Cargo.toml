@@ -10,6 +10,7 @@ stellaris-gamedata.workspace = true
 stellaris-export.workspace = true
 stellaris-techtree.workspace = true
 stellaris-map.workspace = true
+stellaris-history.workspace = true
 tiny_http.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -18,3 +19,6 @@ tracing.workspace = true
 chrono.workspace = true
 open.workspace = true
 stellaris-update.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

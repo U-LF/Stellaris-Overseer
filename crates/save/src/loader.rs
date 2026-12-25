@@ -115,6 +115,38 @@ impl Default for LoadOptions {
     }
 }
 
+/// The name of the temp folders saves are copied to, and of the copy in them.
+const TEMP_PREFIX: &str = "stellaris-overseer-";
+const COPY: &str = "save.sav";
+
+/// Clears away copies an earlier run left behind because it was closed in the middle of
+/// reading one. Only folders of ours, a day old, with nothing but the copy in them.
+pub fn clear_leftovers(temp: &Path) {
+    clear_older(temp, Duration::from_secs(24 * 3600));
+}
+
+fn clear_older(temp: &Path, than: Duration) {
+    let old = |p: &Path| {
+        let age = p.metadata().and_then(|m| m.modified()).ok()?.elapsed().ok();
+        age.filter(|a| *a >= than)
+    };
+    let ours = |e: &std::fs::DirEntry| e.file_name().to_string_lossy().starts_with(TEMP_PREFIX);
+    for dir in std::fs::read_dir(temp).into_iter().flatten().flatten() {
+        let path = dir.path();
+        if !ours(&dir) || !path.is_dir() || old(&path).is_none() {
+            continue;
+        }
+        let inside: Vec<_> = (std::fs::read_dir(&path).into_iter().flatten().flatten())
+            .map(|e| e.file_name())
+            .collect();
+        if inside.iter().all(|n| n == COPY) {
+            // `remove_dir` only takes an empty folder
+            let _ = std::fs::remove_file(path.join(COPY));
+            let _ = std::fs::remove_dir(&path);
+        }
+    }
+}
+
 pub fn load_save(path: &Path) -> Result<LoadedSave> {
     load_save_with(path, &LoadOptions::default())
 }
@@ -196,10 +228,10 @@ fn try_load(
 
     let t = Instant::now();
     let tmp = tempfile::Builder::new()
-        .prefix("stellaris-overseer-")
+        .prefix(TEMP_PREFIX)
         .tempdir()
         .map_err(|e| LoadFailure::Fatal(read_err(path, format!("cannot create temp dir: {e}"))))?;
-    let copy = tmp.path().join("save.sav");
+    let copy = tmp.path().join(COPY);
     std::fs::copy(path, &copy)
         .map_err(|e| LoadFailure::Retry(read_err(path, format!("copy failed: {e}"))))?;
     timings.copy = t.elapsed();
@@ -264,6 +296,29 @@ mod tests {
         w.start_file("gamestate", opts).unwrap();
         w.write_all(gs.as_bytes()).unwrap();
         w.finish().unwrap();
+    }
+
+    #[test]
+    fn clears_only_its_own_leftovers() {
+        let t = tempfile::tempdir().unwrap();
+        let dir = |name: &str, files: &[&str]| {
+            let d = t.path().join(name);
+            std::fs::create_dir(&d).unwrap();
+            for f in files {
+                std::fs::write(d.join(f), b"x").unwrap();
+            }
+            d
+        };
+        let left = dir("stellaris-overseer-abc", &["save.sav"]);
+        let empty = dir("stellaris-overseer-def", &[]);
+        let other = dir("stellaris-overseer-ghi", &["save.sav", "notes.txt"]);
+        let foreign = dir("something-else", &["save.sav"]);
+        clear_leftovers(t.path());
+        assert!(left.exists(), "may still be in use");
+        clear_older(t.path(), Duration::ZERO);
+        assert!(!left.exists() && !empty.exists());
+        assert!(other.join("notes.txt").exists() && other.join("save.sav").exists());
+        assert!(foreign.join("save.sav").exists());
     }
 
     #[test]

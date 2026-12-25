@@ -160,8 +160,9 @@ pub fn cells(points: &[(f64, f64)], owned: &[bool]) -> Vec<Option<Vec<[f64; 2]>>
         .collect()
 }
 
-/// Triangles between three systems of the same owner, no side longer than [`FILL_MAX_EDGE`].
-pub fn fills(points: &[(f64, f64)], owner: &[u64]) -> Vec<(u64, [[f64; 2]; 3])> {
+/// Triangles between three systems of the same owner, no side longer than [`FILL_MAX_EDGE`],
+/// as the places of their corners in `points`.
+pub fn gaps(points: &[(f64, f64)], owner: &[u64]) -> Vec<[usize; 3]> {
     if points.len() < 3 {
         return Vec::new();
     }
@@ -182,13 +183,24 @@ pub fn fills(points: &[(f64, f64)], owner: &[u64]) -> Vec<(u64, [[f64; 2]; 3])> 
             continue;
         }
         // same winding as the cells, so the two never cancel where they overlap under the nonzero fill rule
-        let p = ccw(p.to_vec());
-        out.push((
-            owner[a],
-            [p[0], p[1], p[2]].map(|(x, y)| [round1(x), round1(y)]),
-        ));
+        out.push(if area2(&p) < 0.0 {
+            [c, b, a]
+        } else {
+            [a, b, c]
+        });
     }
     out
+}
+
+/// The [`gaps`] with their owner, in map units.
+pub fn fills(points: &[(f64, f64)], owner: &[u64]) -> Vec<(u64, [[f64; 2]; 3])> {
+    gaps(points, owner)
+        .into_iter()
+        .map(|t| {
+            let corner = |i: usize| [round1(points[i].0), round1(points[i].1)];
+            (owner[t[0]], t.map(corner))
+        })
+        .collect()
 }
 
 #[cfg(test)]

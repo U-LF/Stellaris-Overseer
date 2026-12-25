@@ -61,7 +61,7 @@
   const homeId = () => { const m = meId(); return m != null ? m : V().default; };
   const viewAsId = () => (V().country !== homeId() ? V().country : null);
   const isMine = c => !!c && meId() != null && c.id === meId();
-  const artV = () => encodeURIComponent(((S.st && S.st.art) || {}).v || '');
+  const artV = () => encodeURIComponent(((S.st && S.st.art) || {}).fv || '');
   function flagImg(c, px) {
     const u = c && c.you ? A.flag() : c && c.flag !== false && c.id != null ? `/gfx/flags/${c.id}.png?v=${artV()}` : null;
     return u ? `<img class="wcf" src="${u}" style="width:${px}px;height:${px}px" alt="" draggable="false" loading="lazy">`

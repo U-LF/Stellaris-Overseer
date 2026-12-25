@@ -1,10 +1,10 @@
 # Using the dashboard
 
-The dashboard follows your newest save and autosave and refreshes within seconds of the game writing one. It has nine views, and everything can be driven from the keyboard. It prints in your empire's own flag colours, with your real flag pattern on the overview.
+The dashboard follows your newest save and autosave and refreshes within seconds of the game writing one. It has ten views, and everything can be driven from the keyboard. It prints in your empire's own flag colours, with your real flag pattern on the overview.
 
 ## Getting around
 
-- **Keys:** `1`–`9` switch views, `O` opens wire control, `E` shows your version and what's new, `/` finds, `Esc` closes, `?` shows every shortcut.
+- **Keys:** `1`–`9` and `0` switch views, `O` opens wire control, `E` shows your version and what's new, `/` finds, `Esc` closes, `?` shows every shortcut.
 - **Find** (`/`) looks for what the page is about: a colony on Planets, an empire on Empires, a tech on the Tech tree, and a system, colony or empire on the map. On the other pages there's nothing to search: the hint beside the menu fades, and pressing the key tells you where Find works.
 - Click anything for its details: a colony, a megastructure, an empire, a tech.
 - **Wire control** (the table at the top right, or `O`) pins an older save or goes back to following the newest, switches whose empire you see, and changes how durations and other empires are shown. It also switches the paper to Blackout, the dark one. Your display choices are remembered in the browser.
@@ -88,6 +88,39 @@ Lanes are drawn the way the game draws them, with your own lanes stronger and la
 
 With other empires set to your intel only, the map shows just what your empire knows: unexplored systems without their lanes, empires you haven't met unnamed, and fleets you can't see as the game's word for them (Inferior, Superior…). Blocs then show only the ties your intel has uncovered, while war check still lists everyone a declaration would bring in.
 
+## History
+
+![History](screenshots/history.png)
+
+How your galaxy got to where it is, in three panels: a chart, a map and the story. The **SWAP IN** tab on a small panel's top edge puts it on the big one.
+
+**The chart** draws every empire in its own colours. Click its name to choose what to compare (pops, fleet power, economy, research, systems, colonies, empire size or victory score) and how many empires: the top 5, 10, 20, 50 or all. It works like a trading chart: scroll to zoom, drag to move, drag an axis to stretch it, and double-click to see everything. The height follows what's on screen. **LOG** makes small empires readable, and **%** compares growth. The strip below shows the whole game, and what you're looking at.
+
+**The map** shows the borders of the save closest to the date on the chart, and says which save that is when none is close.
+
+**The story** tells any empire's history in chapters: wars, treaties, rebellions, bankruptcies, federations and great works. Pick an empire from the list, by its line, or by clicking its name in the text. On the big panel you see all its chapters, with everything on record about it beside them, date by date; click an entry to go to that date.
+
+| | |
+|---|---|
+| ![An empire's story](screenshots/history-story.png) **The story** on the big panel, with everything on record beside it. | ![Playing the history](screenshots/history-play.png) **Playing:** the big panel goes to where something is happening. |
+
+![What a war cost](screenshots/history-war.png)
+
+**What a war cost** (the button in the story, or a war's band on the chart): both sides, how it ended, and the borders and figures before and after.
+
+**Play** (`Space`) runs through the years at ¼ to 4 times the speed (`,` and `.`). With **FOLLOW** on, the big panel switches to the map and zooms in on each big event. Pausing stops everything exactly where it is; you can look around, and it goes on from there.
+
+**One switch for system names.** The map here follows the Map page: its **System names** switch is the same one, so changing it on either page changes both. The line beside it says so, and whether to zoom in to read them. Blocs and the map's layers stay on the Map page, because they're about today.
+
+**Where it comes from:**
+
+- Wars, rebellions and other events come from the game's own log, so even your first save tells the story back to 2200.
+- Figures and borders come from your saves. The app reads each new save once while it's open and keeps its figures, because the game overwrites old autosaves. A line is dotted where there are more than three years between saves, and a figure there is an estimate, marked ≈. The chart says so under its name whenever a dotted line is on screen: point at it for the reason.
+- Saves from a game you went back on are left out. See [History](configuration.md#history) for where it's kept and how to turn it off.
+- The log doesn't record a peace that nobody won. If no save shows how a war ended, the page says so.
+
+With **Your intel only**, an empire's figures appear only for the dates when your intel on it was high enough, and empires you haven't met aren't named.
+
 ## Research and tech tree
 
 | | |
@@ -110,7 +143,7 @@ The small table in the masthead (or `O`):
 
 - **Which save to read:** follow the newest, or pick any save from a list by day.
 - **Whose side to see:** view the game as any empire. In multiplayer it asks once which empire is yours.
-- **How things are shown:** durations in years and months or in decimal years; the paper, Day or the dark Blackout; other empires in full, only as far as your intel reaches, or hidden, in the Empires view and on the map.
+- **How things are shown:** durations in years and months or in decimal years; the paper, Day or the dark Blackout; other empires in full, only as far as your intel reaches, or hidden, in the Empires view, on the map and in History.
 
 Its foot shows your version and how updates arrive.
 

@@ -38,7 +38,15 @@ Yes. A multiplayer save opens like any other, and the first time it asks which e
 
 ### Doesn't it show more than I'd know in-game about other empires?
 
-By default, yes. Press `O` for wire control and, under **Other empires**, pick **Intel** to see only what your intel on them would show in-game, in the Empires view and on the map. **Off** leaves them out of the Empires view and shows them grey and unnamed on the map.
+By default, yes. Press `O` for wire control and, under **Other empires**, pick **Intel** to see only what your intel on them would show in-game, in the Empires view, on the map and in History. **Off** leaves them out of the Empires view and the history chart, and shows them grey and unnamed on the map.
+
+### Why does the history chart start late or have dotted lines?
+
+The game overwrites its old autosaves, so the app can only keep figures from saves that exist while it's open. It starts with the ones still in your save folder and adds each new one. Where more than three years lie between two saves, the line is dotted: it only joins them, and doesn't know what happened in between. Play with the app open and the lines stay solid. Wars, rebellions and other events go back to 2200 either way, because every save carries the game's own log.
+
+### What happens to my history if I load an older save?
+
+It follows the game you're playing now. Saves from the game you went back on are left out.
 
 ### Does it know which DLC I own?
 

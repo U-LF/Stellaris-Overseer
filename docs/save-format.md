@@ -770,7 +770,9 @@ current_order= { build_megastructure_fleet_order= {
 found through its starbase: `starbases` → `starbase_mgr.starbases.<id>.station`
 (a ShipId) → `ships.<id>.fleet` → the country whose
 `fleets_manager.owned_fleets` holds that fleet. A system with no starbase is
-unclaimed.
+unclaimed. A system can hold two: enclaves, voidworms and the Caravaneers can
+have a station (a `level` with `enclave`, `voidworm` or `caravaneer` in it) in an
+empire's system. The empire's own starbase decides then.
 
 ### Planets inside the borders
 
@@ -839,7 +841,9 @@ One entry per country this empire knows, with `country` and yes/no flags:
 `research_agreement`, `migration_access`, `embassy`, `alliance`, `guarantee`
 (this empire guarantees the other's independence). `truce` is a TruceId:
 `truce.<id>` holds `start_date` and `truce_type`; the end date shown is the
-start plus the `TRUCE_YEARS` define (10 in 4.6.2).
+start plus the `TRUCE_YEARS` define (10 in 4.6.2). `truce_type` is `war`, `alliance` or
+`guarantee`; a war that ended without a winner has no entry in the event log, so the
+history takes its end from the truce it left.
 
 "Met" means the player's own relation with that country has `contact = yes`.
 `intel_manager.intel` holds the player's intel level on each country.
@@ -1019,6 +1023,43 @@ use them, with the odds taken from the game's own events
 (`marauder.500`, `marauder.100`, `grand_archive.2300`).
 
 ---
+
+## Event log
+
+### country.&lt;id&gt;.timeline_events
+
+The game's own record of what happened to a country, oldest first. Every
+country has one, not only the player's. In the saves checked it is never
+trimmed: a 2303 save still has the entries of 2200, and an earlier save's log is
+always exactly the beginning of a later one's.
+
+```
+timeline_events= {
+    { date="2200.01.01" definition="timeline_event_year" }
+    { date="2207.04.01" data={ 0 598 } types={ country planet } definition="timeline_first_colony" }
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `date` | When it happened. |
+| `definition` | What happened (`timeline_first_rebellion`, `timeline_war_won`, `timeline_deficit`...). `timeline_event_year` is added every new year and says nothing; it is skipped. |
+| `types`, `data` | What it is about, side by side: `country`, `planet`, `megastructure`, `species`, `galactic_object`, `storms`. Both are left out when it is about nothing in particular. |
+
+Other fields the history reads: `country.<id>.victory_score`,
+`country.<id>.last_changed_country_type` (a date: a fallen empire waking up has
+no log entry), `planets.planet.<id>.colonize_date`, and `galaxy.name`, an id the
+game gives a galaxy when it is made. It is the same in every save of a campaign.
+
+### Telling a reloaded game apart
+
+Loading an old save and playing on makes a second turn of events. A recorded
+save belongs to the shown game's past when, for every country both have, its log
+is the beginning of the shown one's, and the shown log's next entry is not older
+than the save. A country with an empty log counts too: it was there, and
+nothing had happened to it. Where the log can't tell (a few weeks played twice
+with nothing logged), the files do: a save written after one with a later date means an older
+save was loaded in between.
 
 ## Names
 

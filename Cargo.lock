@@ -1490,6 +1490,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "stellaris-history"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "base64",
+ "flate2",
+ "serde",
+ "serde_json",
+ "stellaris-core",
+ "stellaris-export",
+ "stellaris-gamedata",
+ "stellaris-save",
+ "stellaris-techtree",
+ "tempfile",
+ "tracing",
+]
+
+[[package]]
 name = "stellaris-map"
 version = "0.1.0"
 dependencies = [
@@ -1581,10 +1599,12 @@ dependencies = [
  "stellaris-core",
  "stellaris-export",
  "stellaris-gamedata",
+ "stellaris-history",
  "stellaris-map",
  "stellaris-save",
  "stellaris-techtree",
  "stellaris-update",
+ "tempfile",
  "tiny_http",
  "tracing",
 ]

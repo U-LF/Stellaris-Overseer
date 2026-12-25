@@ -2222,7 +2222,17 @@
   'use strict';
   const X = window.GAL, esc = X.esc, MF = window.MF;
   // the layer and the two switches outlast a reload
-  const remember = () => { MF.LS.map = Object.assign({layer: X.lastLayer}, X.lastSw); MF.saveLS(); };
+  const remember = () => { MF.LS.map = Object.assign({layer: X.lastLayer}, X.lastSw); MF.saveLS(); if (MF.onMapNames) MF.onMapNames(); };
+  // the History page's map goes by the same System names switch, and can turn it
+  let built = null;
+  MF.mapNames = () => !!(MF.LS.map || {}).names;
+  MF.setMapNames = on => {
+    if (built && built.el.isConnected && built.el.dataset.built === '1') { built.map.names(on); return; }
+    MF.LS.map = Object.assign({}, MF.LS.map, {names: !!on});
+    for (const sw of [X.lastSw, X.keepSw]) if (sw) sw.names = !!on;   // a map that is about to be built starts from these
+    MF.saveLS();
+    if (MF.onMapNames) MF.onMapNames();
+  };
   X.view((el, d) => {
     el.innerHTML = `<div class="wm vc">
       <aside class="wm-side box"><div class="ttl"><span class="vc-t">THE GALAXY AND YOU</span></div>${MF.findBox('mq', 'system or empire', 'Find a system or an empire', 'side')}<p class="vc-d"></p><div class="vc-body"></div></aside>
@@ -2270,7 +2280,7 @@
     setLayer(X.LAYERS.some(l => l[0] === first) ? first : 'threats');
     if (sw.names) map.names(true);
     if (sw.blocs) map.blocs(true);
-    X.onSwitch = remember; remember();
+    X.onSwitch = remember; built = {el, map}; remember();
 
     // find: any system on this map, your colonies by name, and every empire you know by name
     const planet = c => ((d.sxBy.get(c.sys) || {}).pl || []).filter(p => p.pop);

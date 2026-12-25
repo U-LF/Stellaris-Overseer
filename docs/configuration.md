@@ -19,7 +19,7 @@ show_researched_list = true # add the full list of researched techs
 
 ## App settings
 
-`stellaris-overseer.toml` (optional) holds paths and app settings: game folder, extra save folders, the web UI port, the DLC you don't own, and whether to check for new versions. Run `stellaris-overseer config init` to write one, and see [stellaris-overseer.example.toml](../stellaris-overseer.example.toml) for every setting.
+`stellaris-overseer.toml` (optional) holds paths and app settings: game folder, extra save folders, the web UI port, the DLC you don't own, whether to check for new versions, and whether to record history. Run `stellaris-overseer config init` to write one, and see [stellaris-overseer.example.toml](../stellaris-overseer.example.toml) for every setting.
 
 ```toml
 [dlc]
@@ -28,6 +28,9 @@ assume_others_owned = true
 
 [updates]
 check = false               # never ask GitHub for new versions
+
+[history]
+record = false              # keep nothing from the saves
 ```
 
 The app uses the DLC your save records. List DLC you don't own under `not_owned`, so locked techs are marked correctly.
@@ -37,6 +40,19 @@ The config is looked up in this order: `--config <path>`, `.\stellaris-overseer.
 ## Game data cache
 
 Parsed game files are cached in `%LOCALAPPDATA%\stellaris-overseer\cache` (on macOS, `~/Library/Caches/stellaris-overseer/cache`). The cache rebuilds by itself after a patch or DLC install, when a save from another game version is loaded, or when the tool's cache format changes. Deleting it is always safe; a rebuild takes well under a second.
+
+## History
+
+The game overwrites its old autosaves, so while the dashboard is open it reads each save of the campaign it shows once and keeps the figures. The [History page](guide.md#history) draws its chart, map and story from them.
+
+- **Where:** one file per campaign in `%LOCALAPPDATA%\stellaris-overseer\history` (on macOS, `~/Library/Application Support/stellaris-overseer/history`), or the folder set with `[history] dir`. A save takes about 25 KB, so a 200-year game with two autosaves a year comes to roughly 10 MB.
+- **What:** every empire's strength, borders, wars, federations and rulers; your own economy, colonies, fleets, factions, leaders and techs; and the game's own event log.
+- **Only while the app is open.** When it starts it catches up on the saves still in the folder. Autosaves the game overwrote in the meantime are missing.
+- **Loading an older save and playing on:** your history follows the game you're in now. What you played before going back is left out, and the app tells the two apart by the game's own event log. If you load a save from the game you left, the history follows that one instead.
+- **When something's in the way:** if the file can't be written (a full disk, or another program holding it), the page says so and the app tries again every minute. No save is given up on because of it. The folder can't be inside the game's own folders.
+- **Turning it off:** `[history] record = false`. Nothing new is recorded then; what's already recorded is kept, and still shown for the saves that are in it. Deleting a history file is safe for your saves, but figures from overwritten autosaves can't be recovered.
+
+Saves opened from outside your save folders aren't recorded. The History page still tells their story from the game's own log, without lines.
 
 ## Commands
 

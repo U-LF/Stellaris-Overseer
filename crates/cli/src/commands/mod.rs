@@ -259,7 +259,8 @@ fn print_config(cfg: &ResolvedConfig) {
 
 fn ui(cli: &Cli, port: Option<u16>, no_open: bool) -> Result<()> {
     let cfg = context::config(cli)?;
-    let pinned = cli.save.clone();
+    // the whole path: which campaign it is goes by its folder
+    let pinned = (cli.save.as_ref()).map(|p| std::path::absolute(p).unwrap_or_else(|_| p.clone()));
     let opts = stellaris_webui::Options {
         port: port.unwrap_or(cfg.raw.ui.port),
         open_browser: !no_open && cfg.raw.ui.open_browser,

@@ -9,6 +9,7 @@ pub mod megastructures;
 pub mod people;
 pub mod planets;
 pub mod territory;
+pub mod timeline;
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};

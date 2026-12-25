@@ -60,6 +60,7 @@ cargo fmt --all --check
 | `crates/gamedata` | Game files: localisation, technologies, conditions, megastructures, art, cache |
 | `crates/export` | Report building, Markdown and JSON rendering, `export.toml` |
 | `crates/map` | The galaxy map: system cells and borders, threats, forts and chokepoints, politics, resources, megastructures, creatures and their options (`data/creatures.json`), gates |
+| `crates/history` | A campaign's history: what each save said, kept in one file per campaign, leaving out saves from a game you went back on |
 | `crates/techtree` | Tech states for an empire, dangerous techs, text view, offline HTML page |
 | `crates/webui` | Local web server and the dashboard |
 | `crates/update` | New versions: asking GitHub for releases, the download, its checksum check, unpacking the macOS zip, and swapping the program |

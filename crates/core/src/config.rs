@@ -35,6 +35,7 @@ pub struct Config {
     pub watch: WatchConfig,
     pub ui: UiConfig,
     pub updates: UpdatesConfig,
+    pub history: HistoryConfig,
     pub dlc: DlcConfig,
 }
 
@@ -107,6 +108,27 @@ impl Default for UpdatesConfig {
     }
 }
 
+/// A campaign's history: figures from every save, kept after the game has
+/// overwritten the save.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default, deny_unknown_fields)]
+pub struct HistoryConfig {
+    /// Record the saves of the campaign the dashboard shows. What is already
+    /// recorded stays when this is turned off.
+    pub record: bool,
+    /// Where the history files are kept.
+    pub dir: Option<PathBuf>,
+}
+
+impl Default for HistoryConfig {
+    fn default() -> Self {
+        Self {
+            record: true,
+            dir: None,
+        }
+    }
+}
+
 /// A config plus where it came from, with auto-detection applied.
 #[derive(Debug, Clone)]
 pub struct ResolvedConfig {
@@ -115,6 +137,8 @@ pub struct ResolvedConfig {
     pub game_path: Option<PathBuf>,
     pub save_dirs: Vec<PathBuf>,
     pub cache_dir: PathBuf,
+    /// Not in the cache folder: caches get cleared, and history can't be made again.
+    pub history_dir: PathBuf,
     pub output_dir: PathBuf,
     pub export_config: Option<PathBuf>,
 }
@@ -220,6 +244,12 @@ impl Config {
                 .join(APP_DIR)
                 .join("cache")
         });
+        let history_dir = self.history.dir.as_ref().map(abs).unwrap_or_else(|| {
+            dirs::data_local_dir()
+                .map(|d| d.join(APP_DIR))
+                .unwrap_or_else(|| base_dir.to_path_buf())
+                .join("history")
+        });
         let output_dir = self
             .output_dir
             .as_ref()
@@ -236,6 +266,7 @@ impl Config {
             game_path,
             save_dirs,
             cache_dir,
+            history_dir,
             output_dir,
             export_config,
         }
@@ -473,7 +504,9 @@ impl ResolvedConfig {
         s.push_str("[watch]\ncopy_to_clipboard = false\nregenerate_techtree = true\nformat = 'md'\npoll_interval_ms = 2000\n\n");
         s.push_str("[ui]\nport = 7878\nopen_browser = true\n\n");
         s.push_str("# Check GitHub for new versions: one small request every 6 hours, and nothing\n# about your saves is sent. Set to false to never check.\n");
-        s.push_str("[updates]\ncheck = true\n");
+        s.push_str("[updates]\ncheck = true\n\n");
+        s.push_str("# Keep figures from every save of the campaign you play, for history and charts.\n# The game overwrites old autosaves; what is recorded stays.\n");
+        s.push_str("[history]\nrecord = true\n# dir = 'history'\n");
         s
     }
 }

@@ -11,7 +11,8 @@ use serde::Serialize;
 use stellaris_export::empires::EmpireCard;
 use stellaris_export::Report;
 use stellaris_gamedata::GameData;
-use stellaris_save::extract::galaxy::Galaxy;
+use stellaris_save::extract::galaxy::{GStarbase, Galaxy};
+use stellaris_save::extract::territory::guest_station;
 use stellaris_save::Snapshot;
 
 pub mod creatures;
@@ -344,11 +345,78 @@ pub fn year_of(d: &str) -> Option<f64> {
     ymd(d).map(|(y, m, day)| y as f64 + (m as f64 - 1.0) / 12.0 + (day as f64 - 1.0) / 365.0)
 }
 
-fn rgb_of(game: &GameData, name: &str) -> Option<[u8; 3]> {
+/// The colour the map prints an empire's first flag colour in.
+pub fn rgb_of(game: &GameData, name: &str) -> Option<[u8; 3]> {
     game.map_colors
         .get(name)
         .or_else(|| game.flag_colors.get(name))
         .copied()
+}
+
+/// A star, for maps of other times than the save's own.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Star {
+    pub id: u64,
+    pub name: String,
+    pub x: f64,
+    pub y: f64,
+}
+
+/// Every star of the galaxy. They don't move, so one save's do for the whole campaign.
+pub fn stars(galaxy: &Galaxy, game: &GameData) -> Vec<Star> {
+    let name = |s: &stellaris_save::extract::galaxy::GSystem| {
+        s.name
+            .as_ref()
+            .map(|n| game.loc.name(n))
+            .unwrap_or_else(|| format!("System {}", s.id))
+    };
+    galaxy
+        .systems
+        .iter()
+        .map(|s| Star {
+            id: s.id,
+            name: name(s),
+            x: s.x,
+            y: s.y,
+        })
+        .collect()
+}
+
+/// Territory shapes for systems that change hands: the border cell of every system
+/// anyone ever held, and the triangles that close the gaps between three of them
+/// while they have one owner.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Shapes {
+    pub cells: BTreeMap<u64, Vec<[f64; 2]>>,
+    pub gaps: BTreeSet<[u64; 3]>,
+}
+
+/// `held` says who holds which system, once for every date.
+pub fn shapes(stars: &[Star], held: &[BTreeMap<u64, u64>]) -> Shapes {
+    let points: Vec<(f64, f64)> = stars.iter().map(|s| (s.x, s.y)).collect();
+    let ever: Vec<bool> = stars
+        .iter()
+        .map(|s| held.iter().any(|h| h.contains_key(&s.id)))
+        .collect();
+    let cells = geometry::cells(&points, &ever);
+    let mut out = Shapes::default();
+    for h in held {
+        let mine: Vec<usize> = (0..stars.len())
+            .filter(|&i| cells[i].is_some() && h.contains_key(&stars[i].id))
+            .collect();
+        let tris = geometry::gaps(
+            &mine.iter().map(|&i| points[i]).collect::<Vec<_>>(),
+            &mine.iter().map(|&i| h[&stars[i].id]).collect::<Vec<_>>(),
+        );
+        out.gaps
+            .extend(tris.into_iter().map(|t| t.map(|k| stars[mine[k]].id)));
+    }
+    out.cells = stars
+        .iter()
+        .zip(cells)
+        .filter_map(|(s, c)| Some((s.id, c?)))
+        .collect();
+    out
 }
 
 /// Builds the map for `galaxy` (read from the same save as `snap` and `report`).
@@ -383,9 +451,13 @@ fn build_from(
     fog: Option<&fog::Fog>,
 ) -> MapBrief {
     let me = snap.player.country.0;
-    // system owners: the country holding each system's starbase
+    // system owners: the country holding each system's starbase. An enclave or voidworms with
+    // a station in an empire's system don't own it
+    let guest = |sb: &&GStarbase| guest_station(sb.level.as_deref());
     let mut sys_owner: BTreeMap<u64, u64> = BTreeMap::new();
-    for sb in &galaxy.starbases {
+    for sb in (galaxy.starbases.iter().filter(|sb| !guest(sb)))
+        .chain(galaxy.starbases.iter().filter(guest))
+    {
         if let (Some(s), Some(o)) = (sb.system, sb.owner) {
             sys_owner.entry(s).or_insert(o);
         }
