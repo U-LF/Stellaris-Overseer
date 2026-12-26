@@ -503,19 +503,47 @@
     /* blocs: empires that would fight on one side, each in its leader's colour (the save keeps no federation colour) */
     const BL = (d.pol.blocs || []).map((b, n) => Object.assign({}, b, {n, set: new Set(b.members), color: X.rgb(b.lead)}));
     const blOf = new Map(); BL.forEach(b => b.members.forEach(m => blOf.set(m, b)));
-    const empPath = new Map();
+    const empCells = new Map(), empFills = new Map();
     const byEmp = new Map();
+    /* The outer edge of cells that touch, as closed lines: an edge two of them share is inside and drops out. Borders are drawn
+       along this and clipped to the outside. Stroking every cell and masking the inside away looks the same, but took the
+       graphics card about 25 ms every time the map moved. */
+    const outline = polys => {
+      const E = new Map(), at = new Map();
+      for (const poly of polys) {
+        const v = poly.map(q => q.join(' '));
+        v.forEach((a, i) => { const b = v[(i + 1) % v.length]; if (a === b) return; const kk = a < b ? a + '|' + b : b + '|' + a; if (!E.delete(kk)) E.set(kk, [a, b]); });
+      }
+      for (const [kk, ends] of E) for (const q of ends) { const l = at.get(q); if (l) l.push(kk); else at.set(q, [kk]); }
+      let out = '';
+      for (const [k0, [a0]] of E) {
+        const pts = [a0];
+        for (let kk = k0, q = a0; kk; kk = at.get(q).find(x => E.has(x))) {
+          const [a, b] = E.get(kk); E.delete(kk); q = a === q ? b : a;
+          if (q === a0) break;
+          pts.push(q);
+        }
+        out += 'M' + pts.join('L') + 'Z';
+      }
+      return out;
+    };
+    // everything outside the cells and outside the filled pockets. Pockets lie over cells, so each has an outline and a clip of its own
+    const clipOut = (id, line, then) => `<clipPath id="${id}"${then ? ` clip-path="url(#${then})"` : ''}><path clip-rule="evenodd" d="M-4000 -4000H4000V4000H-4000Z${line}"/></clipPath>`;
+    const border = (id, cells, fills) => {
+      const a = outline(cells), b = outline(fills);
+      return {line: a + b, defs: clipOut(id, a, b && id + '-f') + (b && clipOut(id + '-f', b))};
+    };
     for (const s of d.systems) if (s.cell && s.o != null) { const a = byEmp.get(s.o) || []; a.push(s); byEmp.set(s.o, a); }
     let th = '', masks = [...new Set(subOf.values())].map(ov => `<pattern id="sub-${ov}" class="cpat" data-rot="-45" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><path d="M0 0V7" stroke="${X.rgb(ov)}" stroke-width="2.8"/></pattern>`).join('');
     const labels = [];
     for (const [e, list] of byEmp) {
       const em = d.empires[String(e)] || {level: 'ignore'}, fd = fedOf.get(String(e));
-      const path = list.map(s => 'M' + s.cell.map(p => p.join(' ')).join('L') + 'Z').join('') +
-        d.fills.filter(f => f.o === e).map(f => 'M' + f.p.map(p => p.join(' ')).join('L') + 'Z').join('');
-      // the border is stroked on every cell, then masked to the outside of the territory: only the outer edge shows
-      masks += `<mask id="em-${e}" maskUnits="userSpaceOnUse" x="-4000" y="-4000" width="8000" height="8000"><rect x="-4000" y="-4000" width="8000" height="8000" fill="#fff"/><path d="${path}" fill="#000"/></mask>`;
-      const bl = blOf.get(String(e)); empPath.set(String(e), path);
-      th += `<g class="emp lv-${em.level}${em.kind === 'fallen_empire' ? ' fe' : ''}${fd ? ' fed' + (fd.assoc ? ' assoc' : '') : ''}${subOf.has(String(e)) ? ' subj' : ''}${bl ? ' inbl' : ''}" data-e="${e}" style="--ec:${X.rgb(e)}${fd ? ';--fc:' + FEDC[fd.n % FEDC.length] : ''}${bl ? ';--bc:' + bl.color : ''}"><path class="ef" d="${path}"/>${subOf.has(String(e)) ? `<path class="sbj" d="${path}" fill="url(#sub-${subOf.get(String(e))})"/>` : ''}${em.level === 'fortify' || em.level === 'watch' ? `<path class="lvp" d="${path}"/>` : ''}<path class="eb" d="${path}" mask="url(#em-${e})"/><path class="fb" d="${path}" mask="url(#em-${e})"/></g>`;
+      const cells = list.map(s => s.cell), fills = d.fills.filter(f => f.o === e).map(f => f.p), {line, defs} = border('em-' + e, cells, fills);
+      const path = cells.concat(fills).map(c => 'M' + c.map(p => p.join(' ')).join('L') + 'Z').join('');
+      // the border follows the outer edge, clipped to the outside of the territory
+      masks += defs;
+      const bl = blOf.get(String(e)); empCells.set(String(e), cells); empFills.set(String(e), fills);
+      th += `<g class="emp lv-${em.level}${em.kind === 'fallen_empire' ? ' fe' : ''}${fd ? ' fed' + (fd.assoc ? ' assoc' : '') : ''}${subOf.has(String(e)) ? ' subj' : ''}${bl ? ' inbl' : ''}" data-e="${e}" style="--ec:${X.rgb(e)}${fd ? ';--fc:' + FEDC[fd.n % FEDC.length] : ''}${bl ? ';--bc:' + bl.color : ''}"><path class="ef" d="${path}"/>${subOf.has(String(e)) ? `<path class="sbj" d="${path}" fill="url(#sub-${subOf.get(String(e))})"/>` : ''}${em.level === 'fortify' || em.level === 'watch' ? `<path class="lvp" d="${path}"/>` : ''}<path class="eb" d="${line}" clip-path="url(#em-${e})"/><path class="fb" d="${line}" clip-path="url(#em-${e})"/></g>`;
       const own = new Set(list.map(s => s.id)), seen = new Set();
       let best = [];
       for (const id of own) {
@@ -529,17 +557,17 @@
     }
     G('terr').innerHTML = `<defs>${masks}</defs>` + th;
     G('elabel').innerHTML = labels.sort((a, b) => b.n - a.n).map(L => `<g class="mk el lv-${L.lv}" data-n="${L.n}" data-le="${L.e}" style="--ec:${L.c}" transform="translate(${L.x.toFixed(1)} ${L.y.toFixed(1)})"><g class="sc"><text class="elb">${esc(shortName(L.name))}</text>${L.lv === 'fortify' || L.lv === 'watch' ? `<text class="elt" y="12">${L.lv === 'fortify' ? 'FORTIFY AGAINST' : 'WATCH'}</text>` : ''}${subOf.has(String(L.e)) ? `<text class="els" y="12">SUBJECT OF ${esc(shortName(X.empName(subOf.get(String(L.e)))).toUpperCase())}</text>` : ''}</g></g>`).join('');
-    /* each bloc: one heavy line round all its members' space (stroked on every member's cells, masked to the outside), and a
+    /* each bloc: one heavy line round all its members' space (along their outer edge, clipped to the outside), and a
        name plate at the member system nearest the bloc's middle. Both only show with the Blocs switch on. */
     {
       let defs = '', h = '', pl = '';
       blCand.clear();
       for (const b of BL) {
-        const dd = b.members.map(m => empPath.get(m) || '').join('');
+        const all = m => b.members.flatMap(i => m.get(i) || []), {line: dd, defs: clip} = border('blo-' + b.n, all(empCells), all(empFills));
         const ss = d.systems.filter(s => s.cell && b.set.has(String(s.o)));
         if (!dd || !ss.length) continue;
-        defs += `<mask id="blo-${b.n}" maskUnits="userSpaceOnUse" x="-4000" y="-4000" width="8000" height="8000"><rect x="-4000" y="-4000" width="8000" height="8000" fill="#fff"/><path d="${dd}" fill="#000"/></mask>`;
-        h += `<g class="blg" data-b="${b.n}" style="--bc:${b.color}"><path class="bline" d="${dd}" mask="url(#blo-${b.n})"/></g>`;
+        defs += clip;
+        h += `<g class="blg" data-b="${b.n}" style="--bc:${b.color}"><path class="bline" d="${dd}" clip-path="url(#blo-${b.n})"/></g>`;
         const cx = ss.reduce((a, s) => a + s.x, 0) / ss.length, cy = ss.reduce((a, s) => a + s.y, 0) / ss.length;
         const near = ss.map(s => [s.x, s.y, Math.hypot(s.x - cx, s.y - cy)]).sort((a, b) => a[2] - b[2]), at0 = {x: near[0][0], y: near[0][1]};
         blCand.set(b.n, near);
@@ -571,17 +599,18 @@
         const dx = Q.x - P.x, dy = Q.y - P.y, L = Math.hypot(dx, dy) || 1, gap = Math.min(2.6, L * .3), ux = dx / L * gap, uy = dy / L * gap;
         return `M${(P.x + ux).toFixed(1)} ${(P.y + uy).toFixed(1)}L${(Q.x - ux).toFixed(1)} ${(Q.y - uy).toFixed(1)}`;
       };
-      let base = '', own = '', rl = '', rlc = '', cl = '';
+      // each kind of lane in tiles, so the browser skips the ones off screen: one long broken line across the whole galaxy cost
+      // about 25 ms every time the map moved
+      const tile = () => { const m = new Map(); return {add(P, s) { const kk = Math.floor(P.x / 120) + ',' + Math.floor(P.y / 120); m.set(kk, (m.get(kk) || '') + s); }, draw: cls => [...m.values()].map(pd => `<path class="${cls}" d="${pd}"/>`).join('')}; };
+      const base = tile(), own = tile(), rl = tile(), rlc = tile(), cl = tile();
       for (const [a, b] of d.edges) {
         const P = d.sys.get(a), Q = d.sys.get(b), s = seg(P, Q);
         const shut = [P.o, Q.o].some(o => o != null && !X.isMe(o) && d.closedSet.has(String(o)));
-        if (relay.has(a) && relay.has(b)) { if (shut) rlc += s; else rl += s; relayLaned.add(a); relayLaned.add(b); }
-        else if (shut) cl += s;
-        else if (X.isMe(P.o) && X.isMe(Q.o)) own += s;
-        else base += s;
+        if (relay.has(a) && relay.has(b)) { (shut ? rlc : rl).add(P, s); relayLaned.add(a); relayLaned.add(b); }
+        else (shut ? cl : X.isMe(P.o) && X.isMe(Q.o) ? own : base).add(P, s);
       }
-      const two = (cls, pd) => pd ? `<path class="${cls} pl-under" d="${pd}"/><path class="${cls} pl-over" d="${pd}"/>` : '';
-      G('lanes').innerHTML = two('pl-base', base) + two('pl-mine', own) + two('pl-relay', rl) + (rlc ? `<path class="pl-relayc" d="${rlc}"/>` : '') + (cl ? `<path class="pl-closed" d="${cl}"/>` : '');
+      const two = (cls, l) => l.draw(cls + ' pl-under') + l.draw(cls + ' pl-over');
+      G('lanes').innerHTML = two('pl-base', base) + two('pl-mine', own) + two('pl-relay', rl) + rlc.draw('pl-relayc') + cl.draw('pl-closed');
     }
     /* unexplored: the game shows the stars but not their lanes. A lane out of a system you know fades out halfway */
     if (d.fog) G('fog').innerHTML = `<path class="stub" d="${d.fog.stubs.map(([i, x, y]) => { const P = d.sys.get(i); if (!P) return ''; return `M${P.x} ${P.y}L${(P.x + (x - P.x) * .45).toFixed(1)} ${(P.y + (y - P.y) * .45).toFixed(1)}`; }).join('')}"/>`
@@ -745,6 +774,7 @@
       return lab;
     }
 
+    let drawSig = '';
     function draw() {
       const S = sel || {};
       const lab = overlay();
@@ -793,6 +823,8 @@
       G('pin').innerHTML = pins;
       const pinLab = new Map((S.pins || []).map(p => [p.sys, p.label]));
       G('labels').innerHTML = [...lab].map(i => nameAt(i, (X.isMe(d.sys.get(i).o) ? 'mine' : '') + (pinLab.has(i) ? ' pinl' : ''), pinLab.has(i) ? `${d.sys.get(i).n} · ${pinLab.get(i)}` : null)).join('');
+      // what was drawn, noted before the marks are stacked: stacking changes with the zoom, what the key lists doesn't
+      drawSig = ['sel', 'over', 'pol', 'route', 'forts', 'zone'].map(g => G(g).innerHTML.length).join();
       relayout(true);
     }
 
@@ -870,10 +902,15 @@
     const base = () => BASE[layer];
     /* drawn = in the picture somewhere (any zoom), not hidden by this layer's styles. Marks hidden only to avoid
        overlaps at this zoom still count: they come back as you zoom in. */
+    let shows = null;   // while the key is worked out: what each group's style says, so hundreds of marks don't ask again
     const drawn = el => {
       const r = el.getBoundingClientRect(); if (r.width + r.height <= 0) return false;
       const gone = !!el.closest('.sk-gone');
-      for (let n = el; n && n !== svg; n = n.parentNode) { const cs = getComputedStyle(n); if (cs.display === 'none' || +cs.opacity < .05 || (!gone && cs.visibility === 'hidden')) return false; }
+      for (let n = el; n && n !== svg; n = n.parentNode) {
+        let v = shows && shows.get(n);
+        if (v == null) { const cs = getComputedStyle(n); v = cs.display === 'none' || +cs.opacity < .05 ? 0 : cs.visibility === 'hidden' ? 1 : 2; if (shows) shows.set(n, v); }
+        if (!v || (!gone && v === 1)) return false;
+      }
       return true;
     };
     const first = sel => { for (const el of svg.querySelectorAll(sel)) if (drawn(el)) return el; return null; };
@@ -920,8 +957,9 @@
       clearTimeout(kt);
       kt = setTimeout(() => {
         // a hover spotlight changes nothing in the key, so it doesn't rebuild it
-        const cls = svg.getAttribute('class').replace(/\b(z2|z4|pt|bl-spot)\b/g, '');
-        const sig = [layer, resKey, namesOn, cls, G('sel').innerHTML.length, G('over').innerHTML.length, G('pol').innerHTML.length, G('route').innerHTML.length, G('forts').innerHTML.length, G('zone').innerHTML.length, JSON.stringify((sel && sel.warSides) || '')].join('|');
+        // (nor does a zoom step: the spaces those classes leave behind must not count as a change)
+        const cls = svg.getAttribute('class').replace(/\b(z2|z4|pt|bl-spot)\b/g, '').replace(/\s+/g, ' ').trim();
+        const sig = [layer, resKey, namesOn, cls, drawSig, JSON.stringify((sel && sel.warSides) || '')].join('|');
         if (sig === keySig) return;
         keySig = sig;
         const entry = (K, h) => {
@@ -930,7 +968,9 @@
         };
         const test = K => { try { return K[1](); } catch (e) { return false; } };
         const hit = new Map();
+        shows = new Map();
         for (const K of KEYS) { const h = test(K); if (h) hit.set(K[0], entry(K, h)); }
+        shows = null;
         const lk = layer + '|' + (layer === 'resources' ? resKey : '');
         const seen = kSeen.get(lk) || new Map();
         for (const [kk, h] of hit) if (!kAside.has(kk) && !seen.has(kk)) seen.set(kk, h);
@@ -1088,7 +1128,13 @@
 
     // ---------------------------------------------------------------- pan / zoom
     function px() { const r = svg.getBoundingClientRect(); return Math.min(r.width / VB[2], r.height / VB[3]) || 1; }
-    function apply() { root.setAttribute('transform', `translate(${tx} ${ty}) scale(${k})`); svg.querySelectorAll('.cpat').forEach(p => p.setAttribute('patternTransform', `scale(${(1 / k).toFixed(4)}) rotate(${p.dataset.rot})`)); svg.style.setProperty('--ik', 1 / (k * px())); svg.classList.toggle('z2', k >= 2.2); svg.classList.toggle('z4', k >= 4); atlasZoom(); relayout(false); }
+    let kPat = 0;
+    function apply() {
+      const ps = px();   // measured before anything changes, so moving the map never makes the browser lay it out twice
+      root.setAttribute('transform', `translate(${tx} ${ty}) scale(${k})`);
+      if (k !== kPat) { kPat = k; svg.querySelectorAll('.cpat').forEach(p => p.setAttribute('patternTransform', `scale(${(1 / k).toFixed(4)}) rotate(${p.dataset.rot})`)); }
+      svg.style.setProperty('--ik', 1 / (k * ps)); svg.classList.toggle('z2', k >= 2.2); svg.classList.toggle('z4', k >= 4); atlasZoom(); relayout(false);
+    }
     const PR = {you: 0, fortify: 1, watch: 2, ignore: 3};
     const hit = (a, b, m) => a.left < b.right + m && a.right > b.left - m && a.top < b.bottom + m && a.bottom > b.top - m;
     const ovl = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
@@ -1513,7 +1559,7 @@
     function animateTo(nk, ntx, nty) {
       cancelAnimationFrame(anim);
       const k0 = k, x0 = tx, y0 = ty, t0 = performance.now(), T = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 420;
-      const f = t => { const p = Math.min(1, (t - t0) / T), e = 1 - Math.pow(1 - p, 3); k = k0 + (nk - k0) * e; tx = x0 + (ntx - x0) * e; ty = y0 + (nty - y0) * e; apply(); if (p < 1) anim = requestAnimationFrame(f); };
+      const f = t => { const p = Math.max(0, Math.min(1, (t - t0) / T)), e = 1 - Math.pow(1 - p, 3); k = k0 + (nk - k0) * e; tx = x0 + (ntx - x0) * e; ty = y0 + (nty - y0) * e; apply(); if (p < 1) anim = requestAnimationFrame(f); };
       anim = requestAnimationFrame(f);
     }
     /* the part of the map you can actually see: minus the drawer, the key and anything else laid over it */
