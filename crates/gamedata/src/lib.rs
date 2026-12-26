@@ -9,6 +9,7 @@ pub mod icons;
 pub mod loc;
 pub mod modifiers;
 pub mod politics;
+pub mod science;
 pub mod script;
 pub mod tech;
 pub mod unlocks;
@@ -51,6 +52,9 @@ pub struct GameData {
     /// Faction demands, council agendas and the other ways to steer ethics.
     #[serde(default)]
     pub politics: politics::PoliticsDefs,
+    /// Dig sites, anomalies, rifts, relics, special projects and leader traits.
+    #[serde(default)]
+    pub science: science::ScienceDefs,
     /// Problems met while reading game files (shown with -v and in notes).
     pub warnings: Vec<String>,
     /// How this was obtained this run (not stored in the cache).
@@ -87,6 +91,7 @@ impl GameData {
         let world = world::WorldDefs::load(game, &vars, &mut warnings);
         let modifiers = modifiers::ModifierDefs::load(game, &vars, &mut warnings);
         let politics = politics::PoliticsDefs::load(game, &vars, &mut warnings);
+        let science = science::ScienceDefs::load(game, &vars, &mut warnings);
         Ok(GameData {
             game_path: game.to_path_buf(),
             installed_version: stellaris_core::paths::installed_game_version(game),
@@ -102,6 +107,7 @@ impl GameData {
             world,
             modifiers,
             politics,
+            science,
             warnings,
             source: LoadSource::GameFiles,
         })

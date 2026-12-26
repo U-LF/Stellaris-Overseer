@@ -22,6 +22,7 @@ pub mod geometry;
 pub mod graph;
 pub mod megas;
 pub mod politics;
+pub mod science;
 pub mod systems;
 pub mod threat;
 
@@ -60,6 +61,8 @@ pub struct MapBrief {
     /// Fallen and awakened empires you have met: how they behave, what sets them off, when
     /// they wake.
     pub fallen: Vec<fallen::FallenCard>,
+    /// Digs, anomalies, rifts, projects and the plan for the scientists.
+    pub sci: Option<science::Science>,
     pub res: Vec<ResName>,
     /// What one unit of each resource is worth today, in energy (research priced as energy):
     /// the map sorts a system's output by it.
@@ -691,6 +694,27 @@ fn build_from(
     } = creatures::creatures(&cx);
     let fallen = fallen::cards(&cx, fallen);
 
+    let closed_to_me: BTreeSet<u64> = galaxy
+        .relations
+        .closed
+        .iter()
+        .filter(|(o, to)| {
+            *to == me
+                && galaxy.countries.get(o).is_some_and(|c| {
+                    matches!(
+                        c.kind.as_str(),
+                        "default"
+                            | "fallen_empire"
+                            | "awakened_fallen_empire"
+                            | "dormant_marauders"
+                            | "awakened_marauders"
+                    )
+                })
+        })
+        .map(|(o, _)| *o)
+        .collect();
+    let sci = science::science(&cx, &sx, &closed_to_me);
+
     let econ = report.economy.as_ref();
     let influence = econ
         .and_then(|e| e.resources.iter().find(|r| r.key == "influence"))
@@ -730,24 +754,10 @@ fn build_from(
         .iter()
         .map(|&(k, _)| (k.to_string(), (cx.price(k) * 1000.0).round() / 1000.0))
         .collect();
-    let closed = galaxy
-        .relations
-        .closed
+    // in the order of their names as text, as before
+    let closed = closed_to_me
         .iter()
-        .filter(|(o, to)| {
-            *to == me
-                && galaxy.countries.get(o).is_some_and(|c| {
-                    matches!(
-                        c.kind.as_str(),
-                        "default"
-                            | "fallen_empire"
-                            | "awakened_fallen_empire"
-                            | "dormant_marauders"
-                            | "awakened_marauders"
-                    )
-                })
-        })
-        .map(|(o, _)| o.to_string())
+        .map(u64::to_string)
         .collect::<BTreeSet<_>>()
         .into_iter()
         .collect();
@@ -783,6 +793,7 @@ fn build_from(
         creatures,
         marauders,
         fallen,
+        sci,
         res,
         prices,
         lore,

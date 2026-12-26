@@ -91,6 +91,16 @@ const ASSETS: &[(&str, &str, &str)] = &[
         include_str!("../assets/map.css"),
     ),
     (
+        "science.js",
+        "text/javascript; charset=utf-8",
+        include_str!("../assets/science.js"),
+    ),
+    (
+        "science.css",
+        "text/css; charset=utf-8",
+        include_str!("../assets/science.css"),
+    ),
+    (
         "empires.js",
         "text/javascript; charset=utf-8",
         include_str!("../assets/empires.js"),
@@ -651,17 +661,25 @@ fn map_json(
     match stellaris_save::extract::galaxy::galaxy(save, snap.player.country.0) {
         Ok(g) => {
             let stars = stellaris_map::stars(&g, game);
-            let views = [View::All, View::Intel, View::Hidden].map(|v| {
-                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    stellaris_map::view_json(v, &g, snap, report, game)
-                }))
-                .map_err(|_| "it failed partway".to_string())
-                .and_then(|r| r.map_err(|e| e.to_string()))
-                .unwrap_or_else(|e| {
-                    tracing::warn!("galaxy map ({}): {e}", v.key());
-                    json!({ "error": format!("The map could not be built from this save: {e}") })
-                        .to_string()
-                })
+            // the three settings side by side: none needs another's result
+            let views = std::thread::scope(|sc| {
+                [View::All, View::Intel, View::Hidden]
+                    .map(|v| {
+                        let g = &g;
+                        let job =
+                            sc.spawn(move || stellaris_map::view_json(v, g, snap, report, game));
+                        (v, job)
+                    })
+                    .map(|(v, job)| {
+                        job.join()
+                            .map_err(|_| "it failed partway".to_string())
+                            .and_then(|r| r.map_err(|e| e.to_string()))
+                            .unwrap_or_else(|e| {
+                                tracing::warn!("galaxy map ({}): {e}", v.key());
+                                json!({ "error": format!("The map could not be built from this save: {e}") })
+                                    .to_string()
+                            })
+                    })
             });
             (views, stars)
         }

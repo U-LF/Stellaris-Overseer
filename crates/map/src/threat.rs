@@ -790,6 +790,11 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
     let mine = cx.mine.clone();
     let colonies: BTreeSet<usize> = cx.pops.keys().copied().collect();
     let exist = cx.forts.clone();
+    // rifts nobody has finished: whoever owns the system may go in
+    let rifts: BTreeSet<u64> = (cx.g.science.rifts.iter())
+        .filter(|r| r.status != "finished")
+        .map(|r| r.system)
+        .collect();
     let mut val: BTreeMap<usize, &'static str> = BTreeMap::new();
     for &i in &mine {
         let x = sx.get(&g.ids[i]);
@@ -801,6 +806,8 @@ pub fn threats(cx: &Ctx, sx: &BTreeMap<u64, SystemInfo>, megas: &[MegaRow]) -> T
             Some("megastructure")
         } else if x.is_some_and(|x| x.sites_open > 0) {
             Some("dig site")
+        } else if rifts.contains(&g.ids[i]) {
+            Some("astral rift")
         } else if x.is_some_and(|x| x.w >= 12.0) {
             Some("stations")
         } else {

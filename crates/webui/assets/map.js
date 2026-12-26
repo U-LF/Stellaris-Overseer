@@ -463,8 +463,8 @@
   };
   X.glyph = (kind, cls) => `<svg class="g-gl ${cls || ''} sp-${kind}" viewBox="-10 -10 20 20" aria-hidden="true">${GL[kind] || ''}</svg>`;
   X.shieldIcon = cls => `<svg class="shd ${cls || ''}" viewBox="-10 -11 20 22" aria-hidden="true"><path d="${SHIELD}"/></svg>`;
-  X.LAYERS = [['all', 'All'], ['threats', 'Threats'], ['defence', 'Defence'], ['politics', 'Politics'], ['resources', 'Resources'], ['megas', 'Megastructures'], ['monsters', 'Monsters'], ['gates', 'Gates']];
-  const BASE = {all: 'threat', threats: 'threat', defence: 'threat', politics: 'politics', resources: 'plain', megas: 'plain', monsters: 'plain', gates: 'plain'};
+  X.LAYERS = [['all', 'All'], ['threats', 'Threats'], ['defence', 'Defence'], ['politics', 'Politics'], ['resources', 'Resources'], ['megas', 'Megastructures'], ['monsters', 'Monsters'], ['science', 'Science'], ['gates', 'Gates']];
+  const BASE = {all: 'threat', threats: 'threat', defence: 'threat', politics: 'politics', resources: 'plain', megas: 'plain', monsters: 'plain', science: 'plain', gates: 'plain'};
 
   /* X.map(host) -> ctl: show(sel) · layer(name) · res(key) · names(on) · blocs(on) · fit(ids) · home() · on('pick'|'hover', fn) */
   X.map = function (host, opts) {
@@ -766,6 +766,8 @@
         // both ends of a wormhole wear its number; pointing at one draws the way through
         d.wormPairs.forEach((w, n) => { for (const i of [w.a, w.b]) o += at(i, `<circle class="we" r="7"/><text class="pnum" y="3.3">${w.n}</text>`, 'gate wend', `data-gate="worm" data-sys="${i}" data-pair="${n}"`); });
       }
+      // SCIENCE: digs, anomalies, rifts and projects (science.js); on All only what can be done now
+      if (on('science')) o += X.sci.marks(at, d, lab, lay);
       // the pick: zones that fall between the lines
       if (sel && sel.zone && sel.zone.length) zone += `<path class="zn ${sel.zoneKind}" d="${cellPath(sel.zone)}"/>`;
       G('zone').innerHTML = zone;
@@ -822,7 +824,7 @@
       if (S.pin != null) { pins += at(S.pin, `<circle class="pr" r="10"/>`, 'pinm one', `data-sys="${S.pin}"`); lab.add(S.pin); }
       G('pin').innerHTML = pins;
       const pinLab = new Map((S.pins || []).map(p => [p.sys, p.label]));
-      G('labels').innerHTML = [...lab].map(i => nameAt(i, (X.isMe(d.sys.get(i).o) ? 'mine' : '') + (pinLab.has(i) ? ' pinl' : ''), pinLab.has(i) ? `${d.sys.get(i).n} · ${pinLab.get(i)}` : null)).join('');
+      G('labels').innerHTML = [...lab].map(i => nameAt(i, (X.isMe(d.sys.get(i).o) ? 'mine' : '') + (pinLab.has(i) ? ' pinl' : ''), pinLab.get(i) ? `${d.sys.get(i).n} · ${pinLab.get(i)}` : null)).join('');
       // what was drawn, noted before the marks are stacked: stacking changes with the zoom, what the key lists doesn't
       drawSig = ['sel', 'over', 'pol', 'route', 'forts', 'zone'].map(g => G(g).innerHTML.length).join();
       relayout(true);
@@ -888,6 +890,7 @@
       ['mclose', () => mkIn('.mon.o-close'), null, 'Close fight'],
       ['mwin', () => mkIn('.mon.o-win'), null, 'You can clear'],
       ['mcalm', () => mkIn('.mon.o-calm'), null, 'Leaves you alone'],
+      ...X.sci.keys(s => mkIn(s)),
       ['lgate', () => mkIn('.gate.lg'), null, 'L-Gate'],
       ['gw', () => mkIn('.gate.gw:not(.ruined)'), null, 'Gateway'],
       ['gwr', () => mkIn('.gate.gw.ruined'), null, 'Ruined gateway'],
@@ -925,8 +928,8 @@
     function markIcon(el) {
       const sc = el.querySelector(':scope > .sc'); if (!sc) return '';
       const cls = el.getAttribute('class').replace(/\b(sk-lead|sk-dot|sk-gone|sk|hot|mk)\b/g, ' ').replace(/\s+/g, ' ').trim();
-      // a wormhole end shows # in the key, not one wormhole's number
-      const inner = sc.innerHTML.replace(/<text class="(bd|lb)[^"]*"[^>]*>[^<]*<\/text>/g, '').replace(/(<text class="pnum"[^>]*>)[^<]*/g, '$1#');
+      // a wormhole end, and a numbered find, show # in the key, not one of their numbers
+      const inner = sc.innerHTML.replace(/<text class="(bd|lb)[^"]*"[^>]*>[^<]*<\/text>/g, '').replace(/(<text class="(?:pnum|nu)"[^>]*>)[^<]*/g, '$1#');
       return `<svg class="k-ic" data-fit><g class="${cls}" style="${(el.getAttribute('style') || '').replace(/--(o[xy]|ms):[^;]*;?/g, '')}">${inner}</g></svg>`;
     }
     /* The key's groups, in the order they stand. A layer's own groups come first and never move. Ties and Blocs trade
@@ -938,6 +941,7 @@
       ['res', 'Resources', ['rbo', 'rbm', 'ru']],
       ['megas', 'Megas', ['mgood', 'mok', 'mwaste', 'mbld', 'mutil', 'mruin']],
       ['mons', 'Monsters', ['mlose', 'mclose', 'mwin', 'mcalm']],
+      ['sci', 'Finds', X.sci.keyIds],
       ['gates', 'Gates', ['lgate', 'gw', 'gwr', 'relay', 'wend']],
       ['lanes', 'Lanes', ['rlane', 'rlanec', 'closed']],
       ['ties', 'Ties', ['subj', 'fed']],
@@ -946,8 +950,8 @@
     ];
     /* when the key runs past two rows, groups fold to their icons, the far end first. A layer's own subject folds last.
        Ties and Blocs, which the switch trades, and a pick, only ever fold themselves */
-    const KFOLD = ['lanes', 'gates', 'mons', 'megas', 'res', 'forts', 'wars', 'emp'], KSW = ['ties', 'blocs'];
-    const KMAIN = {threats: ['emp'], defence: ['forts'], politics: ['wars', 'ties'], resources: ['res'], megas: ['megas'], monsters: ['mons'], gates: ['gates', 'lanes']};
+    const KFOLD = ['lanes', 'sci', 'gates', 'mons', 'megas', 'res', 'forts', 'wars', 'emp'], KSW = ['ties', 'blocs'];
+    const KMAIN = {threats: ['emp'], defence: ['forts'], politics: ['wars', 'ties'], resources: ['res'], megas: ['megas'], monsters: ['mons'], science: ['sci'], gates: ['gates', 'lanes']};
     /* every entry each layer's key has shown: a pick can hide some of the layer's own marks for a while (a threat's
        forts replace the fort plan), and the key keeps listing them, so it never shrinks or shifts under a pick */
     const kSeen = new Map(), kAside = new Set(['subj', 'fed', 'bloc', 'alone', ...KGROUPS.find(g => g[0] === 'pick')[2]]);
@@ -1617,6 +1621,7 @@
       const t = document.elementFromPoint(e.clientX, e.clientY); if (!t || !svg.contains(t)) return null;
       const sp = t.closest('[data-spot]'); if (sp) return {kind: 'spot', spot: sp.dataset.spot, sys: +sp.dataset.sys, label: sp.dataset.label};
       const mg = t.closest('[data-mega]'); if (mg) return {kind: 'mega', id: +mg.dataset.mega, sys: +mg.dataset.sys};
+      const sc = t.closest('[data-sci]'); if (sc) return {kind: 'sci', id: sc.dataset.sci, sys: +sc.dataset.sys};
       const cr = t.closest('[data-cre]'); if (cr) return {kind: 'cre', id: cr.dataset.cre, sys: +cr.dataset.sys};
       const ga = t.closest('[data-gate]'); if (ga) return Object.assign({kind: 'gate', gate: ga.dataset.gate, sys: +ga.dataset.sys}, ga.dataset.pair != null ? {pair: +ga.dataset.pair} : {});
       const fp = t.closest('[data-fp]'); if (fp) return {kind: 'fp', sys: +fp.dataset.fp};
@@ -1680,6 +1685,7 @@
     }
     // the bloc line goes above the click hint, which stays the last line
     const tipHtml = t => {
+      if (t.kind === 'sci') return X.sci.tip(t.id);
       const h = tipBase(t), l = blocsOn ? blocLine(empAt(t)) : '';
       if (!l) return h;
       const i = h.lastIndexOf('<small class="g-cl">');
@@ -1715,6 +1721,8 @@
     draw(); apply();
     const ctl = {
       on: (ev, f) => subs[ev].push(f), fit, host, svg,
+      /* where the map stands, and back to there */
+      get view() { return [k, tx, ty]; }, to(v) { animateTo(v[0], v[1], v[2]); },
       get layerName() { return layer; }, get resKey() { return resKey; }, get namesOn() { return namesOn; }, get sel() { return sel; },
       home() { sel = null; draw(); fit(opts.start === 'me' ? mine : null, {pad: 40}); },
       show(s, noFit) { sel = s; draw(); if (!noFit && s && s.focus && s.focus.length) { const ids = [...new Set(s.focus.concat(s.focusMine ? mine : []))]; fit(ids, {single: ids.length === 1}); } },
@@ -2083,6 +2091,7 @@
       card('defence', 'Defence', `<b>Build ${now.length} fort${now.length === 1 ? '' : 's'} now</b><small>${now.map(x => esc(X.sname(x.sys))).join(' and ')} · ${fp.free} of your ${fp.cap} slots are free</small>`),
       card('politics', 'Politics', `<b>${d.pol.wars.length} wars · ${d.pol.plans.length} being planned</b><small>${d.pol.plans.map(p => esc(X.shortName(X.empName(p.a))) + ' → ' + esc(X.shortName(X.empName(p.b)))).join(' · ')}</small>`),
       card('megas', 'Megastructures', `<b>${good.length} worth it outside your space</b><small>${good.length ? 'Nearest: ' + good.slice(0, 2).map(m => esc(m.name)).join(', ') : 'None near you'}</small>`),
+      ...(d.sci ? [card('science', 'Science', (l => `<b>${l.length} ${l.length === 1 ? 'thing' : 'things'} your science ships and labs can do now</b><small>${l.filter(f => f.w >= 3).slice(0, 3).map(f => esc(f.n)).join(', ')}</small>`)(d.sci.finds.filter(f => f.st === 'now' && !(f.trap && f.trap.skip)).sort((a, b) => b.w - a.w)))] : []),
       card('monsters', 'Monsters', `<b>${host.length} hostile within 3 jumps</b><small>${host.length ? host.map(c => esc(c.name)).join(', ') : 'Nothing hostile close by'}</small>`),
       card('gates', 'Gates', `<b>${d.gates.worm.length} wormholes · ${d.gates.lgate.length} L-Gates</b><small>${esc((d.gates.notes || {}).card || '')}</small>`),
       card('resources', 'Resources', `<b>What every system makes</b><small>Pick a resource to see who makes the most</small>`)
@@ -2118,7 +2127,7 @@
     defence: 'Where to put forts: front lines, backups behind them, and what you can afford to give up',
     politics: 'Who is at war, who is getting ready for one, and who stands with whom', resources: 'What every system makes, colonies, stations and megastructures together',
     megas: 'Every megastructure in the galaxy and whether it pays for itself', monsters: 'Space creatures: how strong, where, and what you can do with them',
-    gates: 'Wormholes, L-Gates, Gateways and Hyper Relays'};
+    science: 'What your science ships can do, what it pays, and what is worth it', gates: 'Wormholes, L-Gates, Gateways and Hyper Relays'};
   X.LICON = {
     all: '<path d="M-7-2L0-6 7-2 0 2z"/><path d="M-7 1.5L0 5.5 7 1.5" fill="none" stroke-width="1.8"/>',
     threats: '<circle r="6.5" fill="none" stroke-width="2"/><circle r="2.6"/>',
@@ -2126,6 +2135,7 @@
     politics: '<path d="M-5.5-6L6 5.5M5.5-6L-6 5.5" fill="none" stroke-width="2.2" stroke-linecap="round"/><path d="M-7 3.5l3.5 3.5M7 3.5l-3.5 3.5" fill="none" stroke-width="2.2" stroke-linecap="round"/>',
     resources: '<path d="M0-7L6-1 0 7-6-1z"/>', megas: '<circle r="6" fill="none" stroke-width="2.4"/><circle r="2"/>',
     monsters: '<circle cx="0" cy="2.4" r="3.2"/><circle cx="-4.6" cy="-2" r="1.7"/><circle cx="-1.6" cy="-5" r="1.7"/><circle cx="1.6" cy="-5" r="1.7"/><circle cx="4.6" cy="-2" r="1.7"/>',
+    science: '<path d="M-2.4-6.6h4.8M-1.5-6.4v3.6L-5.6 4.6c-.7 1.3.1 2.2 1.4 2.2h8.4c1.3 0 2.1-.9 1.4-2.2L1.5-2.8v-3.6" fill="none" stroke-width="1.9"/><path d="M-3.6 2.4h7.2l1.5 2.9c.3.6 0 .9-.6.9h-9c-.6 0-.9-.3-.6-.9z"/>',
     gates: '<circle r="6" fill="none" stroke-width="2" stroke-dasharray="3 2"/><circle r="2.2"/>'};
   X.licon = k => `<svg class="g-li" viewBox="-8 -8 16 16" aria-hidden="true">${X.LICON[k]}</svg>`;
 
@@ -2201,6 +2211,7 @@
       });
     }
     box._h = null; box._h2 = null; X._polPick = null;
+    X.sci.leave();
     map.layer(lay === 'threats' ? 'threats' : lay);
     if (lay === 'threats') return X.mountThreats(box, map, api, arg);
     if (lay === 'defence') {
@@ -2269,6 +2280,7 @@
       if (arg) { const li = box.querySelector(`[data-cre="${arg}"] .g-mh`); if (li) li.click(); }
       return;
     }
+    if (lay === 'science') return X.sci.mount(box, map, d, arg);
     if (lay === 'gates') { box.innerHTML = X.panel.gates(); map.clear(); return; }
     if (lay === 'all') { box.innerHTML = X.panel.all(); map.clear(); box._h2 = e => { const l = e.target.closest('[data-layer]'); if (l) api.layer(l.dataset.layer); }; return; }
   };
@@ -2278,6 +2290,7 @@
     if (t.kind === 'empire') return !X.isMe(t.id) && api.empire && api.empire(t.id);
     if (t.kind === 'war' || t.kind === 'plan' || t.kind === 'pact') return map.layerName === 'politics' && X._polPick ? X._polPick(t.kind, t.idx) : api.layerTo && api.layerTo('politics', {kind: t.kind, idx: t.idx});
     if (t.kind === 'cre' && api.cre) return api.cre(t.id, t.sys);
+    if (t.kind === 'sci') return map.layerName === 'science' ? X.sci.open(t.id) : api.layer('science', t.id);
     if (t.sys != null) return api.openSys(t.sys);
   });
 
@@ -2291,7 +2304,7 @@
         // a new save or another "Other empires" setting: a fresh galaxy, but the reader stays where they were
         const other = builtFor && builtFor !== MF.S.st;
         if (other || ((X.data || X.err) && loadedMode !== X.mode())) {
-          X.keep = X.lastLayer; X.keepSw = X.lastSw; X.keepSys = whose() === X.lastWhose ? X.lastSys : null; X.keepFile = whose() === X.lastWhose ? X.lastFile : null;
+          X.keepSci = whose() === X.lastWhose ? X.sci.state() : null; X.keep = X.lastLayer; X.keepSw = X.lastSw; X.keepSys = whose() === X.lastWhose ? X.lastSys : null; X.keepFile = whose() === X.lastWhose ? X.lastFile : null;
           X.reset(); el.dataset.built = '0'; if (other) builtFor = null;
         }
         if (X.err) { el.innerHTML = `<div class="g-load err"><b>The map could not be drawn</b><span>${esc(X.err)}</span></div>`; return; }
@@ -2329,16 +2342,20 @@
   };
   X.view((el, d) => {
     el.innerHTML = `<div class="wm vc">
-      <aside class="wm-side box"><div class="ttl"><span class="vc-t">THE GALAXY AND YOU</span></div>${MF.findBox('mq', 'system or empire', 'Find a system or an empire', 'side')}<p class="vc-d"></p><div class="vc-body"></div></aside>
+      <aside class="wm-side box"><div class="ttl"><span class="vc-t">THE GALAXY AND YOU</span></div>${MF.findBox('mq', 'system, empire or dig', 'Find a system, an empire, or something for your science ships', 'side')}<p class="vc-d"></p><div class="vc-body"></div></aside>
       <div class="vc-main"><nav class="vc-rail" role="tablist" aria-label="Map layers">${X.LAYERS.map(([k, n]) => `<button role="tab" data-l="${k}">${X.licon(k)}<span>${k === 'megas' ? 'Megas' : n}</span></button>`).join('')}</nav>
-        <div class="vc-mapbox"><div class="vc-key"></div><div class="vc-mapin"><div class="wm-map"></div><section class="vc-drawer" hidden aria-label="System"><div class="vc-dh"></div><div class="vc-cin"></div></section><section class="box g-fc" hidden aria-label="Fallen empire"></section></div></div></div></div>`;
+        <div class="vc-mapbox"><div class="vc-key"></div><div class="vc-mapin"><div class="wm-map"></div><section class="vc-drawer" hidden aria-label="System"><div class="vc-dh"></div><div class="vc-cin"></div></section><section class="box g-fc" hidden aria-label="Fallen empire"></section><section class="box sc-card" hidden aria-label="Find"></section></div></div></div></div>`;
     const body = el.querySelector('.vc-body'), drawer = el.querySelector('.vc-drawer'), cin = el.querySelector('.vc-cin'), dh = el.querySelector('.vc-dh'), card = el.querySelector('.g-fc');
-    const map = X.map(el.querySelector('.wm-map'), {start: 'me', keyHost: el.querySelector('.vc-key'), inset: () => ({r: card.hidden ? 52 : card.offsetWidth + 34, b: drawer.hidden ? 0 : drawer.offsetHeight + 14})});
+    const map = X.map(el.querySelector('.wm-map'), {start: 'me', keyHost: el.querySelector('.vc-key'), inset: () => X.sci.inset() || {r: card.hidden ? 52 : card.offsetWidth + 34, b: drawer.hidden ? 0 : drawer.offsetHeight + 14}});
     let cur = null, threats = null, prev = null;
+    let sciBack = null;   // the find or plan a system was opened over, back when that one closes
+    const shutSci = () => { const s = X.sci.state(), at = map.view; if (X.sci.shut(true)) sciBack = Object.assign(s, {at}); else if (drawer.hidden && card.hidden) sciBack = null; };
     let under = null, own = null;   // the record a system was opened over, back when that one closes; what the open card or drawer itself put on the map
     const show = s => map.show(own = s);
+    X.sci.leave(true);   // the layer of a map that is gone
     const api = {
       openSys(i) {
+        shutSci();   // one side page at a time
         if (!card.hidden) { under = X.lastFile; card.hidden = true; } else if (drawer.hidden) { prev = map.sel; under = null; }
         X.lastSys = i; X.lastFile = null;
         cin.innerHTML = `<div class="g-card wide">${X.sysCard(i, {close: true, wide: true})}</div>`;
@@ -2349,6 +2366,7 @@
       /* a fallen empire's record, on whatever layer you are */
       file(id) {
         const f = d.fileBy.get(String(id)); if (!f) return;
+        shutSci();
         if (drawer.hidden && card.hidden) prev = map.sel;
         drawer.hidden = true; under = null; X.lastSys = null; X.lastFile = String(id);
         card.innerHTML = X.feCard(f); card.hidden = false;
@@ -2356,12 +2374,15 @@
         pic.addEventListener('error', () => { const no = document.createElement('div'); no.className = 'ph-none'; no.textContent = 'NO IMAGERY'; pic.replaceWith(no); });
         show(X.sel.file(f));
       },
+      /* a find's card is about to open: a system or a record in its place goes */
+      away() { if (drawer.hidden && card.hidden) return; drawer.hidden = card.hidden = true; under = null; X.lastSys = null; X.lastFile = null; },
       shut() { under = null; if (!card.hidden) { card.hidden = true; X.lastFile = null; } },
-      layer: k => setLayer(k), layerTo: (k, arg) => setLayer(k, arg),
+      layer: (k, arg) => setLayer(k, arg), layerTo: (k, arg) => setLayer(k, arg),
       gotoDef: id => setLayer('defence', id),
       empire: id => { if (cur !== 'threats' && d.fileBy.has(String(id))) return api.file(id); if (cur !== 'threats') setLayer('threats'); threats.openBoard(id); },
       cre: id => setLayer('monsters', id)
     };
+    X.sci.wire(el.querySelector('.sc-card'), api);
     drawer.addEventListener('click', e => {
       if (e.target.closest('[data-close]')) return closeDrawer();
       const sr = e.target.closest('[data-showroute]'); if (sr) { const r = X.route(+sr.dataset.showroute); return show({pin: r.to, route: r, focus: r.path}); }
@@ -2387,11 +2408,12 @@
       if (!drawer.hidden && under) return api.file(under);
       if (drawer.hidden && card.hidden) return;
       drawer.hidden = card.hidden = true; X.lastSys = null; X.lastFile = null;
+      if (sciBack && cur === 'science') { const s = sciBack; sciBack = null; X.sci.again(s); return map.to(s.at); }
       if (map.sel === own) map.show(prev, true);   // unless something else has been picked since
     }
     // picking something else in the panel puts the record away
     el.querySelector('.wm-side').addEventListener('click', () => { if (!card.hidden && map.sel !== own) api.shut(); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && MF.S.view === 'map' && el.isConnected) closeDrawer(); }, {signal: X.life.signal});
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && MF.S.view === 'map' && el.isConnected && !X.sci.shut()) closeDrawer(); }, {signal: X.life.signal});
     function setLayer(k, arg) {
       cur = k; X.lastLayer = k; X.lastSys = null; X.lastFile = null; remember();
       el.querySelectorAll('.vc-rail [data-l]').forEach(b => { b.classList.toggle('on', b.dataset.l === k); b.setAttribute('aria-selected', b.dataset.l === k); });
@@ -2416,12 +2438,14 @@
     const places = d.systems.map(s => ({n: s.n, sys: s.id, o: s.o, t: `System · ${X.jumpsTxt(s.id) || 'no way there'}`}))
       .concat(d.colonies.flatMap(c => planet(c).filter(p => p.n !== X.sname(c.sys)).map(p => ({n: p.n, sys: c.sys, o: X.ME, t: `Your colony · ${X.sname(c.sys)}`}))))
       .concat(Object.entries(d.empires).filter(([, e]) => !/^(Hidden|Unidentified) empire$/.test(e.name)).map(([id, e]) => ({n: e.name, emp: id, o: id, t: X.isMe(id) ? 'You' : 'Empire'})))
+      .concat(X.sci.finds(d))
       .filter(x => x.n);
     MF.wireFind(el.querySelector('#mq'), {
-      none: 'NO SYSTEM OR EMPIRE MATCHES',
+      none: 'NOTHING ON THE MAP MATCHES',
       search: v => MF.match(places, v, x => x.n),
-      row: x => `<i class="fsw${x.o == null ? ' none' : ''}"${x.o == null ? '' : ` style="background:${X.rgb(x.o)}"`}></i><span class="nm">${esc(x.n)}</span><small>${esc(x.t)}</small>`,
+      row: x => x.sci ? `<i class="fsw none"></i><span class="nm">${esc(x.n)}</span><small>${esc(x.t)}</small>` : `<i class="fsw${x.o == null ? ' none' : ''}"${x.o == null ? '' : ` style="background:${X.rgb(x.o)}"`}></i><span class="nm">${esc(x.n)}</span><small>${esc(x.t)}</small>`,
       pick: x => {
+        if (x.sci) return cur === 'science' ? X.sci.open(x.sci) : setLayer('science', x.sci);
         if (x.emp == null) return api.openSys(x.sys);
         if (d.boardBy.has(x.emp)) return api.empire(x.emp);
         drawer.hidden = card.hidden = true; under = null; X.lastSys = null; X.lastFile = null;
@@ -2430,6 +2454,8 @@
     });
     const at = X.keepSys; X.keepSys = null;
     if (at != null && d.sys.has(at)) requestAnimationFrame(() => el.dataset.built === '1' && api.openSys(at));
+    const sci = X.keepSci; X.keepSci = null;
+    if (sci && cur === 'science') X.sci.again(sci);
     const was2 = X.keepFile; X.keepFile = null;
     if (was2 != null && d.fileBy.has(was2)) requestAnimationFrame(() => el.dataset.built === '1' && api.file(was2));
   });

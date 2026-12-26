@@ -4,7 +4,7 @@
 
 **A read-only companion for Stellaris. It reads your saves and the game files and shows your whole empire on one local dashboard.**
 
-Plan megastructures, find worlds to settle, check who would fight a war, read the galaxy map for threats and chokepoints, replay how the galaxy got here, and browse a tech tree that knows your save.
+Plan megastructures, find worlds to settle, check who would fight a war, read the galaxy map for threats and chokepoints, send your science ships where it pays, replay how the galaxy got here, and browse a tech tree that knows your save.
 
 [![Stellaris 4.6.2](https://img.shields.io/badge/Stellaris-4.6.2%20Corona%20Borealis-8b1a1a)](#compatibility)
 [![Platform: Windows and macOS](https://img.shields.io/badge/platform-Windows%20%C2%B7%20macOS%20%C2%B7%20Steam-1f1f1f)](#compatibility)
@@ -32,6 +32,7 @@ Plan megastructures, find worlds to settle, check who would fight a war, read th
 - **Empires and war check:** every empire's fleets and designs, and who would fight on each side if you declared war.
 - **War chest:** whether you can afford a war: income now and at war, how long your stores last, what rebuilding your navy costs, and claims.
 - **Galaxy map:** threats, chokepoints, wars and the blocs that would fight together, megastructures worth taking, space creatures and what hurts them, and what each fallen empire is like, what never to do near it, and when it can wake.
+- **Science ships:** every dig, anomaly, astral rift and project, what it pays, what's a trap, and who should do what in which order.
 - **History:** every empire's rise and fall as one chart, a map that plays through the years, your story in chapters, and what each war cost.
 - **Research and tech tree:** real cost and time for your empire, whether you're ahead or behind empires your size, what each tech unlocks, and why some aren't available.
 - **Your intel only:** show other empires only as far as your intel reaches in-game, or hide them.
@@ -42,6 +43,7 @@ Plan megastructures, find worlds to settle, check who would fight a war, read th
 |---|---|
 | ![Map: threats](docs/screenshots/map-threats.png) **Galaxy map**: who to fortify against, watch or ignore. | ![War check](docs/screenshots/war-check.png) **War check**: who joins each side, and why. |
 | ![History](docs/screenshots/history.png) **History**: every empire over time, in its own colours. | ![A war's cost](docs/screenshots/history-war.png) **What a war cost**: borders and figures before and after. |
+| ![Science](docs/screenshots/map-science.png) **Science**: what your science ships can do, and a plan for your scientists. | ![A fallen empire](docs/screenshots/map-fallen.png) **Fallen empires**: what they are like, and what never to do. |
 | ![Megastructures](docs/screenshots/megastructures.png) **Megastructures**: value stage by stage and where to build next. | ![Tech tree](docs/screenshots/tech-tree.png) **Tech tree**: a tech's cost, effects and dangers. |
 
 Every view, with more screenshots, is in the **[guide](docs/guide.md)**.
@@ -99,7 +101,13 @@ More: [building from source, Linux, updates and troubleshooting](docs/install.md
 
 ## Roadmap
 
-Planned: ship design for a specific war, and economy optimising. See [ROADMAP.md](ROADMAP.md).
+| | |
+|---|---|
+| ✅ **Done** | Dashboard, megastructure advisor, war check, tech tree, status brief, galaxy map, fallen empires, science and digs, history, macOS |
+| 🔭 **On the horizon** | Ship design for a war, economy optimising |
+| 🌌 **Uncharted territory** | Linux, mods and total conversions |
+
+The whole list, with what came when: [ROADMAP.md](ROADMAP.md).
 
 ## Contributing
 

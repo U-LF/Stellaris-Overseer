@@ -454,6 +454,24 @@ pub fn limit(
             .is_some_and(|sys| fog.sees_planets(*sys))
     });
 
+    // ---- the work of science ships: what the empire has found itself, and rifts it can see
+    let sc = &mut g2.science;
+    sc.sites.retain(|x| {
+        g2.planet_system
+            .get(&x.planet)
+            .is_some_and(|sys| fog.sees_planets(*sys))
+            && x.visible_to.contains(&me)
+    });
+    sc.anomalies.retain(|_, a| a.listed.contains(&me));
+    sc.rifts.retain(|r| {
+        r.explorer == Some(me)
+            || fog.charted.contains(&r.system) && fog.best.get(&r.system).copied().unwrap_or(0) >= 1
+    });
+    // the game shows an empire's relics from this much intel on its government
+    sc.relics_held.retain(|_, c| fog.at(*c, &GOV, 2));
+    // set in secret: nobody is told the tomb turned up somewhere else
+    sc.global_flags.clear();
+
     // ---- countries
     g2.strongest_fragment = None;
     g2.last_thought_guards = None;

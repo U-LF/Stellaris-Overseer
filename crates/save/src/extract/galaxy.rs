@@ -54,6 +54,8 @@ pub struct Galaxy {
     /// Fleets left guarding Last Thought, the system between the hive fragments (those of the
     /// country `saved_event_target` names `fallen_empire_hive_forgotten`).
     pub last_thought_guards: Option<usize>,
+    /// Digs, anomalies, rifts, projects and the scientists for them.
+    pub science: super::science::GScience,
 }
 
 /// What the map's country knows of the galaxy, as the game keeps it on that country.
@@ -89,6 +91,8 @@ pub struct GSeen {
 pub struct GRelations {
     /// (owner, country): `owner` keeps its borders closed to `country`.
     pub closed: Vec<(u64, u64)>,
+    /// (owner, country, date): a truce keeps `owner`'s borders open to `country` until then.
+    pub held_open: Vec<(u64, u64, String)>,
     /// (owner, country): `owner` rivals `country`.
     pub rivals: Vec<(u64, u64)>,
     /// Pairs in an alliance (lower id first).
@@ -293,7 +297,9 @@ pub struct GMega {
 pub struct GSite {
     pub kind: String,
     pub planet: u64,
-    /// Fully excavated.
+    /// Stages finished; the site is done when that is all its type has.
+    pub index: usize,
+    /// Fully excavated, as far as the save alone can tell.
     pub done: bool,
 }
 
@@ -473,10 +479,12 @@ fn read(gs: &Gamestate, ctx: &Ctx, player: u64) -> Result<Galaxy> {
     let country_db = gs.database(&["country"])?;
     let mut fleet_owner: BTreeMap<u64, u64> = BTreeMap::new();
     let mut player_block: Option<Block> = None;
+    let mut sci = super::science::Countries::default();
     for id in ids(&country_db) {
         let Some(c) = block_of(country_db.get(id)?) else {
             continue;
         };
+        sci.add(id, &c, player, &g.planet_system);
         let kind = c.string("type").unwrap_or_default();
         let fleets: Vec<u64> = super::fleets::owned_fleet_ids(&c)
             .into_iter()
@@ -540,6 +548,9 @@ fn read(gs: &Gamestate, ctx: &Ctx, player: u64) -> Result<Galaxy> {
                 };
                 if yes(r, "closed_borders") {
                     g.relations.closed.push((id, other));
+                }
+                if let Some(d) = r.string("forced_open_borders") {
+                    g.relations.held_open.push((id, other, d));
                 }
                 if yes(r, "is_rival") {
                     g.relations.rivals.push((id, other));
@@ -695,6 +706,7 @@ fn read(gs: &Gamestate, ctx: &Ctx, player: u64) -> Result<Galaxy> {
             g.sites.push(GSite {
                 kind: a.string("type").unwrap_or_default(),
                 planet,
+                index: a.u64("index").unwrap_or(0) as usize,
                 done: a.has("last_excavator_country") && !a.has("index"),
             });
         }
@@ -862,6 +874,7 @@ fn read(gs: &Gamestate, ctx: &Ctx, player: u64) -> Result<Galaxy> {
         g.player = p;
         g.sight = sight(&c);
     }
+    g.science = super::science::science(gs, ctx, &g, player, sci)?;
     Ok(g)
 }
 

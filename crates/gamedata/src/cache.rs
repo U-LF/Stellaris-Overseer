@@ -18,7 +18,7 @@ use stellaris_core::{OverseerError, Result};
 use crate::{GameData, LoadSource};
 
 /// Bump when the cached data layout or parsing logic changes.
-const CACHE_FORMAT: u32 = 30;
+const CACHE_FORMAT: u32 = 34;
 
 /// Folders whose files feed GameData.
 const COMMON_DIRS: &[&str] = &[
@@ -60,6 +60,12 @@ const COMMON_DIRS: &[&str] = &[
     "pop_faction_types",
     "council_agendas",
     "colony_types",
+    "archaeological_site_types",
+    "anomalies",
+    "astral_rifts",
+    "astral_actions",
+    "relics",
+    "special_projects",
 ];
 
 #[derive(Serialize, Deserialize)]

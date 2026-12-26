@@ -44,6 +44,8 @@ pub const CATEGORIES: &[&str] = &[
     "megastructures",
     "starbase_modules",
     "starbase_buildings",
+    "relics",
+    "astral_actions",
     "ui",
 ];
 
@@ -99,6 +101,8 @@ pub fn load_sprites(game: &Path, warnings: &mut Vec<String>) -> BTreeMap<String,
     // sprite sheets (several frames in one texture) and sprites that name one frame of a sheet
     let mut sheets: BTreeMap<String, (String, u64)> = BTreeMap::new();
     let mut frames: Vec<(String, String, u64)> = Vec::new();
+    // the game doesn't mind how `textureFile` is spelt; these only fill names nothing else has
+    let mut other: Vec<(String, String)> = Vec::new();
     for f in files {
         let Ok(bytes) = std::fs::read(&f) else {
             warnings.push(format!("could not read {}", f.display()));
@@ -123,6 +127,15 @@ pub fn load_sprites(game: &Path, warnings: &mut Vec<String>) -> BTreeMap<String,
                     continue;
                 }
                 let Some(tex) = s.string("texturefile") else {
+                    let odd = s
+                        .fields
+                        .iter()
+                        .find(|f| f.key.eq_ignore_ascii_case("texturefile"));
+                    if let Some(t) = odd.and_then(|f| f.value.as_str()) {
+                        if s.u64("noOfFrames").unwrap_or(1) <= 1 {
+                            other.push((name, t.replace('\\', "/")));
+                        }
+                    }
                     continue;
                 };
                 let n = s.u64("noOfFrames").unwrap_or(1);
@@ -142,6 +155,9 @@ pub fn load_sprites(game: &Path, warnings: &mut Vec<String>) -> BTreeMap<String,
             out.entry(name)
                 .or_insert_with(|| format!("{tex}#{frame}#{n}"));
         }
+    }
+    for (name, tex) in other {
+        out.entry(name).or_insert(tex);
     }
     out
 }
@@ -263,6 +279,9 @@ pub fn resolve(
         "planet_scenes" => scene(game, key),
         // the pictures of the game's event windows
         "events" => file(format!("gfx/event_pictures/{key}.dds")),
+        "relics" => i(format!("relics/{key}.dds")).or_else(|| sprite(format!("GFX_{key}"))),
+        // named after the file the action's picture is in
+        "astral_actions" => i(format!("astral_actions/{key}.dds")),
         "ethics" => i(format!("ethics/{key}.dds")).or_else(|| sprite(format!("GFX_{key}"))),
         "civics" => {
             i(format!("governments/civics/{key}.dds")).or_else(|| sprite(format!("GFX_{key}")))

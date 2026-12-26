@@ -578,7 +578,13 @@ pub fn system_info(cx: &Ctx) -> BTreeMap<u64, SystemInfo> {
             x.mg.push(m.id);
         }
     }
-    for site in g.sites.iter().filter(|s| !s.done) {
+    // a finished dig keeps its entry: it is done once every stage of its type is
+    let over = |s: &stellaris_save::extract::galaxy::GSite| {
+        s.done
+            || (cx.game.science.sites.get(&s.kind))
+                .is_some_and(|d| !d.stages.is_empty() && s.index >= d.stages.len())
+    };
+    for site in g.sites.iter().filter(|s| !over(s)) {
         if let Some(x) = g
             .planet_system
             .get(&site.planet)

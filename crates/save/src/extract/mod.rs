@@ -8,6 +8,7 @@ pub mod header;
 pub mod megastructures;
 pub mod people;
 pub mod planets;
+pub mod science;
 pub mod territory;
 pub mod timeline;
 

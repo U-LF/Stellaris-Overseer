@@ -1518,6 +1518,7 @@ dependencies = [
  "stellaris-export",
  "stellaris-gamedata",
  "stellaris-save",
+ "stellaris-techtree",
 ]
 
 [[package]]
@@ -1548,6 +1549,7 @@ name = "stellaris-save"
 version = "0.1.0"
 dependencies = [
  "insta",
+ "memchr",
  "serde",
  "serde_json",
  "stellaris-core",

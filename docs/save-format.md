@@ -1567,3 +1567,82 @@ game files and checks the sum against the save:
   1000 unity to promote). Each is marked in use, open, not yet (with what it
   needs) or not open to your empire, from its `potential` and `allow`.
 
+## Science (game files and save)
+
+What the Map's Science layer reads. Checked on ten saves of one campaign (4.6.1 and 4.6.2), one 4.5.4 save and the test fixtures.
+
+### archaeological_sites.sites.&lt;id&gt;
+
+| Field | Meaning |
+|---|---|
+| `type` | the kind of dig (`common/archaeological_site_types`) |
+| `location` | `{ type=2 id=<planet> }` |
+| `index` | stages finished. The dig is over when it equals the number of stages of its type; the entry stays |
+| `clues` | clues found in the stage being dug |
+| `difficulty` | of the stage being dug; always the one the type gives it |
+| `days_left` | until the next roll |
+| `excavator_fleet` | the ship at it, 4294967295 for none |
+| `last_excavator_country` | who dug last |
+| `visible_to` | countries that can see it |
+| `log` | every roll: `clues` (found), `total` (so far), `roll`, `bonus`, `difficulty`, `date` |
+
+**The dig rule**, the same on all 158 rolls logged in the saves: every 90 days, faster with
+`ship_archaeological_site_excavation_speed_mult`, roll + bonus + clues so far - difficulty. 5 or less finds
+nothing, 6 to 10 one clue, 11 to 13 two, 14 or more finishes the stage. The bonus is the scientist's level plus
+every `ship_archaeological_site_clues_add`: their traits, the council's, technologies and traditions.
+
+### Anomalies
+
+- `planets.planet.<id>.anomaly`: the category (`common/anomalies`).
+- `country.<id>.events.anomalies`: the bodies whose anomaly that country can study. Nobody else can.
+- `planets.planet.<id>.surveyed_by`: who surveyed the body. Missing means nobody has, also when the rest of the
+  system is surveyed; it goes with bit 4 of `binary_flags` on all 10,153 bodies of one save.
+
+### astral_rifts.rifts.&lt;id&gt;
+
+| Field | Meaning |
+|---|---|
+| `coordinate.origin` | its system |
+| `status` | `waiting_for_explorer`, `in_progress`, `finished` |
+| `type` | the story inside (`common/astral_rifts`), only once somebody has gone in |
+| `explorer`, `leader`, `explorer_fleet` | who went in |
+| `owner` | not kept up to date: 72 of 199 entries differ from the system's owner |
+| `explorable_by` | every country with Rift Sphere that can see it, also those that don't own the system |
+
+In all 62 rifts somebody had started, the explorer owned the system. Rifts roll like digs but need one point less
+for the first clue (56 rolls: 4 or less nothing, 5 to 9 one, 10 to 13 two, 14 finishes the stage).
+
+A study that leads to the technology is a situation: `situations.situations.<id>` with
+`type="situation_a_rift_in_space"`, `country`, `target` (the rift), `progress` (to 100), `last_month_progress`
+and `approach`.
+
+### Projects and astral actions
+
+- `country.<id>.events.special_project`: `special_project` (key in `common/special_projects`), `scope`,
+  `coordinate`, `status`, `days_left` (only with a time limit). `coordinate` is `{ type=.. id=.. }`: type 1 is an
+  object in space (`ambient_object.<id>.coordinate.origin` is its system), 2 a planet, 0 a ship, 5 a wreck (212
+  projects in 12 saves). `status` is missing until it is started, then `in_progress`; a `completed` one can stay on
+  the list for years. Whose ship is at it isn't recorded.
+- `country.<id>.astral_actions_usage_states_array.<action>`: `unlockable`, `unlocked`, `usages` (-1 for no limit),
+  `next_usable_date`. How often one was used is a country variable, named in the action's price.
+
+### Scientists
+
+- `leaders.<id>`: `level`, `experience` (towards the next level), `bonus_skill_level`, `traits`, `gender`,
+  `location` (`{ type=ship id=... }` on a ship), `council_location`.
+- **Age** is `age` plus the years since `date`. For most leaders `age` is 0 and `date` their birthday; others start
+  with an age on the day they appear. Neither field changes (498 leaders found in more than one save).
+- A level costs 100 x level + 150 x level x (level + 1) experience. A post gives 5 a month, a council seat 5
+  more, an anomaly 50, a dig stage 75, a roll 10, 25 or 40 by what it finds, all times 1 + `species_leader_exp_gain`
+  + `scientist_exp_gain`.
+- From 80 years (plus `leader_lifespan_add`, times 1 + `leader_lifespan_mult`) a leader can die every month: 0.2
+  points for each year above it, up to 1.2 times that age, and 2 more for each year past that
+  (`common/leader_classes/00_README.txt`).
+- An empty science ship is a fleet with `ship_class=shipclass_science_ship` whose ship no leader is on.
+- `relations_manager.relation.forced_open_borders`: a truce keeps the borders open until that date.
+
+### What comes from where
+
+Names, pictures, difficulties, prices, levels and what each trait does come from the player's own game files. What a
+find *pays* is decided by events, which the app never reads: `crates/map/data/science` holds that, written in our own
+words from the 4.6.2 files, with the events each entry was traced from.

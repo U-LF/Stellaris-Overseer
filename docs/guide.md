@@ -71,12 +71,32 @@ The whole galaxy from your save, in layers for what you're using it for:
 - **Politics:** wars and who is getting ready for one, with each side marked.
 - **Resources** and **Megastructures** (worth taking or not).
 - **Monsters:** strength, what hurts them, and what your empire can do with them. Marauders are empires, not monsters: their fleets, raids and what you can do with them are on their empire's card in the Threats layer.
+- **Science:** what your science ships can do: digs, anomalies, astral rifts and special projects, what each pays, and a plan for your scientists.
 - **Gates:** wormholes, L-Gates, gateways and Hyper Relays. Both ends of a wormhole carry the same number; point at one to see where it leads. Relays next to each other are joined by teal relay lanes.
 
 | | |
 |---|---|
 | ![Map: threats](screenshots/map-threats.png) **Threats**: who to fortify against, watch or ignore, what to do next, and what's coming. | ![Map: defence](screenshots/map-defence.png) **Defence**: your forts by role, and the chokepoints and backups to hold. |
 | ![Map: politics](screenshots/map-politics.png) **Politics**: every war and war plan, and who stands on which side. | ![Map: monsters](screenshots/map-monsters.png) **Monsters**: how strong they are, what hurts them, and what your empire can do with them. |
+
+### Science
+
+![Science: the plan for your scientists](screenshots/map-science.png)
+
+The list on the left has four parts:
+
+- **Prizes:** the big ones, such as relics, and when you could have them.
+- **Can do now:** sorted by the order the plan does them in, with who should go and when it would be done. Projects your labs do, or that need a construction ship, an army or a war fleet, are listed apart. Traps come last, with the reason.
+- **Can unlock:** what has to happen first, such as a survey, a claim, guards to beat or a technology. All astral rifts sit together here, because one technology opens them all.
+- **Can't:** what others hold or found first.
+
+Click one to zoom to it. Its card shows the prize, the road to it, which answers to pick, what each of your scientists would need for it, and for a dig, whether it's quicker to go now, to wait or to train first. `Esc` puts the map back where it was.
+
+**The plan** gives every scientist the order that pays the most: what to do now, when each job ends, when they reach the next level, and when old age may end it. Pick a scientist to see their own timeline, with the traits to take as they level up. **With the best picks** shows how much those traits save.
+
+The years are averages of many simulated tries with the game's own dice, so a lucky or unlucky dig can be off by years. A trip counts as 1.6 months a jump. Rifts stay out of the plan, because how long one takes can't be known. What a find pays was traced through the game's 4.6 scripts and is retold in our own words; how hard it is comes from your own game files.
+
+With other empires set to your intel only, you see just what your empire has found. If all other empires are shown, the list also gives away anomalies and digs nobody has found yet.
 
 ### Fallen empires
 
