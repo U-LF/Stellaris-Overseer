@@ -490,7 +490,9 @@ impl ResolvedConfig {
                 crate::paths::example_game_path()
             )),
         }
-        s.push_str("\n# Extra save folders. The Documents and Steam Cloud folders are always\n");
+        s.push_str(
+            "\n# Extra save folders. The game's own and Steam Cloud save folders are always\n",
+        );
         s.push_str("# checked too unless auto_detect_save_dirs = false.\n");
         s.push_str("save_dirs = [\n");
         for d in saves {

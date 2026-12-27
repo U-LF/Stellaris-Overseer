@@ -22,7 +22,7 @@ These keep the tool safe to run next to the game. Pull requests that break them 
 
 ## Building
 
-You need Rust (stable, 1.91 or newer) from [rustup.rs](https://rustup.rs) and the Steam version of Stellaris on Windows or macOS. On macOS, run `./target/release/stellaris-overseer ui` after building.
+You need Rust (stable, 1.91 or newer) from [rustup.rs](https://rustup.rs) and the Steam version of Stellaris on Windows, macOS or Linux. On Linux you also need the OpenSSL development files (`libssl-dev` and `pkg-config` on Debian, Ubuntu and Mint). On macOS or Linux, run `./target/release/stellaris-overseer ui` after building.
 
 ```powershell
 git clone https://github.com/U-LF/Stellaris-Overseer.git

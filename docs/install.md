@@ -28,7 +28,9 @@ After that it opens with a double-click like any program: a Terminal window star
 
 ## Linux
 
-There's no Linux download yet, and on Linux the program doesn't find the game or your saves by itself. Building it from source and setting the game folder and save folders in the [config](configuration.md#app-settings) may work, but it isn't tested.
+There's no Linux download yet, so [build it from source](#building-from-source). It finds the Steam version of the game by itself, through `~/.steam/steam` or `~/.local/share/Steam`, and your saves in `~/.local/share/Paradox Interactive/Stellaris/save games` and Steam Cloud.
+
+Tried on Linux Mint with Steam from its .deb package and the game's native Linux version. Steam from Flatpak or Snap, GOG and the Windows version run through Proton aren't looked for: set the game folder and save folders in the [config](configuration.md#app-settings). That may work, but it isn't tested.
 
 ## Updates
 
@@ -48,7 +50,7 @@ The choice is kept in `%LOCALAPPDATA%\stellaris-overseer\update.json` (on macOS,
 
 ## Building from source
 
-1. Install Rust (stable, 1.91 or newer) from [rustup.rs](https://rustup.rs).
+1. Install Rust (stable, 1.91 or newer) from [rustup.rs](https://rustup.rs). On Linux, also install the OpenSSL development files: `sudo apt install libssl-dev pkg-config` on Debian, Ubuntu and Mint.
 2. Build the app:
 
    ```powershell
@@ -63,7 +65,7 @@ The choice is kept in `%LOCALAPPDATA%\stellaris-overseer\update.json` (on macOS,
    .\target\release\stellaris-overseer.exe ui
    ```
 
-   On macOS, run `./target/release/stellaris-overseer ui`.
+   On macOS or Linux, run `./target/release/stellaris-overseer ui`.
 
 The program is a single file and can be copied anywhere. [CONTRIBUTING.md](../CONTRIBUTING.md) covers testing and the project's layout.
 

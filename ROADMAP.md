@@ -39,7 +39,7 @@ Wanted, but without a promise or a date.
 
 | | |
 |:-:|---|
-| 🌌 | **Linux.** At least one player has it running, but there's no download yet, and it can't find the game or your saves by itself. |
+| 🌌 | **Linux.** It finds the Steam version of the game and your saves by itself, but there's no download yet: you build it from source. |
 | 🌌 | **Mods and total conversions.** Everything is read from the base game's files today. Reading a modded game right means following every mod's own rules. |
 
 ---

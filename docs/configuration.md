@@ -1,6 +1,6 @@
 # Configuration and commands
 
-No config file is needed: the program finds the game and your saves by itself on Windows and macOS. The two files below are for when you want to change something.
+No config file is needed: the program finds the game and your saves by itself on Windows, macOS and Linux. The two files below are for when you want to change something.
 
 ## The status brief
 
@@ -35,17 +35,17 @@ record = false              # keep nothing from the saves
 
 The app uses the DLC your save records. List DLC you don't own under `not_owned`, so locked techs are marked correctly.
 
-The config is looked up in this order: `--config <path>`, `.\stellaris-overseer.toml`, next to the exe, then `%APPDATA%\stellaris-overseer\` (on macOS, `~/Library/Application Support/stellaris-overseer/`). A config from before the rename (`stellaris-advisor.toml`, or in `%APPDATA%\stellaris-advisor\`) is still read when there's no new one.
+The config is looked up in this order: `--config <path>`, `.\stellaris-overseer.toml`, next to the exe, then `%APPDATA%\stellaris-overseer\` (on macOS, `~/Library/Application Support/stellaris-overseer/`; on Linux, `~/.config/stellaris-overseer/`). A config from before the rename (`stellaris-advisor.toml`, or in `%APPDATA%\stellaris-advisor\`) is still read when there's no new one.
 
 ## Game data cache
 
-Parsed game files are cached in `%LOCALAPPDATA%\stellaris-overseer\cache` (on macOS, `~/Library/Caches/stellaris-overseer/cache`). The cache rebuilds by itself after a patch or DLC install, when a save from another game version is loaded, or when the tool's cache format changes. Deleting it is always safe; a rebuild takes well under a second.
+Parsed game files are cached in `%LOCALAPPDATA%\stellaris-overseer\cache` (on macOS, `~/Library/Caches/stellaris-overseer/cache`; on Linux, `~/.cache/stellaris-overseer/cache`). The cache rebuilds by itself after a patch or DLC install, when a save from another game version is loaded, or when the tool's cache format changes. Deleting it is always safe; a rebuild takes well under a second.
 
 ## History
 
 The game overwrites its old autosaves, so while the dashboard is open it reads each save of the campaign it shows once and keeps the figures. The [History page](guide.md#history) draws its chart, map and story from them.
 
-- **Where:** one file per campaign in `%LOCALAPPDATA%\stellaris-overseer\history` (on macOS, `~/Library/Application Support/stellaris-overseer/history`), or the folder set with `[history] dir`. A save takes about 25 KB, so a 200-year game with two autosaves a year comes to roughly 10 MB.
+- **Where:** one file per campaign in `%LOCALAPPDATA%\stellaris-overseer\history` (on macOS, `~/Library/Application Support/stellaris-overseer/history`; on Linux, `~/.local/share/stellaris-overseer/history`), or the folder set with `[history] dir`. A save takes about 25 KB, so a 200-year game with two autosaves a year comes to roughly 10 MB.
 - **What:** every empire's strength, borders, wars, federations and rulers; your own economy, colonies, fleets, factions, leaders and techs; and the game's own event log.
 - **Only while the app is open.** When it starts it catches up on the saves still in the folder. Autosaves the game overwrote in the meantime are missing.
 - **Loading an older save and playing on:** your history follows the game you're in now. What you played before going back is left out, and the app tells the two apart by the game's own event log. If you load a save from the game you left, the history follows that one instead.

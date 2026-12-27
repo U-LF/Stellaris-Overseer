@@ -36,8 +36,13 @@ pub enum OverseerError {
 fn no_save_help(dirs: &[PathBuf]) -> String {
     const ADD: &str = "add the folder your saves are in to save_dirs in stellaris-overseer.toml";
     if dirs.is_empty() {
+        let root = if cfg!(target_os = "linux") {
+            "~/.local/share"
+        } else {
+            "Documents"
+        };
         return format!(
-            "No save folders found. Stellaris keeps saves in Documents/Paradox Interactive/Stellaris/save games, \
+            "No save folders found. Stellaris keeps saves in {root}/Paradox Interactive/Stellaris/save games, \
              or in Steam/userdata/<id>/281990/remote/save games with Steam Cloud. If yours are elsewhere, {ADD}."
         );
     }
