@@ -15,6 +15,8 @@ pub struct Meta {
     /// In-game date, "YYYY.MM.DD".
     pub date: String,
     pub required_dlcs: Vec<String>,
+    /// Names of the mods the game was played with; empty without mods.
+    pub mods: Vec<String>,
 }
 
 impl Meta {
@@ -25,14 +27,17 @@ impl Meta {
             doc.string(k)
                 .ok_or_else(|| OverseerError::missing(format!("meta.{k}")))
         };
+        let list = |k: &str| {
+            doc.block(k)
+                .map(|b| b.items_str().into_iter().map(String::from).collect())
+                .unwrap_or_default()
+        };
         Ok(Meta {
             version: req("version")?,
             name: req("name")?,
             date: req("date")?,
-            required_dlcs: doc
-                .block("required_dlcs")
-                .map(|b| b.items_str().into_iter().map(String::from).collect())
-                .unwrap_or_default(),
+            required_dlcs: list("required_dlcs"),
+            mods: list("mods"),
         })
     }
 
@@ -58,6 +63,19 @@ mod tests {
         assert_eq!(m.game_version(), Some(GameVersion::new(4, 6, 1)));
         assert_eq!(m.name, "Commonwealth of Man 35");
         assert_eq!(m.required_dlcs, vec!["Apocalypse", "Megacorp"]);
+        assert!(m.mods.is_empty());
+    }
+
+    #[test]
+    fn reads_the_mods_played_with() {
+        let m = Meta::parse("version=\"Corona Borealis v4.6.2\"\nname=\"x\"\ndate=\"2202.01.01\"\nmods=\n{\n\t\"Better Empire Names: Revengeance 2: Electric Boogaloo\"\n\t\"More AI Personalities\"\n}\n").unwrap();
+        assert_eq!(
+            m.mods,
+            vec![
+                "Better Empire Names: Revengeance 2: Electric Boogaloo",
+                "More AI Personalities"
+            ]
+        );
     }
 
     #[test]

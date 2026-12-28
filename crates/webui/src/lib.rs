@@ -551,11 +551,12 @@ fn build(cfg: &ResolvedConfig, info: &SaveFileInfo, country: Option<u64>) -> Res
         .raw
         .player_country
         .or_else(|| players.first().map(|p| p.country.0));
-    let game = stellaris_gamedata::cache::load_cached(
+    let mut game = stellaris_gamedata::cache::load_cached(
         cfg.require_game_path()?,
         &cfg.cache_dir,
         Some(&save.meta.version),
     )?;
+    stellaris_gamedata::mods::add_text(&mut game.loc, &cfg.mod_dirs(), &save.meta.mods);
     let export_cfg = ExportConfig::load_or_default(cfg.export_config.as_deref())?;
 
     // The views always get every section; copying follows export.toml.

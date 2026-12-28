@@ -39,6 +39,35 @@ impl Localisation {
         }
         let mut files = Vec::new();
         collect_yml(&root, &mut files);
+        Self::load_files(files)
+    }
+
+    /// The English text of a mod: every `*_l_english.yml` under its `localisation`
+    /// folder (mods don't all keep them in `english`). Files that can't be read are skipped.
+    pub fn load_mod_english(folder: &Path) -> Self {
+        let mut files = Vec::new();
+        collect_yml(&folder.join("localisation"), &mut files);
+        files.retain(|p| {
+            p.file_name().is_some_and(|n| {
+                n.to_string_lossy()
+                    .to_lowercase()
+                    .ends_with("l_english.yml")
+            })
+        });
+        files.retain(|p| std::fs::File::open(p).is_ok());
+        Self::load_files(files).unwrap_or_default()
+    }
+
+    /// Takes the entries of `other` whose keys aren't here yet; returns how many.
+    pub fn add_missing(&mut self, other: Localisation) -> usize {
+        let before = self.entries.len();
+        for (k, v) in other.entries {
+            self.entries.entry(k).or_insert(v);
+        }
+        self.entries.len() - before
+    }
+
+    fn load_files(mut files: Vec<std::path::PathBuf>) -> Result<Self> {
         // Files in a `replace` folder win over normal ones.
         files.sort_by_key(|p| {
             (
@@ -164,6 +193,16 @@ impl Localisation {
                 };
                 if v1.literal {
                     return v1.key.clone();
+                }
+                // Another engine format instead of a word, after an adjective of its own:
+                // Covenant + %ADJ%(Crusade ...) -> "Covenant Crusade against Lugbash".
+                if v1.key.starts_with('%') {
+                    return [var_text("adjective"), var_text("1")]
+                        .into_iter()
+                        .flatten()
+                        .filter(|s| !s.is_empty())
+                        .collect::<Vec<_>>()
+                        .join(" ");
                 }
                 // A localised word that places the rest itself ($1$) renders as usual.
                 if self
@@ -514,6 +553,38 @@ mod tests {
             l.name(&name("Loyal_Citizenry", "Group")),
             "Loyal_Citizenry Group"
         );
+    }
+
+    #[test]
+    fn adj_inside_adj() {
+        // A war name as recorded in a 4.6.2 save played with a war name mod.
+        let l = Localisation::from_text(
+            "l_english:\n Crusade:0 \"Crusade\"\n againstwnv:0 \"against\"\n",
+        );
+        let word = |key: &str, rest: NameTemplate| NameTemplate {
+            key: "%ADJ%".into(),
+            literal: false,
+            variables: vec![(
+                "1".into(),
+                NameTemplate {
+                    key: key.into(),
+                    literal: false,
+                    variables: vec![("1".into(), rest)],
+                },
+            )],
+        };
+        let war = NameTemplate {
+            key: "%ADJ%".into(),
+            literal: false,
+            variables: vec![
+                ("adjective".into(), NameTemplate::key("Covenant")),
+                (
+                    "1".into(),
+                    word("Crusade", word("againstwnv", NameTemplate::key("Lugbash"))),
+                ),
+            ],
+        };
+        assert_eq!(l.name(&war), "Covenant Crusade against Lugbash");
     }
 
     #[test]

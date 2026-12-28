@@ -53,6 +53,13 @@ required_dlcs= { "Ancient Relics Story Pack" "Apocalypse" ... }
 | `name` | Save name shown in the load menu. | `info` command. |
 | `date` | In-game date. | Header. |
 | `required_dlcs` | DLCs active in the save. | JSON export only. |
+| `mods` | Names of the mods the game was played with. Missing without mods. | Finding the text of names those mods add (see [Names](#names)). |
+
+From a 4.6.2 save played with mods:
+
+```
+mods= { "Better Empire Names: Revengeance 2: Electric Boogaloo" "Cybrxkhan's Assortment of Namelists for Stellaris" ... }
+```
 
 Note: 4.6.2 saves still say `version="Corona Borealis v4.6.2"`, but the 4.6.1
 fixtures were loaded by the 4.6.2 install. The tool always reads game
@@ -1101,6 +1108,16 @@ The tool resolves them with the game's English localisation:
 * `key` is looked up in `localisation/english/**/*.yml`. `$VAR$` is replaced
   by the variable of the same name; other `$key$` references are looked up
   recursively (`PLANET_NAME_FORMAT: "$PARENT$ $NUMERAL$"`).
+* A key the game doesn't have is looked up in the mods listed in `meta.mods`:
+  each `.mod` file in the `mod` folder next to `save games` gives a mod's `name`
+  and `path`, and its `localisation/**/*_l_english.yml` files are read. Text the
+  game does have is never replaced. From a 4.6.2 save, where a mod has
+  `the_c:0 "The"`:
+
+  ```
+  key="%ADJ%" variables={ {key="1" value={key="the_c" variables={ {key="1" value={key="Xdosudzians"}} }}} }
+    -> "The Xdosudzians"
+  ```
 * `literal=yes`, or a key with no localisation entry (player-typed names such
   as `"Unity I"`), is used as is.
 * Engine formats that have no localisation entry:
@@ -1117,6 +1134,15 @@ The tool resolves them with the game's English localisation:
   key="%ADJ%" variables={ {key="1" value={key="Great" variables={ {key="1" value={
       key="%ADJECTIVE%" ... adjective=SPEC_Uva-Xavani, 1=Coalition }} }}} }
     -> "Great Uva-Xavani Coalition"
+  ```
+  When variable `1` of `%ADJ%` is itself an engine format, it is shown whole after
+  the `adjective` variable, if there is one. A war in a 4.6.2 save played with a
+  war name mod:
+
+  ```
+  key="%ADJ%" variables={ {key="adjective" value={key="Covenant"}} {key="1" value={key="%ADJ%" variables={
+      {key="1" value={key="Crusade" variables={ {key="1" value={key="%ADJ%" ... againstwnv, Lugbash }} }}} }}} }
+    -> "Covenant Crusade against Lugbash"
   ```
 * Colour codes (`§Y…§!`), icons (`£energy£`) and scripted text (`[Root.GetName]`)
   are removed.

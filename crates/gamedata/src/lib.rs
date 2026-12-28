@@ -8,6 +8,7 @@ pub mod defs;
 pub mod icons;
 pub mod loc;
 pub mod modifiers;
+pub mod mods;
 pub mod politics;
 pub mod science;
 pub mod script;

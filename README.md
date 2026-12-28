@@ -90,7 +90,7 @@ More: [building from source, updates and troubleshooting](docs/install.md).
 | **Game** | Stellaris **4.6.2 "Corona Borealis"** (also tested with 4.6.1), and saves from 4.5 "Cygnus". Expect an update after major patches. |
 | **System** | Windows 10/11, macOS or Linux, with the Steam version of the game. |
 | **Saves** | Single-player and multiplayer saves, and autosaves. In multiplayer it asks once which empire is yours. |
-| **Mods** | Not supported yet: definitions come from the base game only. |
+| **Mods** | Only the names they add are read. Otherwise not supported yet: definitions come from the base game only. |
 
 ## Safety
 

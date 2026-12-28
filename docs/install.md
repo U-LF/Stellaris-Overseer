@@ -96,6 +96,6 @@ The program is a single file and can be copied anywhere. [CONTRIBUTING.md](../CO
 
 **It shows someone else's empire.** Press `O` to open wire control and pick your empire under whose side to see. Multiplayer saves ask once which empire is yours.
 
-**Names show as raw keys, or numbers look wrong.** This usually means mods are on. Mods aren't supported yet: the app reads definitions from the base game only.
+**Names show as raw keys, or numbers look wrong.** This usually means mods are on. Mods aren't supported yet, except for the names they add: the app reads definitions from the base game only. If a name shows as a raw key, check that the mod it comes from is still installed.
 
 More answers are in the [FAQ](faq.md).

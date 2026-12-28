@@ -398,6 +398,15 @@ fn same_path(a: &Path, b: &Path) -> bool {
 }
 
 impl ResolvedConfig {
+    /// The game's `mod` folders: each sits next to a `save games` folder.
+    pub fn mod_dirs(&self) -> Vec<PathBuf> {
+        self.save_dirs
+            .iter()
+            .filter_map(|d| Some(d.parent()?.join("mod")))
+            .filter(|d| d.is_dir())
+            .collect()
+    }
+
     pub fn require_game_path(&self) -> Result<&Path> {
         match self.game_path.as_deref() {
             Some(p) if is_install(p) => Ok(p),

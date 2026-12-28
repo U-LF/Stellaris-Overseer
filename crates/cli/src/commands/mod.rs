@@ -74,7 +74,8 @@ fn info(cli: &Cli) -> Result<()> {
 
     let game = cfg.require_game_path()?;
     let t1 = Instant::now();
-    let loc = Localisation::load_english(game)?;
+    let mut loc = Localisation::load_english(game)?;
+    stellaris_gamedata::mods::add_text(&mut loc, &cfg.mod_dirs(), &save.meta.mods);
     let loc_time = t1.elapsed();
 
     let empire_name = header

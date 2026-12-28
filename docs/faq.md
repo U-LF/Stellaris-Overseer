@@ -30,7 +30,7 @@ Stellaris 4.6.2 "Corona Borealis", also tested with 4.6.1, and saves from 4.5 "C
 
 ### Does it work with mods or total conversions?
 
-Not yet. Names, costs and rules come from the base game's files only, so anything a mod adds can be missing, show a raw name, or come out wrong. A total conversion replaces most of the game, so a lot of it would be wrong.
+Only for names. Names a mod adds, such as those from a namelist mod, are read from the mods the save was played with, as long as they're still installed. Costs and rules come from the base game's files only, so anything else a mod adds or changes can be missing or come out wrong. A total conversion replaces most of the game, so a lot of it would be wrong.
 
 ### Does it work in multiplayer?
 

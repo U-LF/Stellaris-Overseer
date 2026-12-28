@@ -22,7 +22,7 @@ Every value comes from your save or from your installed game files. Anything the
 
 ## Known limitations
 
-- **Mods:** not supported. Definitions come from the base game only.
+- **Mods:** not supported, except for names: text a mod adds, such as empire, fleet and war names, is read from the mods the save was played with. Definitions come from the base game only.
 - **Tested saves:** a 2200 start, a 2264 mid-game and a 2303 late-game save, and a 4.5.4 multiplayer save. The dashboard is also checked as 13 different empires from the late-game save.
 - **More saves:** the dashboard has been checked to display correctly with hive minds, megacorporations, void dwellers, necrophages and other empire types as the player's own empire, but mostly from one game (plus one 4.5.4 multiplayer save). Bug reports with a save attached are very welcome.
 - **Game patches:** each patch can change save fields and rules; the tool is checked against 4.6.2.

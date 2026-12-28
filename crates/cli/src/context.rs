@@ -41,15 +41,22 @@ pub struct Loaded {
     pub game: stellaris_gamedata::GameData,
 }
 
-/// Game data for a save of `meta_version` (None: no save involved), from the
-/// cache when it is current.
+/// Game data for a save (None: no save involved), from the cache when it is
+/// current, with the names added by the mods the save was played with.
 pub fn load_game_for(
     cfg: &ResolvedConfig,
-    meta_version: Option<&str>,
+    save: Option<&stellaris_save::Meta>,
 ) -> Result<stellaris_gamedata::GameData> {
     let game = cfg.require_game_path()?;
     let t = std::time::Instant::now();
-    let g = stellaris_gamedata::cache::load_cached(game, &cfg.cache_dir, meta_version)?;
+    let mut g = stellaris_gamedata::cache::load_cached(
+        game,
+        &cfg.cache_dir,
+        save.map(|m| m.version.as_str()),
+    )?;
+    if let Some(m) = save {
+        stellaris_gamedata::mods::add_text(&mut g.loc, &cfg.mod_dirs(), &m.mods);
+    }
     match &g.source {
         stellaris_gamedata::LoadSource::Cache(p) => {
             tracing::info!("game data from cache {} in {:?}", p.display(), t.elapsed())
@@ -80,7 +87,7 @@ pub fn load_everything(cfg: &ResolvedConfig, path: &Path) -> Result<Loaded> {
     let save = load(path)?;
     let snapshot = stellaris_save::snapshot(&save, cfg.raw.player_country)
         .with_context(|| format!("extracting empire data from {}", path.display()))?;
-    let game = load_game_for(cfg, Some(&save.meta.version))?;
+    let game = load_game_for(cfg, Some(&save.meta))?;
     Ok(Loaded { snapshot, game })
 }
 

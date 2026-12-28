@@ -53,7 +53,7 @@ pub fn run(cli: &Cli, copy_flag: bool, format_flag: Option<&str>, once: bool) ->
         let save = context::load(&pick.path)?;
         // Game files patched while watching, or a save from another game version:
         // the cache layer decides whether a rebuild is needed.
-        *game = context::load_game_for(&cfg, Some(&save.meta.version))?;
+        *game = context::load_game_for(&cfg, Some(&save.meta))?;
         // Windows bumps the modified time again when the game closes the file;
         // skip a save whose content we already processed.
         let sig = content_signature(&save);
