@@ -330,6 +330,7 @@
       {k: 'places', name: 'Best places', d: 'For the ones that need a particular spot', cfg: 'megastructures.show_places'}]},
     {key: 'military', name: 'Military', parts: [
       {k: 'mil', name: 'Military fleets', d: 'Ships, power, admiral, location', grp: 'Fleets', cfg: 'fleets.show_military'},
+      {k: 'fdesigns', name: 'Ship designs per fleet', d: 'Weapons and modules, long', grp: 'Fleets', cfg: 'fleets.show_designs', needs: 'mil'},
       {k: 'civ', name: 'Civilian fleets', d: 'Science and construction ships', grp: 'Fleets', cfg: 'fleets.show_civilian'},
       {k: 'orders', name: 'Current orders', d: 'What each fleet is doing', grp: 'Fleets', cfg: 'fleets.show_orders'},
       {k: 'stations', name: 'Station count', d: 'Mining and research stations', grp: 'Fleets', cfg: 'fleets.show_stations_summary'},

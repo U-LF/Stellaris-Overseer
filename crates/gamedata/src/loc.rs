@@ -287,6 +287,16 @@ impl Localisation {
                     .flat_map(char::to_uppercase)
                     .collect();
             }
+            // Ship names, should the game files not say how the parts go together:
+            // PREFIX = ISS, NAME = Nomad -> "ISS Nomad"; NAME = Nomad, SUFFIX = 2 -> "Nomad 2".
+            "PREFIX_NAME_FORMAT" | "SUFFIX_NAME_FORMAT" if !self.entries.contains_key(key) => {
+                let parts: Vec<String> = ["PREFIX", "NAME", "SUFFIX"]
+                    .into_iter()
+                    .filter_map(var_text)
+                    .filter(|s| !s.is_empty())
+                    .collect();
+                return parts.join(" ");
+            }
             "%SEQ%" => {
                 let num: i64 = t
                     .var("num")
@@ -523,6 +533,23 @@ mod tests {
             is("Citadel of Xenophobia", "Cultural Envoy")
         );
         assert_eq!(named(None), is("Citadel of Ideology", "Cultural Envoy"));
+    }
+
+    #[test]
+    fn ship_names_have_their_prefix_first() {
+        let doc = stellaris_core::clausewitz::parse_document(
+            br#"name={ key="PREFIX_NAME_FORMAT" variables={
+                { key="NAME" value={ key="SUFFIX_NAME_FORMAT" variables={
+                    { key="NAME" value={ key="Nomad" literal=yes } }
+                    { key="SUFFIX" value={ key="II" literal=yes } } } } }
+                { key="PREFIX" value={ key="ISS" literal=yes } } } }"#,
+        )
+        .unwrap();
+        let ship = NameTemplate::from_node(doc.get("name").unwrap()).unwrap();
+        assert_eq!(Localisation::from_text("").name(&ship), "ISS Nomad II");
+        // the game's own wording wins
+        let l = Localisation::from_text(" PREFIX_NAME_FORMAT: \"$NAME$ of $PREFIX$\"\n");
+        assert_eq!(l.name(&ship), "Nomad II of ISS");
     }
 
     fn loc() -> Localisation {

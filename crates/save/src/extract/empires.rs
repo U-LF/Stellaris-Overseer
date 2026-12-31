@@ -237,13 +237,62 @@ pub struct WarParty {
     pub caller: Option<CountryId>,
 }
 
-/// A design's name, then per growth stage its ship size, fitted components and sections.
-type DesignInfo = (
-    Option<NameTemplate>,
-    Vec<String>,
-    Vec<Vec<String>>,
-    Vec<Vec<String>>,
-);
+/// A ship design as saved: its name and what each growth stage carries.
+#[derive(Default)]
+pub(super) struct DesignInfo {
+    pub name: Option<NameTemplate>,
+    stages: Vec<DesignStage>,
+}
+
+/// One growth stage of a design (only bio-ships have more than one).
+#[derive(Clone, Default)]
+pub(super) struct DesignStage {
+    /// `ship_size`, "unknown" when the save has none.
+    pub size: String,
+    /// As in [`DesignCount::components`].
+    pub components: Vec<String>,
+    /// `section.template`
+    pub sections: Vec<String>,
+}
+
+impl DesignInfo {
+    pub fn read(ctx: &Ctx, id: ShipDesignId) -> Result<Self> {
+        let Some(b) = block_of(ctx.designs.get(id)?) else {
+            return Ok(Self::default());
+        };
+        Ok(Self {
+            name: b.get("name").and_then(NameTemplate::from_node),
+            stages: b
+                .block("growth_stages")
+                .map(|g| {
+                    g.item_blocks()
+                        .map(|st| DesignStage {
+                            size: known_size(st.string("ship_size")),
+                            components: stage_components(st),
+                            sections: stage_sections(st),
+                        })
+                        .collect()
+                })
+                .unwrap_or_default(),
+        })
+    }
+
+    /// The stage a ship has grown to, or the first when the design has no such stage.
+    pub fn stage(&self, growth: usize) -> DesignStage {
+        (self.stages.get(growth).or_else(|| self.stages.first()))
+            .cloned()
+            .unwrap_or_else(|| DesignStage {
+                size: known_size(None),
+                ..Default::default()
+            })
+    }
+}
+
+fn known_size(size: Option<String>) -> String {
+    size.filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "unknown".into())
+}
+
 /// A design's name, how many ships use it, the components they carry, and each
 /// actual design (id, growth stage) under it.
 type DesignTally = (
@@ -596,45 +645,20 @@ fn empire(
             };
             let stage = imp.and_then(|i| i.u64("growth_stage")).unwrap_or(0) as usize;
             if let std::collections::hash_map::Entry::Vacant(slot) = design_names.entry(d) {
-                let b = block_of(ctx.designs.get(ShipDesignId(d))?);
-                let name = b
-                    .as_ref()
-                    .and_then(|b| b.get("name").and_then(NameTemplate::from_node));
-                let stages: Vec<&Block> = b
-                    .as_ref()
-                    .and_then(|b| b.block("growth_stages"))
-                    .map(|g| g.item_blocks().collect())
-                    .unwrap_or_default();
-                let sizes = stages
-                    .iter()
-                    .map(|st| st.string("ship_size").unwrap_or_default())
-                    .collect();
-                let comps = stages.iter().map(|st| stage_components(st)).collect();
-                let secs = stages.iter().map(|st| stage_sections(st)).collect();
-                slot.insert((name, sizes, comps, secs));
+                slot.insert(DesignInfo::read(ctx, ShipDesignId(d))?);
             }
-            let (name, sizes, comps, secs) = &design_names[&d];
-            let size = sizes
-                .get(stage)
-                .or_else(|| sizes.first())
-                .filter(|s| !s.is_empty())
-                .cloned()
-                .unwrap_or_else(|| "unknown".into());
+            let info = &design_names[&d];
+            let name = &info.name;
+            let DesignStage {
+                size,
+                components: fitted,
+                sections,
+            } = info.stage(stage);
             *hulls.entry(size.clone()).or_insert(0) += 1;
             if class == "shipclass_military_special" {
                 *special_hulls.entry(size.clone()).or_insert(0) += 1;
             }
             let label = name.as_ref().map(|n| format!("{n:?}")).unwrap_or_default();
-            let fitted = comps
-                .get(stage)
-                .or_else(|| comps.first())
-                .cloned()
-                .unwrap_or_default();
-            let sections = secs
-                .get(stage)
-                .or_else(|| secs.first())
-                .cloned()
-                .unwrap_or_default();
             let tally = designs
                 .entry((label, size))
                 .or_insert_with(|| (name.clone(), 0, fitted.clone(), BTreeMap::new()));

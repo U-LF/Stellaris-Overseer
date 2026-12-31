@@ -441,6 +441,29 @@ pub fn render(r: &Report, cfg: &ExportConfig) -> String {
                 }
             }
             let _ = writeln!(o);
+            if cfg.fleets.show_designs && fl.military.iter().any(|m| !m.designs.is_empty()) {
+                let _ = writeln!(o, "### Ship designs in your fleets");
+                let _ = writeln!(o);
+                for m in fl.military.iter().filter(|m| !m.designs.is_empty()) {
+                    let _ = writeln!(o, "- **{}**", m.name);
+                    for d in &m.designs {
+                        let fit: Vec<String> = d.fit.iter().map(|g| g.line()).collect();
+                        let _ = writeln!(
+                            o,
+                            "  - {}× {} ({}): {}",
+                            d.ships.len(),
+                            d.name,
+                            d.hull.name,
+                            if fit.is_empty() {
+                                "no modules recorded".into()
+                            } else {
+                                fit.join("; ")
+                            }
+                        );
+                    }
+                }
+                let _ = writeln!(o);
+            }
         }
         if cfg.fleets.show_civilian {
             let _ = writeln!(o, "### Civilian fleets ({})", fl.civilian.len());
@@ -1331,6 +1354,7 @@ mod tests {
             destination: destination.map(String::from),
             ships: Vec::new(),
             ship_total: 1,
+            designs: Vec::new(),
             power: None,
             admiral: None,
             order: None,

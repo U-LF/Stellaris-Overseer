@@ -249,6 +249,16 @@ pub struct FitGroup {
     pub items: Vec<FitItem>,
 }
 
+impl FitGroup {
+    /// "Weapons: 3× Small Disruptor, 1× Small Flak".
+    pub(crate) fn line(&self) -> String {
+        let items: Vec<String> = (self.items.iter())
+            .map(|i| format!("{}× {}", i.count, i.name))
+            .collect();
+        format!("{}: {}", self.name, items.join(", "))
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct FitItem {
     pub key: String,
@@ -262,7 +272,7 @@ pub struct FitItem {
 }
 
 /// Groups a design's fitted component keys by the part of the ship they fill.
-fn fit_groups(game: &GameData, keys: &[String]) -> Vec<FitGroup> {
+pub(crate) fn fit_groups(game: &GameData, keys: &[String]) -> Vec<FitGroup> {
     const GROUPS: [(&str, &str, &[&str]); 5] = [
         (
             "weapons",

@@ -300,6 +300,11 @@ fn trim_for_brief(r: &mut Report, cfg: &ExportConfig) {
                 f.order_raw = None;
             }
         }
+        if !fo.show_designs {
+            for f in &mut fl.military {
+                f.designs.clear();
+            }
+        }
         if !fo.show_stations_summary {
             fl.stations.clear();
         }

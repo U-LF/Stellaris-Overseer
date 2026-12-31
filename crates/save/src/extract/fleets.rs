@@ -8,6 +8,7 @@ use stellaris_core::name::NameTemplate;
 use stellaris_core::Result;
 
 use super::economy::resource_map;
+use super::empires::DesignInfo;
 use super::planets::{block_of, construction_queue, system_ref};
 use super::Ctx;
 use crate::gamestate::Gamestate;
@@ -80,7 +81,7 @@ pub fn fleets_and_starbases(ctx: &Ctx, country: &Block) -> Result<FleetsResult> 
     let mut fleets = Vec::new();
     let mut stations: BTreeMap<String, usize> = BTreeMap::new();
     let mut station_fleets: Vec<StationFleet> = Vec::new();
-    let mut design_size: HashMap<u64, Vec<String>> = HashMap::new();
+    let mut designs: HashMap<u64, DesignInfo> = HashMap::new();
 
     for fid in owned_fleet_ids(country) {
         let Some(f) = block_of(ctx.fleets.get(fid)?) else {
@@ -111,6 +112,7 @@ pub fn fleets_and_starbases(ctx: &Ctx, country: &Block) -> Result<FleetsResult> 
         }
 
         let mut ship_counts: BTreeMap<String, usize> = BTreeMap::new();
+        let mut loadouts: Vec<ShipLoadout> = Vec::new();
         let mut admiral = None;
         for sid in &ship_ids {
             let Some(s) = block_of(ctx.ships.get(ShipId(*sid))?) else {
@@ -124,35 +126,36 @@ pub fn fleets_and_starbases(ctx: &Ctx, country: &Block) -> Result<FleetsResult> 
                 .path(&["ship_design_implementation", "growth_stage"])
                 .and_then(Node::as_u64)
                 .unwrap_or(0) as usize;
-            let size = match s
+            let design = s
                 .path(&["ship_design_implementation", "design"])
-                .and_then(Node::as_u64)
-            {
+                .and_then(Node::as_u64);
+            let (name, stage) = match design {
                 Some(d) => {
-                    if let std::collections::hash_map::Entry::Vacant(slot) = design_size.entry(d) {
-                        let v = block_of(ctx.designs.get(ShipDesignId(d))?)
-                            .and_then(|b| {
-                                b.block("growth_stages").map(|g| {
-                                    g.item_blocks()
-                                        .map(|st| st.string("ship_size").unwrap_or_default())
-                                        .collect()
-                                })
-                            })
-                            .unwrap_or_default();
-                        slot.insert(v);
+                    if let std::collections::hash_map::Entry::Vacant(slot) = designs.entry(d) {
+                        slot.insert(DesignInfo::read(ctx, ShipDesignId(d))?);
                     }
-                    let v = &design_size[&d];
-                    v.get(stage)
-                        .or_else(|| v.first())
-                        .filter(|s| !s.is_empty())
-                        .cloned()
+                    (designs[&d].name.clone(), designs[&d].stage(stage))
                 }
-                None => None,
+                None => (None, DesignInfo::default().stage(stage)),
             };
-            *ship_counts
-                .entry(size.unwrap_or_else(|| "unknown".into()))
-                .or_insert(0) += 1;
+            *ship_counts.entry(stage.size.clone()).or_insert(0) += 1;
+            let ship = s.get("name").and_then(NameTemplate::from_node);
+            // two saved designs that are the same in every way are one to the player;
+            // the same name with other parts (an older version) is a row of its own
+            match loadouts.iter_mut().find(|l| {
+                l.name == name && l.size == stage.size && l.components == stage.components
+            }) {
+                Some(l) => l.ships.push(ship),
+                None => loadouts.push(ShipLoadout {
+                    name,
+                    size: stage.size,
+                    components: stage.components,
+                    ships: vec![ship],
+                }),
+            }
         }
+        // most ships first, ties in the order the fleet lists them
+        loadouts.sort_by_key(|l| std::cmp::Reverse(l.ships.len()));
 
         let location = system_ref(ctx, system)?;
         let destination = match location {
@@ -176,6 +179,7 @@ pub fn fleets_and_starbases(ctx: &Ctx, country: &Block) -> Result<FleetsResult> 
             destination,
             ship_count: ship_ids.len(),
             ship_counts,
+            loadouts,
             military_power: f.f64("military_power"),
             hit_points: f.f64("hit_points"),
             admiral,
@@ -451,5 +455,54 @@ mod tests {
         let (mine, _, sites) = bodies(&gs, &ctx, 3, &r.starbases).unwrap();
         assert!(mine.is_empty(), "a nomad has no territory");
         assert!(sites.iter().all(|s| s.owner == 3) && !sites.is_empty());
+    }
+
+    /// Ships 1 and 2 fly one design saved twice, 3 an older version under the same name, 4 is a
+    /// bio-ship grown to its second stage, and the design of 5 is gone.
+    #[test]
+    fn a_fleet_groups_its_ships_by_what_they_carry() {
+        const SAVE: &str = r#"
+            colony={ } planets={ planet={ } } pop_groups={ } pop_jobs={ } districts={ } zone_slots={ }
+            zones={ } buildings={ } construction={ queue_mgr={ queues={ } } item_mgr={ items={ } } }
+            galactic_object={ } starbase_mgr={ starbases={ } } species_db={ } leaders={ }
+            ships={
+                1={ name={ key="One" } ship_design_implementation={ design=10 growth_stage=0 } }
+                2={ name={ key="Two" } ship_design_implementation={ design=11 growth_stage=0 } }
+                3={ name={ key="Three" } ship_design_implementation={ design=12 growth_stage=0 } }
+                4={ name={ key="Four" } ship_design_implementation={ design=13 growth_stage=1 } }
+                5={ name={ key="Five" } ship_design_implementation={ design=99 growth_stage=0 } }
+            }
+            ship_design={
+                10={ name={ key="Lance" } growth_stages={ { ship_size="corvette"
+                    section={ template="A" component={ slot="G1" template="LASER_2" } } required_component="DRIVE" } } }
+                11={ name={ key="Lance" } growth_stages={ { ship_size="corvette"
+                    section={ template="A" component={ slot="G1" template="LASER_2" } } required_component="DRIVE" } } }
+                12={ name={ key="Lance" } growth_stages={ { ship_size="corvette"
+                    section={ template="A" component={ slot="G1" template="LASER_1" } } required_component="DRIVE" } } }
+                13={ name={ key="Maw" } growth_stages={
+                    { ship_size="mauler_stage_1" required_component="SMALL" }
+                    { ship_size="mauler_stage_2" required_component="BIG" } } }
+            }
+            fleet={ 7={ ships={ 3 1 2 4 5 } ship_class="shipclass_military" } }
+            country={ 0={ type="default" fleets_manager={ owned_fleets={ { fleet=7 } } } } }"#;
+        let gs = Gamestate::new(SAVE.as_bytes().to_vec()).unwrap();
+        let ctx = Ctx::new(&gs, GameVersion::parse("Corona Borealis v4.6.2")).unwrap();
+        let country = gs.parse_path(&["country", "0"]).unwrap().unwrap();
+        let r = fleets_and_starbases(&ctx, country.as_block().unwrap()).unwrap();
+        let rows: Vec<_> = (r.fleets[0].loadouts.iter())
+            .map(|l| {
+                let name = l.name.as_ref().map_or("", |n| n.key.as_str());
+                (name, l.size.as_str(), l.components.join(" "), l.ships.len())
+            })
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                ("Lance", "corvette", "LASER_2 DRIVE".to_string(), 2),
+                ("Lance", "corvette", "LASER_1 DRIVE".to_string(), 1),
+                ("Maw", "mauler_stage_2", "BIG".to_string(), 1),
+                ("", "unknown", String::new(), 1),
+            ]
+        );
     }
 }

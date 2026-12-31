@@ -65,6 +65,8 @@
     // a box with an arrow out: opens a page in the browser
     ext: '<path d="M13.5 2.5h8v8h-2.6V6.9l-7.6 7.6-1.8-1.8 7.6-7.6h-3.6zM2.5 5.5h8.6v2.6h-6v11.3h11.3v-6h2.6v8.6H2.5z"/>'
   };
+  const FIT_SHORT = {weapon: 'WPN', missile: 'MSL', point_defence: 'PD', strike_craft: 'CRAFT', shield: 'SHD', armor: 'ARM', hull: 'HULL'};
+  const SIZE_TAG = {small: 'S', medium: 'M', large: 'L', extra_large: 'XL', titanic: 'T', point_defence: 'PD', torpedo: 'G'};
   const H = MF.H = {
     esc, NF, LVG,
     g: (k, cls) => `<svg class="g ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true">${G[k] || ''}</svg>`,
@@ -104,6 +106,16 @@
     // panel title: a red tab set into the top rule, with an optional paper chip on the right
     ttl(text, right) {
       return `<div class="ttl"><span>${esc(String(text).toUpperCase())}</span></div>${right ? `<div class="ttr">${right}</div>` : ''}`;
+    },
+    // a ship design's loadout in one line: how many modules of each kind
+    loadout(fit) {
+      const n = {};
+      for (const g of fit) for (const it of g.items) if (FIT_SHORT[it.role]) n[it.role] = (n[it.role] || 0) + it.count;
+      return Object.keys(FIT_SHORT).filter(k => n[k]).map(k => `<span class="lo lo-${k}" title="${n[k]} ${esc(k.replace('_', ' '))} module${n[k] > 1 ? 's' : ''}"><b>${n[k]}</b>${FIT_SHORT[k]}</span>`).join('');
+    },
+    // ... and every module it carries, by the part of the ship it fills
+    fit(fit) {
+      return fit.map(g => `<div class="fg"><span class="fgn">${esc(g.name.toUpperCase())}</span><span class="fgi">${g.items.map(it => `<span class="fi fi-${it.role}"><b>${it.count}×</b>${esc(it.name)}${it.size && SIZE_TAG[it.size] && g.key !== 'core' ? `<i title="${esc(it.size.replace('_', ' '))} slot">${SIZE_TAG[it.size]}</i>` : ''}${it.damage ? `<small>${esc(it.damage)}</small>` : ''}</span>`).join('')}</span></div>`).join('') || '<div class="empty">No modules recorded</div>';
     },
     // level icon: the glyph carries the level (red box for the serious ones, red outline for warnings, ink ring for notices)
     lv: lv => `<span class="lv ${lv}" title="${LVG[lv] || lv}" aria-label="${LVG[lv] || lv}">${H.g(lv)}</span>`,

@@ -15,7 +15,7 @@
   const sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + num(Math.abs(v));
   const ym = m => TT.timeText(m);
   const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
-  const ico = (k, cls) => H.img('resources', k, cls == null ? 'ico s' : cls) || '';
+  const ico = (k, cls) => H.res(k, cls == null ? 'ico s' : cls || 'ico');
   const median = a => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
   const mode = () => (MF.pref ? MF.pref('intel') : 'all');
   const AN = {physics: 'Physics', society: 'Society', engineering: 'Engineering'};

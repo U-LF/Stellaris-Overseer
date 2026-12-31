@@ -655,6 +655,7 @@ actual time depends on build-speed modifiers, which the save does not store.
     fleet=3
     name= { key="PREFIX_NAME_FORMAT" variables= { ... } }
     ship_design_implementation= { design=251662546 upgrade=4294967295 growth_stage=0 }
+    section= { design="CORVETTE_MID_S3" slot="mid" weapon= { index=0 template="SMALL_DISRUPTOR_1" component_slot="SMALL_GUN_01" ... } ... }
     leader=33554529                     # the fleet admiral sits on one ship
     hitpoints=200  max_hitpoints=200 ...
 }
@@ -663,18 +664,32 @@ actual time depends on build-speed modifiers, which the save does not store.
 | Field | Meaning |
 |-------|---------|
 | `fleet` | FleetId. |
-| `ship_design_implementation.design` | ShipDesignId. |
+| `name` | The ship's own name, listed under its design on the Military page. |
+| `ship_design_implementation.design` | ShipDesignId of the design the ship is built to now. |
+| `ship_design_implementation.growth_stage` | Which of the design's `growth_stages` the ship is at (0 except for bio-ships). |
+| `section.weapon` | The weapons on the ship itself, without its shields, armour or core parts, so what a ship carries is read from its design. Checked on the 2264 save's 2,993 warships: every weapon is in the design's own slots, but for one mass driver on one ship. |
 | `leader` | LeaderId of the commander on this ship (the fleet's **admiral**). |
 
 ## ship_design.&lt;ShipDesignId&gt;
 
 ```
-251662546= { name= { key="HUMAN2_SHIP_Cannonball" } growth_stages= { { ship_size="corvette" ... } } }
+251662546= { name= { key="HUMAN2_SHIP_Cannonball" } growth_stages= { {
+    ship_size="corvette"
+    section= { template="CORVETTE_MID_S3" slot="mid"
+        component= { slot="SMALL_GUN_01" template="SMALL_DISRUPTOR_1" }
+        component= { slot="SMALL_UTILITY_1" template="SMALL_ARMOR_3" } ... }
+    required_component="CORVETTE_FUSION_REACTOR"
+    required_component="HYPER_DRIVE_2" ... } } }
 ```
 
 `growth_stages[0].ship_size` is the ship class (corvette, destroyer, cruiser,
 science, constructor, ...). It is localised by its key (e.g. `corvette` →
-"Corvette").
+"Corvette"). `section.component.template` is each part fitted and
+`required_component` its core parts (reactor, drive, thrusters, sensors, combat
+computer), named and sorted by `common/component_templates`. The Military page
+shows them for each of your fleets, putting ships together when their design's name,
+hull and parts are all the same: an older version of a design keeps its name under
+another ShipDesignId, and gets a row of its own.
 
 ## leaders.&lt;LeaderId&gt;
 

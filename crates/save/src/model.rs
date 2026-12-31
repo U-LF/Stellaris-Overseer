@@ -446,11 +446,27 @@ pub struct Fleet {
     /// ship_size key → number of ships.
     pub ship_counts: BTreeMap<String, usize>,
     pub ship_count: usize,
+    /// Which designs its ships are built to, and what those carry.
+    pub loadouts: Vec<ShipLoadout>,
     pub military_power: Option<f64>,
     pub hit_points: Option<f64>,
     pub admiral: Option<LeaderId>,
     pub order: Option<FleetOrder>,
     pub stance: Option<String>,
+}
+
+/// The ships of a fleet that are built the same way.
+#[derive(Debug, Clone, Serialize)]
+pub struct ShipLoadout {
+    /// `ship_design.<id>.name`
+    pub name: Option<NameTemplate>,
+    /// `ship_size` of the growth stage the ships are at.
+    pub size: String,
+    /// Component template keys fitted, repeats kept: every `section.component.template`,
+    /// then each `required_component`.
+    pub components: Vec<String>,
+    /// The ships' own names, one entry per ship.
+    pub ships: Vec<Option<NameTemplate>>,
 }
 
 #[derive(Debug, Clone, Serialize)]

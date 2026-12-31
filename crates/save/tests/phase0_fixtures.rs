@@ -145,3 +145,30 @@ fn pop_sums_match_the_saved_totals() {
     let planets: f64 = snap.planets.iter().filter_map(|p| p.num_pops).sum();
     assert_eq!(snap.economy.num_pops, Some(planets));
 }
+
+/// Every ship of a fleet is under the design it is built to, with what that design carries.
+#[test]
+fn fleets_list_the_designs_their_ships_carry() {
+    let s = load_save(&fixture("mid_2264_06_07.sav")).unwrap();
+    let snap = stellaris_save::extract::snapshot(&s, None).unwrap();
+    for f in &snap.fleets {
+        let ships: usize = f.loadouts.iter().map(|l| l.ships.len()).sum();
+        assert_eq!(ships, f.ship_count, "{:?}", f.name);
+    }
+    let wing = snap.fleets.iter().find(|f| f.id.0 == 3).unwrap();
+    let [cannonball] = &wing.loadouts[..] else {
+        panic!("one design, not {}", wing.loadouts.len());
+    };
+    assert_eq!(
+        cannonball.name.as_ref().unwrap().key,
+        "HUMAN2_SHIP_Cannonball"
+    );
+    assert_eq!(cannonball.size, "corvette");
+    assert_eq!(cannonball.ships.len(), 20);
+    assert!(cannonball.ships.iter().all(Option::is_some));
+    let fitted = |k: &str| cannonball.components.iter().filter(|c| *c == k).count();
+    assert_eq!(fitted("SMALL_DISRUPTOR_1"), 3);
+    assert_eq!(fitted("SMALL_ARMOR_3"), 2);
+    assert_eq!(fitted("SMALL_SHIELD_2"), 1);
+    assert_eq!(fitted("CORVETTE_FUSION_REACTOR"), 1);
+}

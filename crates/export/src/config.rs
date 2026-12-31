@@ -177,6 +177,8 @@ pub struct FleetOpts {
     pub show_civilian: bool,
     pub show_stations_summary: bool,
     pub show_orders: bool,
+    /// The designs each military fleet flies and what they carry (long).
+    pub show_designs: bool,
 }
 
 impl Default for FleetOpts {
@@ -186,6 +188,7 @@ impl Default for FleetOpts {
             show_civilian: true,
             show_stations_summary: true,
             show_orders: true,
+            show_designs: false,
         }
     }
 }

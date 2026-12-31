@@ -469,10 +469,23 @@ pub struct FleetRow {
     pub destination: Option<String>,
     pub ships: Vec<(Named, usize)>,
     pub ship_total: usize,
+    /// Military fleets: the designs its ships are built to.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub designs: Vec<FleetDesign>,
     pub power: Option<f64>,
     pub admiral: Option<String>,
     pub order: Option<String>,
     pub order_raw: Option<FleetOrder>,
+}
+
+/// The ships of one fleet that are built the same way.
+#[derive(Debug, Clone, Serialize)]
+pub struct FleetDesign {
+    pub name: String,
+    pub hull: Named,
+    /// The names of the ships built to it.
+    pub ships: Vec<String>,
+    pub fit: Vec<crate::empires::FitGroup>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -1350,6 +1363,19 @@ pub fn build(snap: &Snapshot, game: &GameData, cfg: &ExportConfig) -> Report {
             destination: f.destination.as_ref().map(|s| n.template(&s.name)),
             ships: f.ship_counts.iter().map(|(k, v)| (n.key(k), *v)).collect(),
             ship_total: f.ship_count,
+            designs: match f.kind {
+                FleetKind::Military => (f.loadouts.iter())
+                    .map(|l| FleetDesign {
+                        name: (l.name.as_ref())
+                            .map(|t| game.loc.name(t))
+                            .unwrap_or_else(|| "Unnamed design".into()),
+                        hull: n.key(&l.size),
+                        ships: l.ships.iter().map(|s| n.template(s)).collect(),
+                        fit: crate::empires::fit_groups(game, &l.components),
+                    })
+                    .collect(),
+                FleetKind::Civilian => Vec::new(),
+            },
             power: f.military_power,
             admiral: leader_name(f.admiral),
             order: f.order.as_ref().map(humanize_order),

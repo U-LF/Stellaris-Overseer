@@ -447,6 +447,18 @@
   // hull pips: one slanted block per ship, wider for heavier hulls; transports print hollow
   const HULL = {corvette: 1, frigate: 1, destroyer: 2, cruiser: 3, battleship: 4, titan: 5, colossus: 5, juggernaut: 5, transport: 0, defense_platform: 1};
   const pips = (key, n, cap) => { const c = HULL[key] == null ? 1 : HULL[key]; const k = Math.min(n, cap || 30); return `<span class="pips h${c}" aria-hidden="true">${'<i></i>'.repeat(k)}${n > k ? `<em>+${n - k}</em>` : ''}</span>`; };
+  // what a fleet's ships carry: one row per design, opened for every module and the ships built to it.
+  // The rows you open stay open when a new save comes in.
+  const openDesigns = new Set();
+  const fleetDesigns = f => (f.designs || []).length ? `<div class="fdes">${f.designs.map(d => {
+    const id = [f.id, d.hull.key, d.name, d.fit.map(g => g.items.map(it => it.count + it.key))].join('|');
+    return `<details class="dsn" data-fd="${esc(id)}"${openDesigns.has(id) ? ' open' : ''}><summary class="row"><span class="v b1">${d.ships.length}×</span><span class="nm">${esc(d.name)}</span><span class="mt">${esc(d.hull.name)}</span><span class="los">${H.loadout(d.fit)}</span></summary>
+      <div class="dfit">${H.fit(d.fit)}<div class="fg"><span class="fgn">SHIPS</span><span class="fsh">${d.ships.map(esc).join(', ')}</span></div></div></details>`;
+  }).join('')}</div>` : '';
+  document.addEventListener('toggle', e => {
+    const id = e.target.dataset && e.target.dataset.fd;
+    if (id) openDesigns[e.target.open ? 'add' : 'delete'](id);
+  }, true);
   function military(el, st) {
     const fl = st.report.fleets, sb = st.report.starbases, e = st.report.economy || {};
     const date = esc(st.report.header.date || '–');
@@ -476,6 +488,7 @@
           ${H.bar((f.power || 0) / m)}
           <div class="hulls">${hulls(f)}</div>
           <div class="meta3"><span class="loc ${f.location || f.destination ? '' : 'none'}"${!f.location && f.destination ? ` title="${esc('In transit to ' + f.destination)}"` : ''}>${f.location ? esc(f.location) : f.destination ? '→ ' + esc(f.destination) : H.na()}</span><span class="adm ${f.admiral ? '' : 'none'}">${f.admiral ? esc(f.admiral) : 'none'}</span><span class="ord ${f.order ? '' : 'none'}">${f.order ? esc(f.order) : 'idle'}</span></div>
+          ${fleetDesigns(f)}
         </div>`).join('') : '<div class="empty">No military fleets</div>'}</section>`);
       // composition: hulls across all military fleets
       const comp = new Map();

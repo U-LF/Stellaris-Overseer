@@ -1233,21 +1233,7 @@ pub(crate) fn empires(o: &mut String, e: &EmpiresSection, cfg: &ExportConfig) {
             }
             let _ = writeln!(o, "- **{}**", c.name);
             for d in &c.designs {
-                let fit: Vec<String> = d
-                    .fit
-                    .iter()
-                    .map(|g| {
-                        format!(
-                            "{}: {}",
-                            g.name,
-                            g.items
-                                .iter()
-                                .map(|i| format!("{}× {}", i.count, i.name))
-                                .collect::<Vec<_>>()
-                                .join(", ")
-                        )
-                    })
-                    .collect();
+                let fit: Vec<String> = d.fit.iter().map(|g| g.line()).collect();
                 let _ = writeln!(
                     o,
                     "  - {} ({}, {} in service): {}",

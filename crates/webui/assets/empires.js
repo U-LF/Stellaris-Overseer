@@ -250,19 +250,10 @@
         : '<div class="empty">No warships</div>'}
     </section>`;
   }
-  // a design's loadout: counts per part in the row, every module when opened
-  const FIT_SHORT = {weapon: 'WPN', missile: 'MSL', point_defence: 'PD', strike_craft: 'CRAFT', shield: 'SHD', armor: 'ARM', hull: 'HULL'};
-  const SIZE_TAG = {small: 'S', medium: 'M', large: 'L', extra_large: 'XL', titanic: 'T', point_defence: 'PD', torpedo: 'G'};
-  function loadout(d) {
-    const n = {};
-    for (const g of d.fit) for (const it of g.items) if (FIT_SHORT[it.role]) n[it.role] = (n[it.role] || 0) + it.count;
-    const order = ['weapon', 'missile', 'point_defence', 'strike_craft', 'shield', 'armor', 'hull'];
-    return order.filter(k => n[k]).map(k => `<span class="lo lo-${k}" title="${n[k]} ${esc(k.replace('_', ' '))} module${n[k] > 1 ? 's' : ''}"><b>${n[k]}</b>${FIT_SHORT[k]}</span>`).join('');
-  }
   function designBox(c) {
     return `<section class="box edes">${H.ttl('Ship designs in service', `${c.designs.length}`)}
-      ${c.designs.length ? `<div class="hd"><span>DESIGN</span><span>HULL</span><span>LOADOUT</span><span>SHIPS</span></div>${c.designs.map(d => `<details class="dsn"><summary class="row"><span class="nm">${esc(d.name)}</span><span class="mt">${esc(d.hull)}</span><span class="los">${loadout(d)}</span><span class="v b1">${d.count}</span></summary>
-        <div class="dfit">${d.fit.map(g => `<div class="fg"><span class="fgn">${esc(up(g.name))}</span><span class="fgi">${g.items.map(it => `<span class="fi fi-${it.role}"><b>${it.count}×</b>${esc(it.name)}${it.size && SIZE_TAG[it.size] && g.key !== 'core' ? `<i title="${esc(it.size.replace('_', ' '))} slot">${SIZE_TAG[it.size]}</i>` : ''}${it.damage ? `<small>${esc(it.damage)}</small>` : ''}</span>`).join('')}</span></div>`).join('') || '<div class="empty">No modules recorded</div>'}</div></details>`).join('')}`
+      ${c.designs.length ? `<div class="hd"><span>DESIGN</span><span>HULL</span><span>LOADOUT</span><span>SHIPS</span></div>${c.designs.map(d => `<details class="dsn"><summary class="row"><span class="nm">${esc(d.name)}</span><span class="mt">${esc(d.hull)}</span><span class="los">${H.loadout(d.fit)}</span><span class="v b1">${d.count}</span></summary>
+        <div class="dfit">${H.fit(d.fit)}</div></details>`).join('')}`
         : '<div class="empty">No warships in service</div>'}
     </section>`;
   }

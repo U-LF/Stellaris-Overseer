@@ -48,6 +48,8 @@ Yours, with the stages still to build: output, upkeep, value and payback. What t
 
 Your order of battle: fleet power per fleet, hull mix, stations, civilian fleets, starbases and outposts.
 
+Under each fleet are the **designs its ships are built to**: how many ships, the hull, and how many weapons, shields and armour modules each one carries. Click a design for every weapon and component by name, and the ships built to it. When some of a fleet's ships still fly an older version of a design, that version has a row of its own.
+
 The **war chest** at the top of the side column says whether you can afford a war. For trade, energy, alloys and influence it shows what you make a month now and at war, and how long your stores last at war, with a READY, TIGHT or SHORT tag. Trade drops at war because ships in enemy space pay double logistics, alloys are set against what rebuilding your navy would cost, and influence is counted in claims. Naval capacity shows the room left for new ships. Hover a row for the numbers and the game's rule behind them.
 
 ## Empires and war check
@@ -201,7 +203,7 @@ Its foot shows your version and how updates arrive.
 | **Planets** | Which colonies to include. For each one: habitability, districts, buildings, construction, pops by species, jobs, empty unlimited jobs, production. Worlds to settle, worlds to terraform first, the strongest worlds you could have. Each colony's output is left to Economy's colony table when that's in the brief, and buildings already named in a district's zones aren't listed again. |
 | **People** | Empire totals by stratum are always in. Species, every species right, ethics and drift, factions, why each faction approves, what to fix, the levers that push your ethics. The brief keeps the parts the People page leaves to the game's screens, for an AI that can't see them. |
 | **Megastructures** | Yours with their stages still to build, what to build next, what's locked, best places. |
-| **Military** | Military fleets, civilian fleets, their orders, station count. Your starbases, outposts as rows, starbase construction. |
+| **Military** | Military fleets, civilian fleets, their orders, station count. The ship designs in each fleet are off unless you switch them on. Your starbases, outposts as rows, starbase construction. |
 | **Empires** | Everyone you've met is always in. War check, federations, wars, species; their economies, their ship designs and empires you haven't met are off unless you switch them on. |
 | **Research** | Each area is always in. Options on offer, the queue, stored points, traditions, every tech researched. |
 | **Galaxy map** | The area: your space, near you (1, 2, 3 or 5 jumps) or the whole galaxy. Then the parts: hyperlanes and borders (off unless you switch it on), wormholes and gates, starbases, resources by system, and each verdict the map gives (who to fortify against, moves, what's coming, the defence plan, politics and blocs, megastructures, monsters, marauder clans). Anything another section already gives, such as your starbases' modules, your megastructures or the list of wars, is pointed to there rather than written twice. |
